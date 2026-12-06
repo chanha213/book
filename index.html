@@ -295,6 +295,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .me{width:44px;height:44px;border-radius:22px;background:rgba(42,86,198,.16);display:flex;align-items:center;justify-content:center}
 .me span{width:16px;height:16px;border-radius:8px;background:var(--acc);border:3px solid #fff}
 .leaflet-div-icon{background:none;border:0}
+.libbanner.buyb{background:#fff;border:1px solid var(--line);color:var(--ink);margin-top:8px}.libbanner.buyb b{color:var(--acc)}
 .libbanner{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;border:0;text-align:left;font-size:14px}
 .libbanner span{flex:1}
 .pillbtn{height:44px;padding:0 14px 0 12px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
@@ -525,6 +526,17 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .card-ic{width:36px;height:24px;border-radius:5px;flex:none}
 .fl{display:flex;gap:4px}.fl button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:700}
 .fl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 꽂다 공식 */
+.tg.off{background:var(--acc);color:#fff}
+.off-strip{background:#fff;border:1px solid #9DB5EC;border-radius:16px;padding:14px 0 12px;margin-bottom:12px}
+.off-strip .hd{display:flex;align-items:baseline;gap:8px;padding:0 14px 10px;flex-wrap:wrap}.off-strip .hd b{font-size:15px;color:var(--acc)}.off-strip .hd small{font-size:12px;color:var(--mute);flex:1}
+.off-strip .hd button{border:0;background:none;font-size:13px;font-weight:700;color:var(--ink);padding:0}
+.off-strip .sc{display:flex;gap:10px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.off-strip .sc button{flex:none;width:96px;display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.off-strip .th{width:96px;height:132px;border-radius:8px;overflow:hidden;display:block;background:var(--soft)}.off-strip .th img{width:100%;height:100%;object-fit:cover}
+.off-strip .sc b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.off-strip .sc small{font-size:12px;font-weight:700}
+.shopinfo{margin:16px 4px 0;font-size:11px;line-height:1.6;color:#8793A0}.shopinfo button{border:0;background:none;padding:0;font-size:11px;color:#556270;text-decoration:underline}
+.refund{margin:8px 0;padding:10px 12px;border-radius:12px;background:#F4F7FD;font-size:12px;line-height:1.6;color:#334155}
 /* 안전결제 */
 .co-body{padding-top:8px;padding-bottom:calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:14px}
 .co-item{display:flex;gap:14px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px}
@@ -905,6 +917,11 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 {
 /* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
 const KAKAO_KEY = '';
+/* 새 책 구매 제휴 링크: 서점 제휴 프로그램에 가입한 뒤 받은 '책 링크' 주소 형식을 넣으세요. {isbn} 자리에 ISBN이 들어가요.
+   비워 두면 일반 검색 링크로 열려요(수수료 없음). 하나라도 넣으면 구매 화면에 수수료 안내 문구가 표시돼요. */
+const AFFIL = { aladin: '', yes24: '', kyobo: '' };
+/* 꽂다 공식 판매 사업자 정보 (전자상거래법상 판매 화면에 표시해야 해요) */
+const SHOP = { name: '', ceo: '', bizNo: '', mailOrderNo: '', addr: '', tel: '', email: '' };
 /* Supabase 프로젝트 주소와 anon(public) 키. anon 키는 공개돼도 되는 키예요(데이터는 RLS 규칙으로 보호). service_role 키는 절대 넣지 마세요. */
 const SB_URL = 'https://kxvryczwhcyxbcxifhln.supabase.co';
 const SB_KEY = 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';
@@ -1534,7 +1551,10 @@ function renderResult(){
     <button class="libbanner" id="toLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span>${libCache[b.isbn] != null ? (libCache[b.isbn] ? `근처 도서관 <b>${libCache[b.isbn]}곳</b>에서 빌릴 수 있어요` : '근처 도서관에서 빌릴 수 있는지 다시 보기') : '근처 도서관에서 빌릴 수 있는지 보기'}</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="libbanner buyb" id="toBuy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+      <span id="buyTxt">이 책 사기 · 새 책 / 꽂다 공식 중고</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
+  officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
   $('primary').textContent = isOwned ? '서재에서 보기' : '내 서재에 추가';
   if (!b.pages && getSeoji() && !b.pgTried){
     b.pgTried = true;
@@ -2436,7 +2456,7 @@ addEventListener('online', () => sbUser && schedulePush());
 /* ---------- 서버 친구 · 상호 대출 · 중고 마켓 (로그인했을 때) ---------- */
 const PC = {};   // 프로필 캐시 id → {nick, friend_code}
 let cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }, loans = [], fsId = '', fsTab = 'avail', lnTab = 'borrowed';
-let market = [], myLikes = new Set(), mk = { near: false, ship: false, wish: false, liked: false }, mkPos = null, sell = null;
+let market = [], myLikes = new Set(), mk = { official: false, near: false, ship: false, wish: false, liked: false }, mkPos = null, sell = null;
 const COND = { best: ['최상', '새 책 같아요'], good: ['상', '사용감 조금 있어요'], mid: ['중', '밑줄·필기 있어요'], low: ['하', '찢김·얼룩 있어요'] };
 const COND_RATE = { best: .6, good: .5, mid: .35, low: .2 };
 const photoUrl = path => `${SB_URL}/storage/v1/object/public/photos/${path}`;
@@ -2450,10 +2470,11 @@ const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(�
 function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
 async function loadProfiles(ids, fresh = false){
   const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick);
-  if (need.length){ const { data } = await sb.from('profiles').select('id,nick,friend_code').in('id', need); for (const p of data || []) PC[p.id] = { ...PC[p.id], ...p }; }
+  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need); for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p }; }
   const tn = all.filter(id => fresh || PC[id]?.pages == null);
   if (tn.length){ const { data: tp } = await sb.rpc('trust_pages', { ids: tn }); for (const t of tp || []) (PC[t.id] ||= {}).pages = t.pages; }
 }
+const isOff = id => !!PC[id]?.is_official;
 const pagesB = id => PC[id]?.pages != null ? `<b style="color:#1D3F8F">${PC[id].pages}쪽</b>` : '';
 function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
 
@@ -2788,19 +2809,22 @@ async function renderMarket(){
   $('mySaleN').textContent = count || 0;
   drawMarket();
 }
-function drawChips(){ $('mkChips').innerHTML = [['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
+function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], ['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 function drawMarket(){
   const q = $('mkq').value.trim().toLowerCase(), wish = new Set(lib.filter(b => b.status === 'want').map(b => b.isbn));
-  const rows = market.filter(l => (!q || (l.book.title + ' ' + authorsOf(l.book)).toLowerCase().includes(q)) && (!mk.ship || l.ship) && (!mk.wish || wish.has(l.isbn)) && (!mk.liked || myLikes.has(l.id)) && (!mk.near || (distTo(l) != null && distTo(l) <= 3)));
-  $('mkList').innerHTML = rows.length ? rows.map(l => {
+  const rows = market.filter(l => (!q || (l.book.title + ' ' + authorsOf(l.book)).toLowerCase().includes(q)) && (!mk.ship || l.ship) && (!mk.wish || wish.has(l.isbn)) && (!mk.liked || myLikes.has(l.id)) && (!mk.official || isOff(l.seller)) && (!mk.near || (distTo(l) != null && distTo(l) <= 3)));
+  const offs = market.filter(l => isOff(l.seller) && l.status === 'on'), anyF = q || Object.values(mk).some(Boolean);
+  const strip = !anyF && offs.length ? `<div class="off-strip"><div class="hd"><b>꽂다 공식 중고</b><small>검수한 책을 안전결제로 · 7일 안에 반품 가능</small><button data-mk-off>모두 보기</button></div><div class="sc">${offs.slice(0, 10).map(l => `<button data-li="${l.id}"><span class="th">${l.photos[0] ? `<img src="${esc(photoUrl(l.photos[0]))}" alt="" loading="lazy">` : cover({ ...l.book, isbn: l.isbn })}</span><b>${esc(l.book.title)}</b><small><span class="tg ${l.cond}">${COND[l.cond][0]}</span> ${wonN(l.price)}</small></button>`).join('')}</div></div>` : '';
+  const foot = market.some(l => isOff(l.seller)) ? `<p class="shopinfo">${shopLine()} · <button data-shop>사업자 정보</button></p>` : '';
+  $('mkList').innerHTML = strip + (rows.length ? rows.map(l => {
     const d = distTo(l), liked = myLikes.has(l.id);
     return `<button class="mk-item" data-li="${l.id}"><span class="th">${l.photos[0] ? `<img src="${esc(photoUrl(l.photos[0]))}" alt="" loading="lazy">` : cover({ ...l.book, isbn: l.isbn })}</span>
-      <span class="tx"><span class="tags"><span class="tg ${l.cond}">${COND[l.cond][0]}</span>${wish.has(l.isbn) ? '<span class="tg wish">읽고 싶은 책</span>' : ''}${l.status === 'reserved' ? '<span class="tg res">예약 중</span>' : ''}${l.seller === sbUser.id ? '<span class="tg">내 판매</span>' : ''}</span>
-        <b class="t">${esc(l.book.title)}</b><small>${esc(nickOf(l.seller))} ${pagesB(l.seller)}${d != null ? ' · ' + fmtKm(d) : ''}</small>
+      <span class="tx"><span class="tags">${isOff(l.seller) ? '<span class="tg off">꽂다 공식</span>' : ''}<span class="tg ${l.cond}">${COND[l.cond][0]}</span>${wish.has(l.isbn) ? '<span class="tg wish">읽고 싶은 책</span>' : ''}${l.status === 'reserved' ? '<span class="tg res">예약 중</span>' : ''}${l.seller === sbUser.id ? '<span class="tg">내 판매</span>' : ''}</span>
+        <b class="t">${esc(l.book.title)}</b><small>${isOff(l.seller) ? '꽂다 공식 · 검수 완료' : `${esc(nickOf(l.seller))} ${pagesB(l.seller)}`}${d != null && !isOff(l.seller) ? ' · ' + fmtKm(d) : ''}</small>
         <span class="pr"><b>${l.price.toLocaleString('ko-KR')}원</b><span>${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}</span>
         <span class="heart" role="button" tabindex="0" aria-label="관심 목록" aria-pressed="${liked}" data-like="${l.id}">${HEART(20)}</span></span></span></button>`;
-  }).join('') : `<div class="mk-empty">${market.length ? (mk.liked && !myLikes.size ? '관심 목록이 비어 있어요.<br>마음에 드는 책의 하트를 눌러 보세요.' : '조건에 맞는 책이 없어요') : '아직 올라온 중고책이 없어요.<br>다 읽은 책을 첫 번째로 올려보세요!'}</div>`;
+  }).join('') : `<div class="mk-empty">${market.length ? (mk.liked && !myLikes.size ? '관심 목록이 비어 있어요.<br>마음에 드는 책의 하트를 눌러 보세요.' : '조건에 맞는 책이 없어요') : '아직 올라온 중고책이 없어요.<br>다 읽은 책을 첫 번째로 올려보세요!'}</div>`) + foot;
 }
 $('mkq').addEventListener('input', () => sbUser && drawMarket());
 $('mkChips').addEventListener('click', async e => {
@@ -2810,6 +2834,8 @@ $('mkChips').addEventListener('click', async e => {
   drawChips(); drawMarket();
 });
 $('mkList').addEventListener('click', async e => {
+  if (e.target.closest('[data-mk-off]')){ mk.official = true; drawChips(); return drawMarket(); }
+  if (e.target.closest('[data-shop]')) return shopSheet();
   const h = e.target.closest('[data-like]');
   if (h){ e.stopPropagation(); const id = h.dataset.like, on = myLikes.has(id);
     const { error } = on ? await sb.from('listing_likes').delete().eq('listing_id', id).eq('user_id', sbUser.id) : await sb.from('listing_likes').insert({ listing_id: id });
@@ -2827,7 +2853,8 @@ async function listingSheet(l){
     <div class="kv"><span>가격</span><b>${l.price.toLocaleString('ko-KR')}원${l.offer ? ' <small style="color:var(--acc)">가격 제안 가능</small>' : ''}</b>
       <span>상태</span><span style="color:var(--ink)">${COND[l.cond][0]} · ${COND[l.cond][1]}</span>
       <span>거래</span><span style="color:var(--ink)">${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}${d != null ? ` · ${fmtKm(d)}` : ''}</span>
-      <span>판매자</span><span style="color:var(--ink)">${esc(nickOf(l.seller))}${PC[l.seller]?.pages != null ? ` · 책 두께 ${pagesB(l.seller)}` : ''}</span></div>
+      <span>판매자</span><span style="color:var(--ink)">${isOff(l.seller) ? '<b style="color:var(--acc)">꽂다 공식</b> · 검수 완료 <button data-shop style="border:0;background:none;padding:0;color:var(--mute);text-decoration:underline;font-size:13px">사업자 정보</button>' : `${esc(nickOf(l.seller))}${PC[l.seller]?.pages != null ? ` · 책 두께 ${pagesB(l.seller)}` : ''}`}</span></div>
+    ${isOff(l.seller) ? `<p class="refund">${REFUND}</p>` : ''}
     ${ord ? `<button class="req" data-ord="${ord.id}" style="width:100%;border:1px solid #9DB5EC;background:#F4F7FD;text-align:left;margin:4px 0 8px"><span class="grow"><b>안전결제 ${mineL ? `· ${esc(nickOf(ord.buyer))}님 구매` : '· 내 주문'}</b><small>${ORDER_ST[ord.status][mineL ? 1 : 0]}</small></span><small>›</small></button>`
       : !mineL && l.status === 'on' ? '<button class="sbtn" id="lsBuy" style="width:100%;margin:4px 0 4px">안전결제로 구매</button>' : ''}
     ${l.note ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(l.note)}</p>` : ''}
@@ -2835,8 +2862,9 @@ async function listingSheet(l){
       ${o.reply ? `<small style="color:var(--acc)">판매자 답장: ${esc(o.reply)}</small>` : mineL ? `<form class="inrow" data-reply="${o.id}"><input class="inp" maxlength="300" placeholder="답장 (연락 방법 등)" aria-label="답장"><button class="sbtn">답장</button></form>` : '<small style="color:var(--mute)">답장을 기다리는 중</small>'}</div>`).join('')}</div>
     ${mineL ? `<div class="acts" style="flex-wrap:wrap"><button class="sbtn ghostb" data-st="${l.status === 'reserved' ? 'on' : 'reserved'}">${l.status === 'reserved' ? '판매 중으로' : '예약 중으로'}</button><button class="sbtn ghostb" data-st="sold">판매 완료</button><button class="sbtn ghostb" id="lsDel" style="color:#C0392B">삭제</button></div>`
       : `<form id="ofForm" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><textarea class="inp" id="ofMsg" maxlength="300" placeholder="판매자에게 보낼 메시지 · 연락 방법(오픈채팅 링크 등)을 함께 적어주세요" aria-label="구매 문의" style="font-family:inherit;font-size:15px;min-height:84px"></textarea>
-        ${l.offer ? '<input class="inp" id="ofPrice" inputmode="numeric" placeholder="제안 가격 (선택)" aria-label="제안 가격">' : ''}<button class="sbtn">구매 문의 보내기</button></form>`}
+        ${l.offer ? '<input class="inp" id="ofPrice" inputmode="numeric" placeholder="제안 가격 (선택)" aria-label="제안 가격">' : ''}<button class="sbtn${!ord && l.status === 'on' ? ' ghostb' : ''}">구매 문의 보내기</button></form>`}
     <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">안전결제를 쓰면 책을 받고 구매 확정할 때까지 대금이 보관돼요(지금은 테스트 모드). 직거래는 사람 많은 곳에서 하세요.</p>`, s => {
+    s.querySelector('[data-shop]')?.addEventListener('click', shopSheet);
     s.querySelector('#lsBuy')?.addEventListener('click', () => { coId = l.id; coState = null; closeSheet(); location.hash = 'checkout'; });
     s.querySelector('[data-ord]')?.addEventListener('click', () => orderSheet(ord, l));
     s.querySelectorAll('[data-reply]').forEach(f => f.addEventListener('submit', async ev => { ev.preventDefault(); const v = f.querySelector('input').value.trim(); if (!v) return;
@@ -2878,6 +2906,7 @@ function renderSell(){
   $('sellGo').classList.remove('hide');
   if (!sell) sell = newSell();
   drawSell();
+  if (PC[sbUser.id]?.is_official == null) loadProfiles([sbUser.id]).then(() => { if (view === 'sell' && isOff(sbUser.id)){ if (!sell.touchedWay){ sell.ship = true; } drawSell(); } });
 }
 function priceHint(){
   const b = sell.book; if (!b) return '';
@@ -2896,6 +2925,7 @@ function drawSell(){
     <div><div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0"><label for="sbPrice">판매 가격</label></h4>
       <button class="sw" role="switch" aria-checked="${sell.offer}" id="sbOffer">가격 제안 받기 <i aria-hidden="true"></i></button></div>
       <div class="price"><input id="sbPrice" inputmode="numeric" placeholder="0" value="${sell.price ? (+sell.price).toLocaleString('ko-KR') : ''}" aria-label="판매 가격"><span>원</span></div><span class="hint" id="sbHint">${esc(priceHint())}</span></div>
+    ${isOff(sbUser.id) ? '<p class="refund" style="margin:0">이 계정은 <b>꽂다 공식</b> 판매자예요. 올린 책은 마켓의 공식 코너에 보여요. 7일 반품 안내와 사업자 정보가 함께 표시돼요.</p>' : ''}
     <div><h4>거래 방법<small>여러 개 선택 가능</small></h4><div class="ways"><button aria-pressed="${sell.meet}" data-way="meet">직거래</button><button aria-pressed="${sell.ship}" data-way="ship">택배 거래</button></div>
       <span class="hint">직거래를 고르면 대략적인 위치(약 1km 단위)가 함께 올라가 근처 사람에게 보여요.</span></div>
     <div><h4>설명<small>선택</small></h4><textarea class="inp" id="sbNote" maxlength="500" placeholder="예: 한 번 읽었어요. 띠지 있어요." style="font-family:inherit;font-size:15px;min-height:84px">${esc(sell.note)}</textarea></div>`;
@@ -2910,7 +2940,7 @@ $('sellBody').addEventListener('click', e => {
   if (e.target.closest('#sbAddPh')) return $('sellFile').click();
   const rm = e.target.closest('[data-rmp]'); if (rm){ URL.revokeObjectURL(sell.photos[+rm.dataset.rmp].url); sell.photos.splice(+rm.dataset.rmp, 1); return drawSell(); }
   const c = e.target.closest('[data-cond]'); if (c){ sell.cond = c.dataset.cond; return drawSell(); }
-  const w = e.target.closest('[data-way]'); if (w){ sell[w.dataset.way] = !sell[w.dataset.way]; return drawSell(); }
+  const w = e.target.closest('[data-way]'); if (w){ sell[w.dataset.way] = !sell[w.dataset.way]; sell.touchedWay = true; return drawSell(); }
   if (e.target.closest('#sbOffer')){ sell.offer = !sell.offer; $('sbOffer').setAttribute('aria-checked', sell.offer); }
 });
 $('sellBody').addEventListener('input', e => {
@@ -3033,7 +3063,7 @@ $('v-my').addEventListener('click', e => {
   if (e.target.closest('#myOut')) return logoutSheet();
   const b = e.target.closest('[data-my]'); if (!b) return;
   if (b.dataset.my === 'trades') openTrades();
-  if (b.dataset.my === 'liked'){ mk = { near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
+  if (b.dataset.my === 'liked'){ mk = { official: false, near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
 });
 
 /* 04-2 책 두께 */
@@ -3187,7 +3217,7 @@ function drawCheckout(){
   $('coBody').innerHTML = `${TESTBAN}
     <div class="co-item"><span class="sp" style="background:${palOf({ ...l.book, isbn: l.isbn })[0]};border-radius:2px 6px 6px 2px;box-shadow:inset 4px 0 0 rgba(0,0,0,.12)"></span>
       <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="tg ${l.cond}" style="align-self:flex-start">상태 ${COND[l.cond][0]}</span><b style="font-size:16px">${esc(l.book.title)}</b>
-        <small style="color:var(--mute)">${esc(nickOf(l.seller))} ${pagesB(l.seller)}${d != null ? ' · ' + fmtKm(d) : ''}</small></div></div>
+        <small style="color:var(--mute)">${isOff(l.seller) ? '꽂다 공식 · 검수 완료' : `${esc(nickOf(l.seller))} ${pagesB(l.seller)}${d != null ? ' · ' + fmtKm(d) : ''}`}</small></div></div>
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">받는 방법</b>
       <div class="seg" role="radiogroup" aria-label="받는 방법" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['meet', '직거래', l.meet], ['ship', '택배', l.ship]].map(([k, lb, ok]) => `<button role="radio" aria-checked="${way === k}" data-way="${k}" ${ok ? '' : 'aria-disabled="true" style="opacity:.4"'}>${lb}</button>`).join('')}</div>
       ${way === 'ship' ? `<textarea class="inp" id="coAddr" maxlength="200" placeholder="배송지 (주소 · 받는 사람 · 연락처)" aria-label="배송지" style="font-family:inherit;font-size:14px;min-height:64px">${esc(coState.addr)}</textarea><small style="color:var(--mute)">배송지는 판매자에게만 보여요</small>` : ''}</div>
@@ -3196,7 +3226,8 @@ function drawCheckout(){
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">결제 수단</b>
       <div class="co-pm" role="radiogroup" aria-label="결제 수단">${[['card', '신용카드', '기본'], ['easy', '간편결제', ''], ['bank', '계좌이체', '']].map(([k, lb, sub]) => `<button role="radio" aria-checked="${method === k}" data-pm="${k}"><span class="rd"></span><span class="lb" style="flex:1">${lb}</span><small style="color:#5F6B79">${sub}</small></button>`).join('')}</div></div>
     <div style="display:flex;flex-direction:column;gap:8px;padding:2px 4px"><b style="font-size:13px;color:#334155">안전결제는 이렇게 진행돼요</b>
-      <div class="co-steps"><span><b>1 결제</b><br>결제대행사가 보관해요</span><span><b>2 책 받기</b><br>상태를 확인해요</span><span><b>3 구매 확정</b><br>판매자에게 전달돼요</span></div></div>`;
+      <div class="co-steps"><span><b>1 결제</b><br>결제대행사가 보관해요</span><span><b>2 책 받기</b><br>상태를 확인해요</span><span><b>3 구매 확정</b><br>판매자에게 전달돼요</span></div></div>
+    ${isOff(l.seller) ? `<p class="refund">${REFUND}</p><p class="shopinfo" style="margin:0">${shopLine()}</p>` : ''}`;
   $('coFoot').innerHTML = `<button type="button" id="coPay">${wonN(total)} 결제하기</button>`;
 }
 $('coBody').addEventListener('click', e => {
@@ -3214,6 +3245,39 @@ $('coFoot').addEventListener('click', async e => {
   if (error){ b.disabled = false; drawCheckout(); return toast('결제하지 못했어요: ' + (/place_order/.test(error.message) ? 'Supabase에서 03_trust_pay.sql을 실행해 주세요' : error.message)); }
   coState.paid = true; drawCheckout(); updateReqDot();
 });
+
+/* ---------- 이 책 사기: 새 책(서점 · 제휴 링크) + 꽂다 공식 중고 ---------- */
+const STORES = [['aladin', '알라딘', 'https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord={isbn}'], ['yes24', '예스24', 'https://www.yes24.com/Product/Search?domain=BOOK&query={isbn}'], ['kyobo', '교보문고', 'https://search.kyobobook.co.kr/search?keyword={isbn}']];
+const storeUrl = (k, base, isbn) => (AFFIL[k] || base).replace('{isbn}', encodeURIComponent(isbn));
+const REFUND = '받은 날부터 7일 안에 반품할 수 있어요. 책 상태가 설명과 다르면 왕복 배송비는 꽂다가, 단순 변심이면 구매자가 부담해요.';
+const shopLine = () => SHOP.name ? `${esc(SHOP.name)} · 대표 ${esc(SHOP.ceo)} · 사업자등록번호 ${esc(SHOP.bizNo)}${SHOP.mailOrderNo ? ' · 통신판매업 ' + esc(SHOP.mailOrderNo) : ''}` : '꽂다 공식 판매 · 사업자 정보 준비 중';
+function shopSheet(){
+  const rows = [['상호', SHOP.name], ['대표자', SHOP.ceo], ['사업자등록번호', SHOP.bizNo], ['통신판매업 신고번호', SHOP.mailOrderNo], ['주소', SHOP.addr], ['전화', SHOP.tel], ['이메일', SHOP.email]];
+  sheet(`<h3>사업자 정보</h3>${SHOP.name ? `<div class="kv">${rows.filter(r => r[1]).map(([k, v]) => `<span>${k}</span><span style="color:var(--ink)">${esc(v)}</span>`).join('')}</div>` : '<p style="margin:0;color:var(--mute)">사업자 정보를 준비하고 있어요.</p>'}
+    <p class="refund">${REFUND}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+}
+async function officialFor(isbn){
+  if (!sbUser || !isbn) return [];
+  const { data, error } = await sb.from('listings').select('*').eq('isbn', isbn).eq('status', 'on').order('price').limit(20);
+  if (error || !data?.length) return [];
+  await loadProfiles(data.map(l => l.seller));
+  return data.filter(l => isOff(l.seller));
+}
+async function buySheet(b){
+  const offs = await officialFor(b.isbn), aff = STORES.some(([k]) => AFFIL[k]);
+  sheet(`<h3 style="margin-bottom:4px">「${esc(b.title || '이 책')}」 사기</h3><small style="color:var(--mute)">${b.price ? '정가 ' + esc(b.price) : ''}</small>
+    ${offs.length ? `<b style="display:block;margin:14px 0 6px;font-size:14px">꽂다 공식 중고 <small style="font-weight:400;color:var(--mute)">검수 완료 · 안전결제 · 7일 반품</small></b>
+      <div class="fbooks" style="border-top:0">${offs.map(l => `<div data-off="${l.id}" style="cursor:pointer"><span>${COND[l.cond][0]} · ${esc(COND[l.cond][1])}<br><small>${[l.ship && '택배', l.meet && '직거래'].filter(Boolean).join(' · ')}</small></span><b style="color:var(--acc)">${wonN(l.price)}</b></div>`).join('')}</div>`
+      : sbUser ? '<p style="margin:12px 0 0;font-size:13px;color:var(--mute)">지금은 꽂다 공식 중고 재고가 없어요.</p>' : ''}
+    <b style="display:block;margin:14px 0 6px;font-size:14px">새 책 <small style="font-weight:400;color:var(--mute)">서점에서 사기</small></b>
+    <div class="fbooks" style="border-top:0">${STORES.map(([k, lb, base]) => `<a href="${esc(storeUrl(k, base, b.isbn))}" target="_blank" rel="noopener sponsored" style="display:flex;justify-content:space-between;align-items:center;min-height:48px;color:var(--ink)"><span>${lb}</span><small>›</small></a>`).join('')}</div>
+    ${aff ? '<p style="margin:10px 0 0;font-size:12px;color:var(--mute)">위 서점 링크로 구매하면 꽂다가 판매 수수료를 받을 수 있어요. 구매 가격은 같아요.</p>' : ''}
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.addEventListener('click', e => {
+      const o = e.target.closest('[data-off]'); if (!o) return;
+      coId = o.dataset.off; coState = null; closeSheet(); location.hash = 'checkout';
+    }));
+}
+$('res').addEventListener('click', e => { if (e.target.closest('#toBuy') && current) buySheet(current); });
 
 /* ---------- 시트 ---------- */
 function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
