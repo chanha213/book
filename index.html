@@ -138,7 +138,7 @@ body.noTabs nav.tabs{display:none}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px}
 .seg button{min-height:44px;border:0;border-radius:10px;font-size:14px;font-weight:500;background:transparent;color:var(--mute)}
 .seg button[aria-checked=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(14,22,33,.16)}
-.prog{display:flex;align-items:center;gap:12px}.prog input{flex:1;accent-color:var(--acc);height:44px}.prog b{width:44px;text-align:right;font-size:14px}
+.prog{display:flex;align-items:center;gap:12px}.pgbtn{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}.pgset{margin-top:6px;border:0;background:none;padding:6px 0;color:var(--acc);font-size:13px;font-weight:700;text-align:left}.prog input{flex:1;accent-color:var(--acc);height:44px}.prog b{width:44px;text-align:right;font-size:14px}
 .line-btn{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left}
 .line-btn .k{font-size:14px;color:var(--mute)}.line-btn .v{font-size:14px;font-weight:700;flex:1;text-align:right}
 .desc{width:100%;font-size:14px;color:#3E4C5E;margin:0;white-space:pre-line}
@@ -648,6 +648,18 @@ a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
     <p id="testOut" style="margin:10px 0 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere"></p>
   </div>
   <div class="card">
+    <h2>국립중앙도서관 인증키</h2>
+    <div class="state" id="sjState"><i></i><span></span></div>
+    <p>국내 책의 <b>쪽수</b>를 불러와요(카카오는 쪽수를 주지 않아요). 출간일·정가도 비어 있으면 채워요.</p>
+    <ol>
+      <li><a class="lk" href="https://www.nl.go.kr/NL/contents/N31101030500.do" target="_blank" rel="noopener">국립중앙도서관 Open API</a> 페이지 → <b>인증키 신청/관리</b></li>
+      <li>신청서에 활용 목적(예: 개인 독서 기록 앱)을 적고 신청</li>
+      <li>발급된 인증키를 아래에 붙여넣고 저장</li>
+    </ol>
+    <form class="inrow" id="sjForm"><input class="inp" type="password" id="sjIn" placeholder="국립중앙도서관 인증키" aria-label="국립중앙도서관 인증키" autocomplete="off"><button class="sbtn">저장</button></form>
+    <p id="sjOut" style="margin:10px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
+  </div>
+  <div class="card">
     <h2>도서관 정보나루 인증키</h2>
     <div class="state" id="nlState"><i></i><span></span></div>
     <p>어느 도서관에 이 책이 있는지, 지금 빌릴 수 있는지 알려면 필요해요. 없으면 근처 도서관 위치만 보여드려요(카카오 키 사용).</p>
@@ -767,8 +779,26 @@ async function fromOpenLibrary(isbn){
   return { src: 'Open Library', title: v.title, authors: v.authors?.map(a => a.name), publisher: v.publishers?.[0]?.name,
     date: v.publish_date, pages: v.number_of_pages, cover: v.cover?.medium, link: v.url };
 }
+/* 국립중앙도서관 ISBN 서지정보: 국내 책 쪽수(PAGE)가 들어 있어요. 인증키 필요 */
+const getSeoji = () => store.get('seojiKey', '');
+async function seojiDoc(isbn, key = getSeoji()){
+  let r; try { r = await fetch(`https://www.nl.go.kr/seoji/SearchApi.do?cert_key=${encodeURIComponent(key)}&result_style=json&page_no=1&page_size=1&isbn=${isbn}`, T()); }
+  catch { throw new Error('국립중앙도서관에 연결하지 못했어요 (네트워크)'); }
+  if (!r.ok) throw new Error(`국립중앙도서관 오류 (HTTP ${r.status})`);
+  const d = await r.json();
+  if (d.RESULT === 'ERROR') throw new Error(d.ERR_MESSAGE || '인증키 오류');
+  return d.docs?.[0] || null;
+}
+const pagesOf = s => { const m = String(s || '').replace(/,/g, '').match(/(\d{2,5})\s*(p|쪽|페이지)/i) || String(s || '').match(/^\s*(\d{2,5})\s*$/); return m ? +m[1] : 0; };
+async function fromSeoji(isbn){
+  if (!getSeoji()) return null;
+  const v = await seojiDoc(isbn); if (!v) return null;
+  const dt = String(v.PUBLISH_PREDATE || v.REAL_PUBLISH_DATE || '');
+  return { src: '국립중앙도서관', title: v.TITLE, authors: v.AUTHOR ? [String(v.AUTHOR).replace(/\s*(지음|저|글|著).*$/, '')] : [], publisher: v.PUBLISHER,
+    date: dt.length >= 8 ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : dt, pages: pagesOf(v.PAGE) || undefined, cover: v.TITLE_URL || undefined, price: v.PRE_PRICE ? won(+String(v.PRE_PRICE).replace(/\D/g, '')) : undefined };
+}
 async function lookup(isbn){
-  const res = await Promise.allSettled([fromKakao(isbn), fromGoogle(isbn), fromOpenLibrary(isbn)]);
+  const res = await Promise.allSettled([fromKakao(isbn), fromGoogle(isbn), fromOpenLibrary(isbn), fromSeoji(isbn)]);
   const kerr = res[0].status === 'rejected' ? res[0].reason : null;
   store.set('kakaoLast', kerr ? kakaoHelp(kerr) : (getKey() ? (res[0].value ? '정상' : '카카오에 이 ISBN 정보가 없음') : '키 없음'));
   const hits = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
@@ -776,6 +806,7 @@ async function lookup(isbn){
   const book = { isbn, srcs: hits.map(h => h.src) };
   const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
   for (const h of hits) for (const [k, v] of Object.entries(h)) if (k !== 'src' && empty(book[k]) && !empty(v)) book[k] = v;
+  const sj = hits.find(h => h.src === '국립중앙도서관'); if (sj?.pages) book.pages = sj.pages;
   if (book.desc) book.desc = String(book.desc).replace(/<[^>]*>/g, '');
   return { book, kerr };
 }
@@ -1254,7 +1285,7 @@ function openResult(book, owned){ current = book; isOwned = owned; if (view === 
 function renderResult(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
-  const third = (b.cats && b.cats[0]) ? ['분야', b.cats[0]] : b.price ? ['정가', b.price] : ['쪽수', b.pages ? b.pages + '쪽' : '–'];
+  const third = b.pages ? ['쪽수', b.pages + '쪽'] : (b.cats && b.cats[0]) ? ['분야', b.cats[0]] : b.price ? ['정가', b.price] : ['쪽수', '–'];
   const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
   const desc = b.desc ? (b.desc.length > 220 ? b.desc.slice(0, 220) + '…' : b.desc) : '';
   const q = encodeURIComponent(b.isbn);
@@ -1267,7 +1298,9 @@ function renderResult(){
     <div class="facts"><div><span>출판사</span><b>${esc(b.publisher || '–')}</b></div><div><span>출간</span><b>${esc(year)}</b></div><div><span>${esc(third[0])}</span><b>${esc(third[1])}</b></div></div>
     <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>
-    ${b.status === 'reading' ? `<div class="field"><span>얼마나 읽었나요</span><div class="prog"><input type="range" id="prog" min="0" max="100" step="1" value="${+b.progress || 0}" aria-label="읽은 정도"><b id="progV">${+b.progress || 0}%</b></div></div>` : ''}
+    ${b.status === 'reading' ? (b.pages
+      ? `<div class="field"><span>얼마나 읽었나요 · ${+b.progress || 0}%</span><div class="prog"><input type="range" id="prog" min="0" max="${b.pages}" step="1" value="${curPage(b)}" aria-label="읽은 쪽수"><button id="progV" class="pgbtn" aria-label="쪽수 직접 입력">${curPage(b)} / ${b.pages}쪽</button></div></div>`
+      : `<div class="field"><span>얼마나 읽었나요</span><div class="prog"><input type="range" id="prog" min="0" max="100" step="1" value="${+b.progress || 0}" aria-label="읽은 정도"><b id="progV">${+b.progress || 0}%</b></div><button class="pgset" id="setPages">책 전체 쪽수를 알면 쪽수로 기록할 수 있어요 · 입력</button></div>`) : ''}
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
@@ -1280,6 +1313,10 @@ function renderResult(){
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
   $('primary').textContent = isOwned ? '서재에서 보기' : '내 서재에 추가';
+  if (!b.pages && getSeoji() && !b.pgTried){
+    b.pgTried = true;
+    seojiDoc(b.isbn).then(v => { const n = pagesOf(v?.PAGE); if (n && current === b){ b.pages = n; touch(); renderResult(); } }).catch(() => {});
+  }
   $('delBtn').style.visibility = isOwned ? 'visible' : 'hidden';
   $('backBtn').href = isOwned ? '#library' : '#scan';
 }
@@ -1292,8 +1329,26 @@ $('res').addEventListener('click', e => {
 });
 $('res').addEventListener('input', e => {
   if (e.target.id !== 'prog') return;
-  current.progress = +e.target.value; $('progV').textContent = current.progress + '%'; touch();
+  if (current.pages){ setPage(+e.target.value); $('progV').textContent = `${current.page} / ${current.pages}쪽`; $('progV').closest('.field').firstElementChild.textContent = `얼마나 읽었나요 · ${current.progress}%`; }
+  else { current.progress = +e.target.value; $('progV').textContent = current.progress + '%'; }
+  touch();
 });
+function curPage(b){ return b.page != null ? Math.min(b.page, b.pages) : Math.round((+b.progress || 0) * b.pages / 100); }
+function setPage(n){ current.page = Math.max(0, Math.min(current.pages, n)); current.progress = Math.round(current.page / current.pages * 100); }
+$('res').addEventListener('click', e => {
+  if (e.target.closest('#progV.pgbtn')) sheet(`<h3>몇 쪽까지 읽었나요?</h3><form class="inrow" id="pgForm"><input class="inp" id="pgIn" inputmode="numeric" value="${curPage(current)}" aria-label="읽은 쪽수"><button class="sbtn">확인</button></form><p style="margin:8px 0 0;color:var(--mute);font-size:13px">전체 ${current.pages}쪽 · <button type="button" id="pgEdit" style="border:0;background:none;color:var(--acc);font-weight:700;padding:0">전체 쪽수 고치기</button></p>`,
+    s => { const i = s.querySelector('#pgIn'); i.select();
+      s.querySelector('#pgForm').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; setPage(n); if (current.page >= current.pages){ current.status = 'done'; toast('다 읽었어요! 🎉'); } touch(); closeSheet(); renderResult(); });
+      s.querySelector('#pgEdit').addEventListener('click', askPages); });
+  if (e.target.closest('#setPages')) askPages();
+});
+function askPages(){
+  sheet(`<h3>책 전체 쪽수</h3><form class="inrow" id="tpForm"><input class="inp" id="tpIn" inputmode="numeric" value="${current.pages || ''}" placeholder="예: 216" aria-label="전체 쪽수"><button class="sbtn">저장</button></form>
+    <p style="margin:8px 0 0;color:var(--mute);font-size:13px">${getSeoji() ? '국립중앙도서관에도 쪽수 정보가 없는 책이에요.' : '마이에서 국립중앙도서관 인증키를 넣으면 국내 책 쪽수를 자동으로 불러와요.'}</p>`,
+    s => { const i = s.querySelector('#tpIn'); i.focus();
+      s.querySelector('#tpForm').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (!(n > 0 && n < 20000)) return toast('쪽수를 숫자로 넣어주세요');
+        const pg = curPage({ ...current, pages: n }); current.pages = n; setPage(pg); touch(); closeSheet(); renderResult(); }); });
+}
 function pickShelf(){
   const shelves = [...new Set([...lib.map(b => b.shelf), current.shelf].filter(Boolean))];
   sheet(`<h3>꽂을 위치</h3>
@@ -1352,7 +1407,21 @@ function renderMy(){
   $('keyState').className = 'state' + (k ? ' ok' : '');
   $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : '키가 없어요 · 지금은 해외 DB로만 찾아요';
   renderNl();
+  const sk = getSeoji();
+  $('sjState').className = 'state' + (sk ? ' ok' : '');
+  $('sjState').lastElementChild.textContent = sk ? `인증키 사용 중 (…${sk.slice(-4)})` : '인증키가 없어요 · 국내 책 쪽수가 비어 있을 수 있어요';
 }
+$('sjForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const k = $('sjIn').value.trim(); if (!k) return;
+  $('sjOut').textContent = '「소년이 온다」로 확인 중…';
+  try {
+    const v = await seojiDoc('9788936434120', k);
+    store.set('seojiKey', k); $('sjIn').value = '';
+    $('sjOut').textContent = `✓ 정상이에요: 「${v?.TITLE || '소년이 온다'}」 ${pagesOf(v?.PAGE) ? pagesOf(v.PAGE) + '쪽' : ''}`;
+    lib.forEach(b => delete b.pgTried); renderMy();
+  } catch (er){ $('sjOut').textContent = '저장 안 됨 · ' + er.message; }
+});
 $('keyForm').addEventListener('submit', async e => {
   e.preventDefault();
   const k = $('keyIn').value.trim().replace(/^KakaoAK\s+/i, ''); if (!k) return;
