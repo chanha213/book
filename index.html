@@ -70,9 +70,8 @@ body.noTabs nav.tabs{display:none}
 
 /* 스캔 */
 #v-scan{background:#141613;color:#fff;position:relative;overflow:hidden;height:100dvh}
-#reader{position:absolute!important;inset:0!important;width:auto!important;border:0!important}
-#reader video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
-#reader img,#reader canvas,#reader>div:not(:first-child){display:none!important}
+#reader{position:absolute;inset:0}
+#reader video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scan-dim{position:absolute;inset:0;background:radial-gradient(ellipse 70% 30% at 50% 38%,transparent 60%,rgba(10,11,9,.55) 100%);pointer-events:none}
 .scan-top{position:absolute;left:0;right:0;top:calc(var(--st) + 16px);padding:0 16px;display:flex;justify-content:space-between;align-items:center;z-index:2}
 .scan-top .icon-btn{border:0;background:rgba(255,255,255,.14);color:#fff}
@@ -234,9 +233,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
       <button class="shutter" id="shutter" aria-label="촬영해서 인식하기"><span></span></button>
       <button class="side" id="isbnBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>ISBN 입력</button>
     </div>
-    <p>바코드가 인식되면 자동으로 책 정보를 찾아요</p>
+    <p>바코드가 인식되면 자동으로 책 정보를 찾아요<br><span id="engine" style="opacity:.7"></span></p>
   </div>
-  <div id="filescan" class="hide"></div>
 </section>
 
 <!-- 03 결과 -->
@@ -285,7 +283,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
       <input class="inp" type="password" id="keyIn" placeholder="REST API 키" aria-label="카카오 REST API 키" autocomplete="off">
       <button class="sbtn">저장</button>
     </form>
-    <div class="inrow" style="margin-top:8px"><button class="sbtn ghostb" id="clearKey" type="button">키 지우기</button></div>
+    <div class="inrow" style="margin-top:8px"><button class="sbtn ghostb" id="testKey" type="button">연결 테스트</button><button class="sbtn ghostb" id="clearKey" type="button">키 지우기</button></div>
+    <p id="testOut" style="margin:10px 0 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere"></p>
   </div>
   <div class="card">
     <h2>서재 백업</h2>
@@ -306,7 +305,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 <div class="toast" id="toast" role="status"></div>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
 /* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
@@ -359,13 +358,26 @@ function normalize(raw){
 /* ---------- 책 정보 검색 ---------- */
 const T = () => ({ signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
 const won = n => n > 0 ? n.toLocaleString('ko-KR') + '원' : '';
+/* 카카오 호출: 실패하면 카카오가 보낸 이유를 그대로 담아서 알려줘요 */
+async function kakaoSearch(key, isbn){
+  let r;
+  try { r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=' + isbn, { ...T(), headers: { Authorization: 'KakaoAK ' + key } }); }
+  catch (e){ throw Object.assign(new Error('network'), { kind: 'net', detail: e?.name === 'TimeoutError' ? '응답 시간 초과' : '인터넷 연결 또는 접속 차단' }); }
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok){
+    const detail = `${r.status} ${body.errorType || ''} ${body.message || body.msg || ''}`.replace(/\s+/g, ' ').trim();
+    throw Object.assign(new Error('kakao'), { kind: r.status === 401 ? 'key' : r.status === 429 ? 'quota' : r.status === 403 ? 'perm' : 'other', detail });
+  }
+  return body;
+}
+function kakaoHelp(e){
+  const d = e.detail ? ` (${e.detail})` : '';
+  return { key: '카카오 키가 올바르지 않아요. REST API 키인지 확인해주세요', perm: '카카오 앱에서 이 검색 기능이 꺼져 있거나 접근이 막혀 있어요', quota: '카카오 검색 한도를 넘었어요. 잠시 후 다시 해주세요',
+    net: '카카오 서버에 연결하지 못했어요', other: '카카오 검색 중 오류가 났어요' }[e.kind || 'other'] + d;
+}
 async function fromKakao(isbn){
   const key = getKey(); if (!key) return null;
-  const r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=' + isbn, { ...T(), headers: { Authorization: 'KakaoAK ' + key } });
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('key'), { kind: 'key' });
-  if (r.status === 429) throw Object.assign(new Error('quota'), { kind: 'quota' });
-  if (!r.ok) throw new Error('kakao ' + r.status);
-  const d = (await r.json()).documents?.[0]; if (!d) return null;
+  const d = (await kakaoSearch(key, isbn)).documents?.[0]; if (!d) return null;
   return { src: '카카오', title: d.title, authors: d.authors, translators: d.translators, publisher: d.publisher,
     date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url };
 }
@@ -384,7 +396,8 @@ async function fromOpenLibrary(isbn){
 }
 async function lookup(isbn){
   const res = await Promise.allSettled([fromKakao(isbn), fromGoogle(isbn), fromOpenLibrary(isbn)]);
-  const kerr = res[0].status === 'rejected' ? res[0].reason?.kind : null;
+  const kerr = res[0].status === 'rejected' ? res[0].reason : null;
+  store.set('kakaoLast', kerr ? kakaoHelp(kerr) : (getKey() ? (res[0].value ? '정상' : '카카오에 이 ISBN 정보가 없음') : '키 없음'));
   const hits = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
   if (!hits.length) return { book: null, kerr };
   const book = { isbn, srcs: hits.map(h => h.src) };
@@ -436,72 +449,145 @@ document.addEventListener('click', e => {
   const book = findBook(b.dataset.isbn); if (book) openResult(book, true);
 });
 
-/* ---------- 02 스캔 ---------- */
-let scanner = null, camOn = false, busy = false, lastCode = '', torch = false;
+/* ---------- 02 스캔 ----------
+   1) 안드로이드 크롬 등에 들어 있는 기본 바코드 인식기(BarcodeDetector)
+   2) ZXing(정밀 모드)로 사각형 부분만 잘라서 확대해 읽기
+   둘을 번갈아 써서 어느 한쪽이 놓쳐도 잡히게 해요. */
+let stream = null, track = null, camOn = false, busy = false, lastCode = '', torch = false, loopT = 0, tickN = 0;
+const video = document.createElement('video');
+video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
+$('reader').appendChild(video);
 const pill = (t, kind) => { $('pillText').textContent = t; $('pill').className = 'pill' + (kind ? ' ' + kind : ''); };
-async function startCam(){
-  busy = false; torch = false; $('flashBtn').classList.remove('lit'); $('flashBtn').setAttribute('aria-pressed', 'false');
-  if (camOn){ pill('바코드를 찾는 중…'); return; }
-  if (!window.Html5Qrcode){ pill('스캐너를 불러오지 못했어요. 새로고침 해주세요.', 'err'); return; }
-  if (!window.isSecureContext){ pill('카메라는 https 주소에서만 켜져요. 앨범이나 ISBN 입력을 써주세요.', 'err'); return; }
-  scanner ??= new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], useBarCodeDetectorIfSupported: true, verbose: false });
-  pill('카메라를 켜는 중…', 'busy');
+let native = null;
+const nativeReady = (async () => {
+  try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) native = new BarcodeDetector({ formats: ['ean_13'] }); } catch {}
+})();
+let zx = null;
+function zxDecode(canvas){
+  if (!window.ZXing) return null;
+  if (!zx){
+    const h = new Map();
+    h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13]);
+    h.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    zx = new ZXing.MultiFormatReader(); zx.setHints(h);
+  }
   try {
-    await scanner.start({ facingMode: 'environment' }, { fps: 10, disableFlip: true,
-      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } }, code => {
-      if (code === lastCode || busy) return;
+    const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas)));
+    return zx.decodeWithState(bmp).getText();
+  } catch { return null; } finally { try { zx.reset(); } catch {} }
+}
+const work = document.createElement('canvas');
+const wctx = work.getContext('2d', { willReadFrequently: true });
+/* 바코드가 사각형 밖으로 삐져나와도 잡히게, 세 가지 영역을 번갈아 읽어요
+   0: 사각형 + 좌우로 넉넉하게   1: 사각형 높이의 가로 띠 전체   2: 화면 전체 */
+function cropFrame(mode){
+  const vw = video.videoWidth, vh = video.videoHeight, R = $('reader').getBoundingClientRect(), F = $('frame').getBoundingClientRect();
+  let x = 0, y = 0, w = vw, h = vh;
+  if (mode < 2){
+    const sc = Math.max(R.width / vw, R.height / vh), ox = (R.width - vw * sc) / 2, oy = (R.height - vh * sc) / 2;
+    const padX = mode === 0 ? F.width * .5 : 9999, padY = F.height * .5;
+    x = (F.left - R.left - padX - ox) / sc; y = (F.top - R.top - padY - oy) / sc;
+    w = (F.width + padX * 2) / sc; h = (F.height + padY * 2) / sc;
+    x = Math.max(0, x); y = Math.max(0, y); w = Math.min(vw - x, w); h = Math.min(vh - y, h);
+  }
+  const k = Math.min(2, 1100 / w);
+  work.width = Math.round(w * k); work.height = Math.round(h * k);
+  wctx.drawImage(video, x, y, w, h, 0, 0, work.width, work.height);
+  return work;
+}
+async function readCanvasOrVideo(src){
+  if (native){ try { const r = await native.detect(src); const hit = r.find(x => normalize(x.rawValue)) || r[0]; if (hit) return hit.rawValue; } catch {} }
+  return null;
+}
+async function tick(){
+  if (!camOn) return;
+  if (!busy && video.readyState >= 2 && video.videoWidth){
+    tickN++;
+    let code = null;
+    if (native) code = await readCanvasOrVideo(video);
+    if (!code && window.ZXing && (!native || tickN % 3 === 0)) code = zxDecode(cropFrame(tickN % 3));
+    if (code && code !== lastCode && camOn){
       lastCode = code; setTimeout(() => lastCode = '', 3000);
       handle(code);
-    }, () => {});
-    camOn = true;
-    if (view !== 'scan'){ stopCam(); return; }
+    }
+  }
+  loopT = setTimeout(tick, native ? 100 : 40);
+}
+function engineLabel(){
+  const parts = [native ? '기본 인식기' : '', window.ZXing ? 'ZXing' : ''].filter(Boolean).join(' + ') || '없음';
+  $('engine').textContent = `인식 엔진: ${parts}` + (video.videoWidth ? ` · ${video.videoWidth}×${video.videoHeight}` : '');
+}
+async function startCam(){
+  busy = false; torch = false; $('flashBtn').classList.remove('lit'); $('flashBtn').setAttribute('aria-pressed', 'false');
+  if (camOn){ pill('바코드를 찾는 중… 15~20cm 떨어져서 비춰주세요'); return; }
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){ pill('이 브라우저에서는 카메라를 쓸 수 없어요. 앨범이나 ISBN 입력을 써주세요.', 'err'); return; }
+  pill('카메라를 켜는 중…', 'busy');
+  await nativeReady;
+  if (!native && !window.ZXing){ pill('인식기를 불러오지 못했어요. 새로고침 해주세요.', 'err'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    if (view !== 'scan'){ stream.getTracks().forEach(t => t.stop()); stream = null; return; }
+    track = stream.getVideoTracks()[0];
+    video.srcObject = stream; await video.play();
+    camOn = true; tickN = 0;
     $('frame').classList.add('live'); pill('바코드를 찾는 중… 15~20cm 떨어져서 비춰주세요');
-    tuneCamera();
-  } catch {
-    pill('카메라를 켤 수 없어요. 권한을 허용하거나 앨범·ISBN 입력을 써주세요.', 'err');
+    await tuneCamera(); engineLabel(); tick();
+  } catch (e){
+    pill(e?.name === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 브라우저 설정에서 카메라를 허용해주세요.' : '카메라를 켤 수 없어요. 앨범이나 ISBN 입력을 써주세요.', 'err');
   }
 }
-/* 가까이 대면 초점이 안 맞아서, 살짝 확대해 두고 조금 떨어져서 찍게 해요 */
+/* 가까이 대면 초점이 안 맞아서, 연속 초점을 켜고 살짝 확대해 둬요 */
 async function tuneCamera(){
   try {
-    const cap = scanner.getRunningTrackCapabilities?.() || {};
+    const cap = track.getCapabilities?.() || {};
     const adv = {};
     if (cap.focusMode?.includes('continuous')) adv.focusMode = 'continuous';
     if (cap.zoom && cap.zoom.max >= 1.5) adv.zoom = Math.min(2, cap.zoom.max);
-    if (Object.keys(adv).length) await scanner.applyVideoConstraints({ advanced: [adv] });
+    if (Object.keys(adv).length) await track.applyConstraints({ advanced: [adv] });
   } catch {}
 }
-async function stopCam(){
-  if (scanner && camOn){ camOn = false; try { await scanner.stop(); } catch {} }
+function stopCam(){
+  camOn = false; clearTimeout(loopT);
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; track = null; }
+  video.srcObject = null;
   $('frame').classList.remove('live');
 }
 $('flashBtn').addEventListener('click', async () => {
-  if (!camOn) return toast('카메라가 켜져 있을 때 쓸 수 있어요');
+  if (!camOn || !track) return toast('카메라가 켜져 있을 때 쓸 수 있어요');
   try {
-    if (!scanner.getRunningTrackCapabilities?.().torch) return toast('이 기기에서는 플래시를 켤 수 없어요');
-    torch = !torch; await scanner.applyVideoConstraints({ advanced: [{ torch }] });
+    if (!track.getCapabilities?.().torch) return toast('이 기기에서는 플래시를 켤 수 없어요');
+    torch = !torch; await track.applyConstraints({ advanced: [{ torch }] });
     $('flashBtn').classList.toggle('lit', torch); $('flashBtn').setAttribute('aria-pressed', String(torch));
   } catch { toast('이 기기에서는 플래시를 켤 수 없어요'); }
 });
-async function decodeFile(file){
-  const tmp = new Html5Qrcode('filescan', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], verbose: false });
-  try { return await tmp.scanFile(file, false); } finally { try { tmp.clear(); } catch {} }
+/* 사진 한 장에서 찾기: 기본 인식기 → ZXing(원본, 축소, 90도 회전) 순서로 시도 */
+async function decodeImage(img, w, h){
+  const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
+  const tries = [[1, 0], [.5, 0], [1, 90], [.5, 90]];
+  const base = Math.min(1, 2000 / Math.max(w, h));
+  for (const [s, rot] of tries){
+    const k = base * s, W = Math.round(w * k), H = Math.round(h * k);
+    c.width = rot ? H : W; c.height = rot ? W : H;
+    ctx.save(); if (rot){ ctx.translate(H, 0); ctx.rotate(Math.PI / 2); } ctx.drawImage(img, 0, 0, W, H); ctx.restore();
+    const code = (await readCanvasOrVideo(c)) || zxDecode(c);
+    if (code) return code;
+  }
+  throw new Error('no barcode');
 }
 $('shutter').addEventListener('click', async () => {
-  const v = document.querySelector('#reader video');
-  if (!camOn || !v || !v.videoWidth) return toast('카메라가 켜지지 않았어요. 앨범에서 사진을 골라주세요');
-  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
+  if (!camOn || !video.videoWidth) return toast('카메라가 켜지지 않았어요. 앨범에서 사진을 골라주세요');
   pill('사진에서 바코드 읽는 중…', 'busy');
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
-  try { handle(await decodeFile(new File([blob], 'shot.jpg', { type: 'image/jpeg' }))); }
+  try { handle(await decodeImage(video, video.videoWidth, video.videoHeight)); }
   catch { pill('바코드를 못 찾았어요. 사각형 가운데에 바코드 전체가 선명하게 들어오게 해주세요.', 'err'); }
 });
 $('fileIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   pill('사진에서 바코드 읽는 중…', 'busy');
-  try { handle(await decodeFile(f)); }
-  catch { pill('사진에서 바코드를 못 찾았어요. 크고 선명하게 찍어주세요.', 'err'); }
+  await nativeReady;
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    handle(await decodeImage(bmp, bmp.width, bmp.height));
+  } catch { pill('사진에서 바코드를 못 찾았어요. 바코드가 크고 선명하게 나오게 찍어주세요.', 'err'); }
 });
 $('isbnBtn').addEventListener('click', () => sheet(`<h3>ISBN 직접 입력</h3>
   <form id="isbnForm" class="inrow"><input class="inp" id="isbnIn" inputmode="numeric" placeholder="978로 시작하는 13자리" aria-label="ISBN" autocomplete="off"><button class="sbtn">찾기</button></form>`,
@@ -517,8 +603,7 @@ async function handle(raw){
   pill(`ISBN ${isbn} · 책 정보를 찾는 중…`, 'busy');
   try {
     const { book, kerr } = await lookup(isbn);
-    if (kerr === 'key') toast('카카오 키가 올바르지 않아요. 마이에서 확인해주세요');
-    else if (kerr === 'quota') toast('카카오 검색 한도를 넘었어요');
+    if (kerr) toast(kakaoHelp(kerr));
     if (!book){ pill(`ISBN ${isbn}에 해당하는 책을 찾지 못했어요.` + (getKey() ? '' : ' 카카오 키를 넣으면 더 잘 찾아요.'), 'err'); busy = false; return; }
     openResult({ ...book, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, false);
   } catch { pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); busy = false; }
@@ -623,11 +708,20 @@ $('keyForm').addEventListener('submit', async e => {
   e.preventDefault();
   const k = $('keyIn').value.trim().replace(/^KakaoAK\s+/i, ''); if (!k) return;
   toast('키 확인 중…');
-  try {
-    const r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=9788936434120', { headers: { Authorization: 'KakaoAK ' + k } });
-    if (r.status === 401 || r.status === 403) return toast('이 키로는 검색이 안 돼요. REST API 키가 맞는지 확인해주세요');
-  } catch { return toast('키를 확인하지 못했어요. 인터넷 연결을 확인해주세요'); }
+  try { await kakaoSearch(k, '9788936434120'); }
+  catch (er){ $('testOut').textContent = '저장 안 됨 · ' + kakaoHelp(er); return toast('이 키로는 검색이 안 돼요. 아래 이유를 확인해주세요'); }
+  $('testOut').textContent = '';
   store.set('kakaoKey', k); $('keyIn').value = ''; renderMy(); toast('카카오 키를 저장했어요');
+});
+$('testKey').addEventListener('click', async () => {
+  const k = getKey();
+  if (!k){ $('testOut').textContent = '저장된 키가 없어요. 먼저 키를 넣고 저장해주세요.'; return; }
+  $('testOut').textContent = '「소년이 온다」로 검색해 보는 중…';
+  try {
+    const d = (await kakaoSearch(k, '9788936434120')).documents?.[0];
+    $('testOut').textContent = d ? `✓ 정상이에요: 「${d.title}」 ${d.publisher || ''}` : '연결은 되지만 결과가 비어 있어요.';
+  } catch (er){ $('testOut').textContent = '✕ ' + kakaoHelp(er); }
+  const last = store.get('kakaoLast', ''); if (last) $('testOut').textContent += `\n마지막 스캔 때 카카오 결과: ${last}`;
 });
 $('clearKey').addEventListener('click', () => { store.set('kakaoKey', ''); renderMy(); toast('카카오 키를 지웠어요'); });
 $('copyBak').addEventListener('click', async () => {
