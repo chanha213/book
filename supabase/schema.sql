@@ -151,3 +151,8 @@ begin
 end $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
+
+-- 앱(로그인한 사용자)이 테이블에 접근할 수 있게 권한 부여. 실제로 볼 수 있는 행은 위 RLS 규칙이 정해요.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.books, public.friendships, public.reviews, public.review_likes, public.review_comments to authenticated;
+grant execute on function public.are_friends(uuid, uuid), public.can_see_review(uuid, text, text) to authenticated;
