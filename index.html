@@ -526,6 +526,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .card-ic{width:36px;height:24px;border-radius:5px;flex:none}
 .fl{display:flex;gap:4px}.fl button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:700}
 .fl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 갖고 싶은 책 */
+.chips button.wishc{margin-left:6px;border-color:#F3C2CB;color:#B42339}
+.chips button.wishc[aria-selected=true]{background:#B42339;border-color:#B42339;color:#fff}
+.tag.wishg{background:#FDE7EA;color:#B42339}
 /* 홈 인기 도서 */
 .pop-chips{margin:-4px 0 12px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
 .pop-row{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
@@ -952,6 +956,8 @@ const saveLib = () => { store.set('library', lib); schedulePush(); };
 const findBook = isbn => lib.find(b => b.isbn === isbn);
 const STATUS = [['want', '읽고 싶어요', '읽고 싶음'], ['reading', '읽는 중', '읽는 중'], ['done', '다 읽었어요', '다 읽음']];
 const badgeOf = s => (STATUS.find(x => x[0] === s) || STATUS[0])[2];
+const owns = b => b?.own !== false;   // false = 아직 없는 책(갖고 싶은 책)
+const ownBadge = b => owns(b) ? badgeOf(b.status) : b.status === 'want' ? '갖고 싶음' : badgeOf(b.status) + ' · 없음';
 let toastT;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
@@ -1150,11 +1156,11 @@ $('startBtn').addEventListener('click', async () => {
 function renderHome(){
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   $('keyNotice').classList.toggle('hide', !!getKey());
-  const n = s => lib.filter(b => b.status === s).length;
-  $('stAll').innerHTML = `${lib.length}<small> 권</small>`;
+  const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
+  $('stAll').innerHTML = `${mine.length}<small> 권</small>`;
   $('stReading').innerHTML = `${n('reading')}<small> 권</small>`;
   $('stDone').innerHTML = `${n('done')}<small> 권</small>`;
-  const recent = [...lib].sort((a, b) => b.addedAt - a.addedAt).slice(0, 3);
+  const recent = lib.filter(owns).sort((a, b) => b.addedAt - a.addedAt).slice(0, 3);
   $('recent').innerHTML = recent.length ? recent.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b)}<span class="t">${esc(b.title)}</span></button>`).join('')
     : `<div class="empty">아직 꽂은 책이 없어요<br><a href="#scan">첫 책 스캔하기</a></div>`;
   drawPopular(); loadPopular();
@@ -1507,7 +1513,7 @@ async function showCands(q, ocrLines, multi){
         const b = candList[+btn.dataset.c]; closeSheet();
         const owned = findBook(b.isbn);
         if (owned) openResult(owned, true);
-        else openResult({ ...b, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, false);
+        else openResult({ ...b, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') }, false);
       }));
     });
   };
@@ -1529,7 +1535,7 @@ async function handle(raw){
     const { book, kerr } = await lookup(isbn);
     if (kerr) toast(kakaoHelp(kerr));
     if (!book){ pill(`ISBN ${isbn}에 해당하는 책을 찾지 못했어요.` + (getKey() ? '' : ' 카카오 키를 넣으면 더 잘 찾아요.'), 'err'); busy = false; return; }
-    openResult({ ...book, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, false);
+    openResult({ ...book, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') }, false);
   } catch { pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); busy = false; }
 }
 
@@ -1543,12 +1549,15 @@ function renderResult(){
   const desc = b.desc ? (b.desc.length > 220 ? b.desc.slice(0, 220) + '…' : b.desc) : '';
   const q = encodeURIComponent(b.isbn);
   $('res').innerHTML = `
-    ${isOwned ? `<div class="tag own"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>이미 내 서재에 있는 책이에요</div>`
+    ${isOwned && !owns(b) ? `<div class="tag wishg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>갖고 싶은 책 목록에 있어요</div>`
+      : isOwned ? `<div class="tag own"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>이미 내 서재에 있는 책이에요</div>`
       : `<div class="tag new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>책을 찾았어요</div>`}
     ${cover(b)}
     <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
     <div class="facts"><div><span>출판사</span><b>${esc(b.publisher || '–')}</b></div><div><span>출간</span><b>${esc(year)}</b></div><div><span>${esc(third[0])}</span><b>${esc(third[1])}</b></div></div>
+    <div class="field"><span>이 책을</span><div class="seg" role="radiogroup" aria-label="소장 여부" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button role="radio" aria-checked="${owns(b)}" data-own="1">가지고 있어요</button><button role="radio" aria-checked="${!owns(b)}" data-own="0">아직 없어요</button></div></div>
     <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>
     ${b.status === 'reading' ? (b.pages
@@ -1568,7 +1577,8 @@ function renderResult(){
       <span id="buyTxt">이 책 사기 · 새 책 / 꽂다 공식 중고</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
-  $('primary').textContent = isOwned ? '서재에서 보기' : '내 서재에 추가';
+  $('shelfBtn').classList.toggle('hide', !owns(b));
+  $('primary').textContent = isOwned ? (owns(b) ? '서재에서 보기' : '갖고 싶은 책 보기') : (owns(b) ? '내 서재에 추가' : '갖고 싶은 책에 추가');
   if (!b.pages && getSeoji() && !b.pgTried){
     b.pgTried = true;
     seojiDoc(b.isbn).then(v => { const n = pagesOf(v?.PAGE); if (n && current === b){ b.pages = n; touch(); renderResult(); } }).catch(() => {});
@@ -1580,6 +1590,8 @@ function touch(){ current.touched = Date.now(); if (isOwned) saveLib(); }
 $('res').addEventListener('click', e => {
   const st = e.target.closest('[data-st]');
   if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100; touch(); renderResult(); return; }
+  const ow = e.target.closest('[data-own]');
+  if (ow){ const v = ow.dataset.own === '1'; if (owns(current) === v) return; current.own = v; touch(); renderResult(); if (isOwned) toast(v ? '내 서재로 옮겼어요' : '갖고 싶은 책으로 옮겼어요'); return; }
   if (e.target.closest('#shelfBtn')) pickShelf();
   if (e.target.closest('#toLib')){ libBook = current; libFrom = 'result'; location.hash = 'libfind'; }
 });
@@ -1620,9 +1632,9 @@ $('primary').addEventListener('click', () => {
   if (!isOwned){
     current.addedAt = Date.now(); current.touched = Date.now();
     lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
-    toast(`「${current.title}」을(를) 서재에 꽂았어요`);
+    toast(owns(current) ? `「${current.title}」을(를) 서재에 꽂았어요` : `「${current.title}」을(를) 갖고 싶은 책에 담았어요`);
   }
-  libFilter = 'all'; location.hash = 'library';
+  libFilter = owns(current) ? 'all' : 'wish'; location.hash = 'library';
 });
 $('delBtn').addEventListener('click', () => sheet(`<h3>서재에서 뺄까요?</h3><p style="margin:0;color:var(--mute)">「${esc(current.title)}」의 읽기 상태와 위치 기록도 함께 지워져요.</p>
   <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doDel" style="background:#B3261E">빼기</button></div>`,
@@ -1632,20 +1644,21 @@ $('delBtn').addEventListener('click', () => sheet(`<h3>서재에서 뺄까요?</
 
 /* ---------- 04 서재 ---------- */
 let libSort = 'recent', libMode = store.get('libMode', 'grid');
-const FILTERS = [['all', '전체'], ['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']];
+const FILTERS = [['all', '전체'], ['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음'], ['wish', '갖고 싶은 책']];
+const libIn = (b, f) => f === 'wish' ? !owns(b) : owns(b) && (f === 'all' || b.status === f);
 function renderLib(){
   const q = $('q').value.trim().toLowerCase();
   const match = lib.filter(b => !q || (b.title || '').toLowerCase().includes(q) || authorsOf(b).toLowerCase().includes(q));
-  let shown = match.filter(b => libFilter === 'all' || b.status === libFilter);
+  let shown = match.filter(b => libIn(b, libFilter));
   shown = libSort === 'title' ? shown.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko')) : shown.sort((a, b) => b.addedAt - a.addedAt);
-  $('filters').innerHTML = FILTERS.map(([id, label]) => `<button role="tab" data-f="${id}" aria-selected="${libFilter === id}">${label} <span>${id === 'all' ? match.length : match.filter(b => b.status === id).length}</span></button>`).join('');
+  $('filters').innerHTML = FILTERS.map(([id, label]) => `<button role="tab" data-f="${id}" aria-selected="${libFilter === id}"${id === 'wish' ? ' class="wishc"' : ''}>${id === 'wish' ? '♡ ' : ''}${label} <span>${match.filter(b => libIn(b, id)).length}</span></button>`).join('');
   $('shownCount').textContent = shown.length + '권';
   $('sortLabel').textContent = libSort === 'title' ? '제목순' : '최근 추가순';
   $('gridBtn').setAttribute('aria-pressed', libMode === 'grid'); $('listBtn').setAttribute('aria-pressed', libMode === 'list');
-  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${lib.length ? '서재에 해당하는 책이 없어요' : '서재가 비어 있어요'}<br><a href="#scan">바코드로 추가하기</a></div></div>`; return; }
+  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : lib.length ? '서재에 해당하는 책이 없어요' : '서재가 비어 있어요'}<br><a href="#scan">바코드로 추가하기</a></div></div>`; return; }
   $('books').innerHTML = libMode === 'grid'
-    ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b, badgeOf(b.status))}<span class="t">${esc(b.title)}</span><span class="s">${esc(b.shelf || authorsOf(b))}</span></button>`).join('')}</div>`
-    : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}${b.shelf ? ' · ' + esc(b.shelf) : ''}</small></span><em>${esc(badgeOf(b.status))}</em></button>`).join('')}</div>`;
+    ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b, ownBadge(b))}<span class="t">${esc(b.title)}</span><span class="s">${esc((owns(b) && b.shelf) || authorsOf(b))}</span></button>`).join('')}</div>`
+    : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}${b.shelf ? ' · ' + esc(b.shelf) : ''}</small></span><em>${esc(ownBadge(b))}</em></button>`).join('')}</div>`;
 }
 $('q').addEventListener('input', renderLib);
 $('filters').addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f){ libFilter = f.dataset.f; renderLib(); } });
@@ -1745,7 +1758,7 @@ const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')
 async function pipeBytes(u8, stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
 const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
 async function inviteURL(){
-  const books = [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 200)
+  const books = lib.filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 200)
     .map(b => [b.isbn, b.title, (b.authors || [])[0] || '', b.status || 'want', b.progress || 0]);
   const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: profile?.nick || '독서가', c: myCode, t: Date.now(), b: books, r: packReviews(reviews.filter(r => r.status === 'pub' && r.vis !== 'me').slice(0, 10)) }));
   let tok;
@@ -2114,7 +2127,7 @@ $('rpBack').addEventListener('click', () => { location.hash = rpFrom; });
 $('rpArt').addEventListener('click', e => {
   if (e.target.closest('#rpBook')){
     const p = postBy(rpKey); if (!p?.isbn) return;
-    const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [] }, !!own);
+    const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [], status: 'want', progress: 0, own: false }, !!own);
   }
   const dc = e.target.closest('[data-delc]');
   if (dc){ revCmts[rpKey].splice(+dc.dataset.delc, 1); store.set('revCmts', revCmts); renderPost(); }
@@ -2181,7 +2194,8 @@ const getPos = () => new Promise(ok => {
 });
 function defaultLibBook(){
   const pick = s => lib.filter(b => b.status === s).sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0];
-  return pick('want') || pick('reading') || [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
+  const wishB = lib.filter(b => !owns(b)).sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0];
+  return wishB || pick('want') || pick('reading') || [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
 }
 async function renderLibFind(){
   if (!libBook) libBook = defaultLibBook();
@@ -2506,8 +2520,8 @@ async function loadCloudFriends(){
   cf.outgoing = data.filter(r => r.status === 'pending' && r.requester === uid).map(r => r.addressee);
   cf.books = {};
   if (cf.friends.length){
-    const { data: bs } = await sb.from('books').select('user_id,isbn,title:data->>title,status:data->>status,progress:data->>progress,added:data->>addedAt').in('user_id', cf.friends);
-    for (const b of bs || []) (cf.books[b.user_id] ||= []).push(b);
+    const { data: bs } = await sb.from('books').select('user_id,isbn,title:data->>title,status:data->>status,progress:data->>progress,added:data->>addedAt,own:data->>own').in('user_id', cf.friends);
+    for (const b of (bs || []).filter(b => b.own !== 'false')) (cf.books[b.user_id] ||= []).push(b);
     for (const k in cf.books) cf.books[k].sort((a, b) => (+b.added || 0) - (+a.added || 0));
   }
   cf.at = Date.now();
@@ -2623,8 +2637,8 @@ async function renderFShelf(){
   await loadLoans();
   const lent = new Set((lq.data || []).map(x => typeof x === 'string' ? x : x.lent_isbns));
   const asked = new Set(loans.filter(l => l.borrower === sbUser.id && l.lender === id && l.status === 'requested').map(l => l.isbn));
-  const mine = new Set(lib.map(b => b.isbn));
-  const books = bq.data.map(x => x.data).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  const mine = new Set(lib.filter(owns).map(b => b.isbn));
+  const books = bq.data.map(x => x.data).filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   await loadProfiles([id], true);
   $('fsSub').innerHTML = `${books.length}권${PC[id]?.pages != null ? ` · 책 두께 ${pagesB(id)}` : ` · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`}`;
   const drawFs = () => {
@@ -2828,7 +2842,7 @@ async function renderMarket(){
 function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], ['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 function drawMarket(){
-  const q = $('mkq').value.trim().toLowerCase(), wish = new Set(lib.filter(b => b.status === 'want').map(b => b.isbn));
+  const q = $('mkq').value.trim().toLowerCase(), wish = new Set(lib.filter(b => b.status === 'want' || !owns(b)).map(b => b.isbn));
   const rows = market.filter(l => (!q || (l.book.title + ' ' + authorsOf(l.book)).toLowerCase().includes(q)) && (!mk.ship || l.ship) && (!mk.wish || wish.has(l.isbn)) && (!mk.liked || myLikes.has(l.id)) && (!mk.official || isOff(l.seller)) && (!mk.near || (distTo(l) != null && distTo(l) <= 3)));
   const offs = market.filter(l => isOff(l.seller) && l.status === 'on'), anyF = q || Object.values(mk).some(Boolean);
   const strip = !anyF && offs.length ? `<div class="off-strip"><div class="hd"><b>꽂다 공식 중고</b><small>검수한 책을 안전결제로 · 7일 안에 반품 가능</small><button data-mk-off>모두 보기</button></div><div class="sc">${offs.slice(0, 10).map(l => `<button data-li="${l.id}"><span class="th">${l.photos[0] ? `<img src="${esc(photoUrl(l.photos[0]))}" alt="" loading="lazy">` : cover({ ...l.book, isbn: l.isbn })}</span><b>${esc(l.book.title)}</b><small><span class="tg ${l.cond}">${COND[l.cond][0]}</span> ${wonN(l.price)}</small></button>`).join('')}</div></div>` : '';
@@ -2914,7 +2928,7 @@ async function openTrades(){
 
 /* 판매 등록 */
 function newSell(){
-  const b = [...lib].filter(x => x.status === 'done').sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0] || [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
+  const b = lib.filter(owns).filter(x => x.status === 'done').sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0] || lib.filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
   return { book: b, photos: [], cond: 'good', price: '', offer: true, meet: true, ship: false, note: '' };
 }
 function renderSell(){
@@ -2948,7 +2962,7 @@ function drawSell(){
 }
 $('sellBody').addEventListener('click', e => {
   if (e.target.closest('#sbBook')){
-    const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
+    const opts = lib.filter(owns).sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
     if (!opts.length) return toast('서재에 책이 없어요. 먼저 책을 스캔해 주세요');
     return sheet(`<h3>어떤 책을 팔까요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
       s => s.querySelector('.fbooks').addEventListener('click', ev => { const d = ev.target.closest('[data-pick]'); if (!d) return; sell.book = opts[+d.dataset.pick]; closeSheet(); drawSell(); }));
@@ -3049,7 +3063,7 @@ function drawMy(){
     ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><div style="flex:1;min-width:0"><div class="nm"><b>${esc(profile.nick)}</b>${sbUser ? `<a class="tpill" href="#trust">${BOOK_IC}${me?.pages != null ? me.pages + '쪽' : '책 두께'}</a>` : ''}</div>
        <span class="sub"><span class="dot" style="background:${dot};border:1px solid rgba(0,0,0,.12)"></span>${sbUser ? `${esc(PROV[profile.via] || '')} 계정 · 친구 코드 ${esc(myCode)}` : '이 기기에만 저장 중'}</span></div><button class="ed" id="myEdit" type="button">편집</button>`
     : `<span class="av">?</span><div style="flex:1;min-width:0"><b style="font-size:17px">둘러보는 중이에요</b><span class="sub">로그인하면 친구·대출·마켓을 쓸 수 있어요</span></div><button class="ed" id="myLogin" type="button">시작하기</button>`;
-  $('myStats').innerHTML = `<a href="#library"><b>${lib.length}</b><span>서재</span></a><a href="#reviews"><b>${reviews.length}</b><span>독후감</span></a><a href="#friends"><b>${sbUser ? cf.friends.length : friends.length}</b><span>친구</span></a>`;
+  $('myStats').innerHTML = `<a href="#library"><b>${lib.filter(owns).length}</b><span>서재</span></a><a href="#reviews"><b>${reviews.length}</b><span>독후감</span></a><a href="#friends"><b>${sbUser ? cf.friends.length : friends.length}</b><span>친구</span></a>`;
   const reqN = sbUser ? cf.incoming.length : friendReqs.length;
   let loanB = '';
   if (sbUser){
@@ -3319,7 +3333,7 @@ $('popRow').addEventListener('click', async e => {
   const t = e.target.closest('[data-pop]'); if (!t) return;
   const b = pop.lists[popCat]?.[+t.dataset.pop]; if (!b) return;
   const own = findBook(b.isbn); if (own) return openResult(own, true);
-  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, srcs: ['도서관 정보나루'], status: 'want', progress: 0, shelf: store.get('lastShelf', '') };
+  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, srcs: ['도서관 정보나루'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   openResult(book, false);
   try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf'].includes(k)) book[k] = v; renderResult(); } } catch {}
 });
