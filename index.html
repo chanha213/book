@@ -2,147 +2,345 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>책 바코드 스캐너</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F3EE">
+<title>내 서재 · 책 바코드 스캐너</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/*
-VOICE: 도서관 대출 카드처럼 차분하고 손에 익는 도구
-IDEA: 책 뒤표지의 바코드 띠 + 도서 카드
-PICTURE: 카메라 뷰파인더가 화면 위쪽을 채우고, 결과는 도서 카드로
-COLOUR and TYPE: 종이색 바탕, 잉크 검정, 책등 초록 포인트 / Gowun Batang 제목 + Noto Sans KR 본문
-LAYOUT: 한 열, 휴대폰 우선, 최대 640px
-*/
-:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#15140f);--card:light-dark(#fff,#211f19);--ink:light-dark(#1d1b16,#efeadf);--mute:light-dark(#6c675c,#a8a294);--line:light-dark(#ddd7ca,#36332b);--acc:#1f6b4f;--acc2:light-dark(#1f6b4f,#5fc49b);--err:#b3261e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
-h1{font:700 30px/1.1 "Gowun Batang",serif;margin:4px 0 4px}
-.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
-.view{position:relative;aspect-ratio:4/3;background:#0d0d0b;border-radius:16px;overflow:hidden;display:grid;place-items:center}
-#reader{position:absolute;inset:0}
-#reader video{width:100%!important;height:100%!important;object-fit:cover}
-.idle{color:#e9e4d8;text-align:center;padding:20px;z-index:1}
-.idle svg{width:120px;height:60px;display:block;margin:0 auto 10px}
-.frame{position:absolute;left:12%;right:12%;top:32%;bottom:32%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none;display:none;z-index:2}
-.frame::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;background:#ff5a4e;animation:scan 1.6s ease-in-out infinite alternate}
-@keyframes scan{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
-@media(prefers-reduced-motion:reduce){.frame::after{animation:none}}
-.on .frame{display:block}.on .idle{display:none}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-button,.btn{font-weight:600;font-size:16px;line-height:1;font-family:inherit;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff;flex:1}
-button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-offset:2px}
-input[type=text],input[type=password]{font-size:16px;font-family:inherit;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1}
-.btn input{position:absolute;width:1px;height:1px;opacity:0}
-.msg{min-height:24px;margin:12px 2px 0;font-size:15px;color:var(--mute)}
-.msg.err{color:var(--err)}
-.book{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:8px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px}
-.book img,.nocover{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:4px 8px 8px 4px;box-shadow:-3px 0 0 var(--acc) inset,0 6px 16px rgba(0,0,0,.18);background:var(--line)}
-.nocover{display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
-.book h2{font:700 22px/1.25 "Gowun Batang",serif;margin:0 0 4px;text-wrap:balance}
-.book .au{margin:0 0 10px;color:var(--mute)}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
-dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
-.desc{grid-column:1/-1;font-size:15px;margin:0;white-space:pre-line}
-.links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
-.links a{color:var(--acc2);font-weight:600;font-size:15px;padding:6px 0;margin-right:10px}
-.src{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0}
-@media(max-width:420px){.book{grid-template-columns:1fr}.book img,.nocover{width:130px}}
-h3{font:700 19px/1.2 "Gowun Batang",serif;margin:28px 0 8px}
-.hist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.hist li{border-bottom:1px solid var(--line)}
-.hist button{width:100%;border:0;border-radius:0;background:none;justify-content:space-between;padding:0 4px;font-weight:400;text-align:left}
-.hist small{color:var(--mute);white-space:nowrap}
-.empty{color:var(--mute);font-size:15px}
-.setup{background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:16px 18px;margin:0 0 16px}
-.setup h2{font:700 20px/1.2 "Gowun Batang",serif;margin:0 0 6px}
-.setup ol{margin:6px 0 0;padding-left:1.3em;font-size:15px}.setup li{margin:3px 0}
-.setup a{color:var(--acc2);font-weight:600}
-.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink);margin-left:6px;vertical-align:middle}
-.keystate{font-size:14px;color:var(--mute);margin:0 2px}
-details{margin-top:28px;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-details p{color:var(--mute);margin:6px 0}
+:root{color-scheme:light;--bg:#F6F3EE;--card:#fff;--ink:#1C1B19;--mute:#5E5A52;--line:#E2DDD3;--soft:#ECE7DE;--acc:#2F5D50;--mint:#8FD3B8;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--mint);outline-offset:2px}
+.serif{font-family:"Noto Serif KR",serif}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;background:var(--bg)}
+.view{display:none;min-height:100dvh}.view.on{display:block}
+.pad{padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 108px)}
+.icon-btn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
+svg{flex:none}
+
+/* 홈 */
+.hello{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.hello p{margin:0;font-size:14px;color:var(--mute)}
+h1.big{margin:12px 0 18px;font-size:28px;line-height:1.3;font-weight:700;letter-spacing:-.5px}
+.cta{display:flex;align-items:center;gap:16px;padding:20px;border-radius:20px;background:var(--acc);color:#fff}
+.cta .ic{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.cta b{display:block;font-size:18px}.cta small{font-size:13px;color:rgba(255,255,255,.82)}
+.cta .grow{flex:1}
+.notice{display:flex;gap:12px;align-items:center;margin-top:12px;padding:14px 16px;border-radius:16px;background:#FBEBD3;color:#7A4A0C;font-size:14px;font-weight:500}
+.notice b{font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;display:flex;flex-direction:column;gap:2px}
+.stat span{font-size:12px;color:var(--mute)}.stat b{font-size:22px}.stat b small{font-size:13px;font-weight:500;color:var(--mute)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 12px}
+.sec h2{margin:0;font-size:17px}.sec a{font-size:13px;color:var(--mute);padding:8px 0}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:20px}
+.bk{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;text-align:left}
+.bk .t{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk .s{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-5px}
+.cover{position:relative;aspect-ratio:2/3;width:100%;border-radius:4px 10px 10px 4px;overflow:hidden;box-shadow:0 6px 14px rgba(28,27,25,.14);padding:12px 10px 10px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.cover .ct{font-size:14px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cover .ca{font-size:10px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover::after{content:"";position:absolute;inset:0;box-shadow:inset 6px 0 0 rgba(0,0,0,.12);pointer-events:none}
+.cover.hasb{padding-top:32px}
+.badge{position:absolute;top:8px;right:8px;z-index:1;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.92);color:var(--ink);font-size:10px;font-weight:700}
+.empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:var(--mute);font-size:15px;background:var(--card);border:1px dashed var(--line);border-radius:16px}
+.empty a{display:inline-flex;margin-top:10px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;align-items:center;font-size:14px;font-weight:700}
+.reading{display:flex;align-items:center;gap:14px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;width:100%;text-align:left}
+.reading .mini{width:36px;height:52px;border-radius:2px 6px 6px 2px;flex:none;overflow:hidden}
+.reading .mini img{width:100%;height:100%;object-fit:cover;display:block}
+.reading .grow{flex:1;display:flex;flex-direction:column;gap:6px}
+.reading .row{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.reading .row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;border-radius:3px;background:var(--soft)}.bar i{display:block;height:6px;border-radius:3px;background:var(--acc)}
+
+/* 하단 메뉴 */
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;height:calc(84px + var(--sb));background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;z-index:20}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);min-height:44px}
+nav.tabs a.on{color:var(--acc);font-weight:700}
+nav.tabs a.fab{margin-top:-26px}
+nav.tabs .fab span{width:60px;height:60px;border-radius:30px;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,93,80,.35);border:4px solid var(--bg)}
+body.noTabs nav.tabs{display:none}
+
+/* 스캔 */
+#v-scan{background:#141613;color:#fff;position:relative;overflow:hidden;height:100dvh}
+#reader{position:absolute!important;inset:0!important;width:auto!important;border:0!important}
+#reader video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
+#reader img,#reader canvas,#reader>div:not(:first-child){display:none!important}
+.scan-dim{position:absolute;inset:0;background:radial-gradient(ellipse 70% 30% at 50% 38%,transparent 60%,rgba(10,11,9,.55) 100%);pointer-events:none}
+.scan-top{position:absolute;left:0;right:0;top:calc(var(--st) + 16px);padding:0 16px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.scan-top .icon-btn{border:0;background:rgba(255,255,255,.14);color:#fff}
+.scan-top .icon-btn.lit{background:#F4D35E;color:var(--ink)}
+.scan-top span{font-size:16px;font-weight:700}
+.scan-mid{position:absolute;left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:22px;z-index:2}
+.scan-mid p{margin:0;font-size:15px;text-align:center;line-height:1.5;color:rgba(255,255,255,.9);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.frame{position:relative;width:min(300px,78vw);height:180px}
+.frame i{position:absolute;width:34px;height:34px;border:4px solid var(--mint)}
+.frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+.frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.ghost{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:200px;height:104px;background:#fff;border-radius:4px;padding:10px 14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.9}
+.ghost span{font-size:11px;letter-spacing:2px;color:var(--ink)}
+.live .ghost{display:none}
+.scanline{position:absolute;left:14px;right:14px;top:12px;height:2px;background:var(--mint);box-shadow:0 0 12px 3px rgba(143,211,184,.7);animation:sweep 2.4s ease-in-out infinite}
+@keyframes sweep{0%,100%{top:12px}50%{top:166px}}
+@media(prefers-reduced-motion:reduce){.scanline{animation:none;top:88px}}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(20,22,19,.6);backdrop-filter:blur(6px);font-size:13px;color:#BFE8D7;max-width:90%;text-align:center}
+.pill i{width:8px;height:8px;border-radius:4px;background:var(--mint);flex:none}
+.pill.err{color:#FFD2CC}.pill.err i{background:#FF8A7A}
+.pill.busy i{animation:blink .8s infinite alternate}@keyframes blink{to{opacity:.2}}
+.scan-sheet{position:absolute;left:0;right:0;bottom:0;padding:26px 24px calc(var(--sb) + 32px);background:#0C0D0B;border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:22px;z-index:2}
+.scan-sheet .row{display:flex;justify-content:space-between;align-items:center}
+.side{width:88px;min-height:44px;border:0;background:transparent;color:rgba(255,255,255,.85);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;cursor:pointer}
+.side input{position:absolute;width:1px;height:1px;opacity:0}
+.shutter{width:76px;height:76px;border-radius:38px;border:4px solid #fff;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.shutter span{width:58px;height:58px;border-radius:29px;background:#fff;transition:transform .15s}
+.shutter:active span{transform:scale(.9)}
+.scan-sheet p{margin:0;text-align:center;font-size:12px;color:rgba(255,255,255,.6)}
+
+/* 결과 */
+.topbar{padding:calc(var(--st) + 12px) 16px 0;display:flex;align-items:center;justify-content:space-between}
+.topbar .t{font-size:16px;font-weight:700}
+.plain{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;border-radius:22px}
+.res{padding:12px 24px calc(var(--sb) + 110px);display:flex;flex-direction:column;align-items:center;gap:14px}
+.tag{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.tag.new{background:#DCEBE4;color:#1F4A3E}.tag.own{background:#FBEBD3;color:#7A4A0C}
+.res .cover{width:128px;padding:18px 14px 14px 20px;box-shadow:0 14px 28px rgba(28,27,25,.22)}
+.res .cover .ct{font-size:20px}.res .cover .ca{font-size:11px}
+.res h1{margin:0;font-size:24px;line-height:1.3;text-align:center;text-wrap:balance}
+.res .by{margin:-8px 0 0;font-size:14px;color:var(--mute);text-align:center}
+.facts{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 0}
+.facts div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 6px;text-align:center}
+.facts div+div{border-left:1px solid var(--soft)}
+.facts span{font-size:12px;color:var(--mute)}.facts b{font-size:14px;overflow-wrap:anywhere}
+.field{width:100%;display:flex;flex-direction:column;gap:8px}
+.field>span{font-size:14px;font-weight:700}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:10px;font-size:14px;font-weight:500;background:transparent;color:var(--mute)}
+.seg button[aria-checked=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(28,27,25,.16)}
+.prog{display:flex;align-items:center;gap:12px}.prog input{flex:1;accent-color:var(--acc);height:44px}.prog b{width:44px;text-align:right;font-size:14px}
+.line-btn{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left}
+.line-btn .k{font-size:14px;color:var(--mute)}.line-btn .v{font-size:14px;font-weight:700;flex:1;text-align:right}
+.desc{width:100%;font-size:14px;color:#3C3A35;margin:0;white-space:pre-line}
+.ext{width:100%;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
+.ext a{color:var(--acc);font-weight:700;padding:8px 0}
+.res .src{width:100%;font-size:12px;color:var(--mute);margin:0}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:14px 20px calc(var(--sb) + 20px);background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr;gap:10px;z-index:10}
+.btn{min-height:54px;border-radius:14px;border:1px solid #CFC8BB;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* 서재 */
+.lib-head{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.lib-head h1{margin:0;font-size:28px}
+.toggle{display:flex;gap:4px;padding:3px;background:var(--soft);border-radius:12px}
+.toggle button{width:40px;height:38px;border:0;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.toggle button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.search input{flex:1;border:0;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
+.search input::placeholder{color:#7A756C}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;white-space:nowrap}
+.chips button span{font-weight:500;opacity:.75}
+.chips button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin:12px 0 8px}
+.meta button{min-height:36px;border:0;background:transparent;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.lib-list{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%}
+.li .cover{padding:4px;border-radius:2px 6px 6px 2px}.li .cover .ct,.li .cover .ca{display:none}
+.li b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li small{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li em{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--soft)}
+
+/* 마이 */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.card h2{margin:0 0 6px;font-size:17px}
+.card p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.card ol{margin:0 0 12px;padding-left:1.3em;font-size:14px}.card li{margin:3px 0}
+.card a.lk{color:var(--acc);font-weight:700}
+.inrow{display:flex;gap:8px}
+.inp{flex:1;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:16px;color:var(--ink)}
+.sbtn{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:15px}
+.sbtn.ghostb{background:var(--soft);color:var(--ink)}
+.state{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px}
+.state i{width:10px;height:10px;border-radius:5px;background:#C9563C}.state.ok i{background:var(--acc)}
+textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family:ui-monospace,monospace}
+
+/* 시트·토스트 */
+.veil{position:fixed;inset:0;background:rgba(20,22,19,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.veil.on{display:flex}
+.sheet{width:100%;max-width:480px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--sb) + 24px);color:var(--ink)}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.sheet .chips{margin:12px 0 0;flex-wrap:wrap}
+.sheet .acts{display:flex;gap:8px;margin-top:16px}.sheet .acts button{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 104px);transform:translate(-50%,20px);max-width:min(440px,90vw);padding:12px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.hide{display:none!important}
 </style>
 </head>
 <body>
-<main>
-  <h1>책 바코드 스캐너</h1>
-  <p class="sub">책 뒤표지의 ISBN 바코드(978·979로 시작)를 비추면 책 정보를 찾아줘요.</p>
+<div class="app">
 
-  <section class="setup" id="setup" hidden>
-    <h2>먼저 카카오 API 키를 넣어주세요</h2>
-    <p class="sub" style="margin:0">국내 책 정보는 카카오 책 검색에서 가져와요. 키는 무료이고 한 번만 넣으면 돼요.</p>
-    <ol>
-      <li><a href="https://developers.kakao.com" target="_blank" rel="noopener">developers.kakao.com</a>에 카카오 계정으로 로그인</li>
-      <li>내 애플리케이션 → 애플리케이션 추가하기 (이름은 아무거나)</li>
-      <li>앱 설정 → 앱 키에서 <b>REST API 키</b>를 복사</li>
-    </ol>
-    <form class="row keyForm">
-      <input type="password" class="keyIn" placeholder="REST API 키 붙여넣기" aria-label="카카오 REST API 키" autocomplete="off">
-      <button type="submit">저장</button>
-    </form>
-    <p class="keystate" style="margin-top:8px"><button type="button" id="skipKey" style="min-height:36px;padding:0 10px;font-size:14px">키 없이 해외 DB로만 써보기</button></p>
-  </section>
+<!-- 01 홈 -->
+<section class="view" id="v-home"><div class="pad">
+  <div class="hello">
+    <p>안녕하세요, 독서가님</p>
+    <a class="icon-btn" href="#my" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+  <h1 class="big serif">오늘은 어떤 책을<br>꽂아볼까요?</h1>
+  <a class="cta" href="#scan">
+    <span class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span>
+    <span class="grow"><b>바코드로 책 추가</b><small>책 뒷면 ISBN 바코드를 비춰주세요</small></span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </a>
+  <a class="notice hide" id="keyNotice" href="#my"><span>카카오 API 키를 넣으면 국내 책 정보가 정확해져요. <b>설정하기 →</b></span></a>
+  <div class="stats">
+    <div class="stat"><span>소장</span><b id="stAll">0<small> 권</small></b></div>
+    <div class="stat"><span>읽는 중</span><b id="stReading">0<small> 권</small></b></div>
+    <div class="stat"><span>다 읽음</span><b id="stDone">0<small> 권</small></b></div>
+  </div>
+  <div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
+  <div class="shelf" id="recent"></div>
+  <div id="readingCard"></div>
+</div></section>
 
-  <div class="view" id="view">
-    <div id="reader"></div>
-    <div class="idle">
-      <svg viewBox="0 0 120 60" aria-hidden="true"><g fill="currentColor"><rect x="4" y="4" width="3" height="44"/><rect x="10" y="4" width="2" height="44"/><rect x="15" y="4" width="5" height="44"/><rect x="23" y="4" width="2" height="44"/><rect x="28" y="4" width="3" height="44"/><rect x="35" y="4" width="2" height="44"/><rect x="40" y="4" width="6" height="44"/><rect x="49" y="4" width="2" height="44"/><rect x="54" y="4" width="3" height="44"/><rect x="61" y="4" width="2" height="44"/><rect x="66" y="4" width="4" height="44"/><rect x="73" y="4" width="2" height="44"/><rect x="78" y="4" width="5" height="44"/><rect x="86" y="4" width="2" height="44"/><rect x="91" y="4" width="3" height="44"/><rect x="97" y="4" width="2" height="44"/><rect x="102" y="4" width="5" height="44"/><rect x="110" y="4" width="3" height="44"/></g><text x="60" y="58" font-size="9" text-anchor="middle" fill="currentColor">9 788901 234567</text></svg>
-      아래 <b>스캔 시작</b>을 누르고 카메라를 허용하세요
+<!-- 02 스캔 -->
+<section class="view" id="v-scan">
+  <div id="reader"></div>
+  <div class="scan-dim"></div>
+  <div class="scan-top">
+    <a class="icon-btn" href="#home" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+    <span>바코드 스캔</span>
+    <button class="icon-btn" id="flashBtn" aria-label="플래시" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+  </div>
+  <div class="scan-mid">
+    <p>책 뒷면의 <b>ISBN 바코드</b>를<br>사각형 안에 맞춰주세요</p>
+    <div class="frame" id="frame"><i></i><i></i><i></i><i></i>
+      <div class="ghost" aria-hidden="true"><svg width="172" height="66" viewBox="0 0 172 66"><g fill="#1C1B19"><rect x="0" width="3" height="66"/><rect x="5" width="1.5" height="66"/><rect x="10" width="4" height="58"/><rect x="17" width="2" height="58"/><rect x="22" width="1.5" height="58"/><rect x="27" width="5" height="58"/><rect x="35" width="2" height="58"/><rect x="40" width="3" height="58"/><rect x="47" width="1.5" height="58"/><rect x="52" width="4" height="58"/><rect x="59" width="2" height="58"/><rect x="64" width="3" height="58"/><rect x="70" width="1.5" height="58"/><rect x="74" width="5" height="58"/><rect x="83" width="1.5" height="66"/><rect x="87" width="1.5" height="66"/><rect x="92" width="3" height="58"/><rect x="98" width="1.5" height="58"/><rect x="103" width="4" height="58"/><rect x="110" width="2" height="58"/><rect x="115" width="5" height="58"/><rect x="123" width="1.5" height="58"/><rect x="128" width="3" height="58"/><rect x="134" width="2" height="58"/><rect x="139" width="4" height="58"/><rect x="146" width="1.5" height="58"/><rect x="151" width="3" height="58"/><rect x="157" width="2" height="58"/><rect x="165" width="1.5" height="66"/><rect x="169" width="3" height="66"/></g></svg><span>9 788936 434120</span></div>
+      <div class="scanline" aria-hidden="true"></div>
     </div>
-    <div class="frame"></div>
+    <div class="pill" id="pill" role="status"><i></i><span id="pillText">카메라를 켜는 중…</span></div>
   </div>
-
-  <div class="row">
-    <button class="primary" id="startBtn">스캔 시작</button>
-    <label class="btn">사진으로 찾기<input type="file" id="fileIn" accept="image/*" capture="environment"></label>
+  <div class="scan-sheet">
+    <div class="row">
+      <label class="side"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>앨범에서<input type="file" id="fileIn" accept="image/*"></label>
+      <button class="shutter" id="shutter" aria-label="촬영해서 인식하기"><span></span></button>
+      <button class="side" id="isbnBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>ISBN 입력</button>
+    </div>
+    <p>바코드가 인식되면 자동으로 책 정보를 찾아요</p>
   </div>
-  <form class="row" id="manual">
-    <input type="text" id="isbnIn" inputmode="numeric" placeholder="ISBN 직접 입력 (10자리 또는 13자리)" aria-label="ISBN 직접 입력">
-    <button type="submit">찾기</button>
-  </form>
-  <p class="msg" id="msg" role="status"></p>
+  <div id="filescan" class="hide"></div>
+</section>
 
-  <div id="result"></div>
+<!-- 03 결과 -->
+<section class="view" id="v-result">
+  <div class="topbar">
+    <a class="plain" id="backBtn" href="#scan" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span class="t">책 정보</span>
+    <button class="plain" id="delBtn" aria-label="서재에서 빼기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+  </div>
+  <div class="res" id="res"></div>
+  <div class="dock">
+    <a class="btn" href="#scan">다시 스캔</a>
+    <button class="btn pri" id="primary">내 서재에 추가</button>
+  </div>
+</section>
 
-  <h3>최근 찾은 책</h3>
-  <ul class="hist" id="hist"></ul>
+<!-- 04 서재 -->
+<section class="view" id="v-library"><div class="pad">
+  <div class="lib-head">
+    <h1 class="serif">내 서재</h1>
+    <div class="toggle">
+      <button id="gridBtn" aria-label="격자 보기" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+      <button id="listBtn" aria-label="목록 보기" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    </div>
+  </div>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="q" placeholder="제목, 저자로 내 책 찾기" aria-label="서재 검색"></label>
+  <div class="chips" role="tablist" aria-label="읽기 상태 필터" id="filters"></div>
+  <div class="meta"><span id="shownCount">0권</span><button id="sortBtn"><span id="sortLabel">최근 추가순</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <div id="books"></div>
+</div></section>
 
-  <details id="settings">
-    <summary>설정: 카카오 API 키</summary>
-    <p class="keystate" id="keyState"></p>
-    <p>책 정보는 <b>카카오 책 검색</b>에서 먼저 찾고, 쪽수·분류처럼 카카오에 없는 정보나 카카오에 없는 책은 Google Books와 Open Library로 채워요. 키는 이 기기의 브라우저에만 저장돼요.</p>
-    <form class="row keyForm">
-      <input type="password" class="keyIn" placeholder="새 REST API 키" aria-label="카카오 REST API 키" autocomplete="off">
-      <button type="submit">저장</button>
+<!-- 마이 -->
+<section class="view" id="v-my"><div class="pad">
+  <div class="lib-head"><h1 class="serif">마이</h1></div>
+  <div class="card">
+    <h2>카카오 책 검색 API 키</h2>
+    <div class="state" id="keyState"><i></i><span></span></div>
+    <p>국내 책 정보는 카카오에서 가져오고, 카카오에 없는 정보는 Google Books·Open Library로 채워요. 키는 이 기기에만 저장돼요.</p>
+    <ol>
+      <li><a class="lk" href="https://developers.kakao.com" target="_blank" rel="noopener">developers.kakao.com</a> 로그인 → 앱 만들기</li>
+      <li>앱 → <b>플랫폼 키</b>에서 <b>REST API 키</b> 복사</li>
+      <li>아래에 붙여넣고 저장</li>
+    </ol>
+    <form class="inrow" id="keyForm">
+      <input class="inp" type="password" id="keyIn" placeholder="REST API 키" aria-label="카카오 REST API 키" autocomplete="off">
+      <button class="sbtn">저장</button>
     </form>
-    <div class="row"><button type="button" id="clearKey">키 지우기</button></div>
-  </details>
-</main>
+    <div class="inrow" style="margin-top:8px"><button class="sbtn ghostb" id="clearKey" type="button">키 지우기</button></div>
+  </div>
+  <div class="card">
+    <h2>서재 백업</h2>
+    <p>서재는 이 브라우저에만 저장돼요. 폰을 바꾸거나 브라우저 기록을 지우기 전에 백업을 복사해 두세요.</p>
+    <div class="inrow"><button class="sbtn ghostb" id="copyBak" type="button">백업 복사</button><button class="sbtn ghostb" id="openRestore" type="button">백업 붙여넣기</button></div>
+  </div>
+</div></section>
+
+<nav class="tabs" aria-label="주요 메뉴">
+  <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+  <a href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>내 서재</a>
+  <a href="#scan" class="fab" aria-label="바코드 스캔"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg></span></a>
+  <a href="#want" data-tab="want"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>읽고 싶은</a>
+  <a href="#my" data-tab="my"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
+</nav>
+
+<div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+</div>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 {
+/* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
+const KAKAO_KEY = '';
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
-/* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
-const KAKAO_KEY = '';
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
-const say = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+let lib = store.get('library', []);
+const saveLib = () => store.set('library', lib);
+const findBook = isbn => lib.find(b => b.isbn === isbn);
+const STATUS = [['want', '읽고 싶어요', '읽고 싶음'], ['reading', '읽는 중', '읽는 중'], ['done', '다 읽었어요', '다 읽음']];
+const badgeOf = s => (STATUS.find(x => x[0] === s) || STATUS[0])[2];
+let toastT;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
-/* ---------- ISBN 처리 ---------- */
-function isbn10to13(s){
-  const b = '978' + s.slice(0, 9);
-  let sum = 0; for (let i = 0; i < 12; i++) sum += +b[i] * (i % 2 ? 3 : 1);
-  return b + ((10 - sum % 10) % 10);
+/* ---------- 표지 ---------- */
+const PAL = [['#E8DCC4','#2B2620'],['#C9563C','#FFF6EE'],['#2F5D50','#F2EEE4'],['#3C4A6B','#F2EEE4'],['#B9C7A5','#23301C'],['#1C1B19','#E9E3D6'],['#24324A','#F4D35E'],['#EBC9B8','#3A2418'],['#6B5A8E','#FFF6EE']];
+const palOf = b => { let h = 2166136261; for (const c of (b.isbn || b.title || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return PAL[(h >>> 0) % PAL.length]; };
+const authorsOf = b => (b.authors || []).join(', ');
+function cover(b, badge){
+  const [bg, ink] = palOf(b);
+  return `<div class="cover${badge ? ' hasb' : ''}" style="background:${bg};color:${ink}">
+    ${badge ? `<span class="badge">${esc(badge)}</span>` : ''}
+    <span class="ct serif">${esc(b.title)}</span><span class="ca">${esc(authorsOf(b))}</span>
+    ${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div>`;
 }
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.cover,.mini')) e.target.remove(); }, true);
+
+/* ---------- ISBN ---------- */
 function normalize(raw){
   const s = String(raw).toUpperCase().replace(/[^0-9X]/g, '');
   if (s.length === 13 && /^97[89]\d{10}$/.test(s)){
@@ -151,167 +349,298 @@ function normalize(raw){
   }
   if (s.length === 10 && /^\d{9}[\dX]$/.test(s)){
     let sum = 0; for (let i = 0; i < 10; i++) sum += (s[i] === 'X' ? 10 : +s[i]) * (10 - i);
-    return sum % 11 === 0 ? isbn10to13(s) : null;
+    if (sum % 11) return null;
+    const b = '978' + s.slice(0, 9); let t = 0; for (let i = 0; i < 12; i++) t += +b[i] * (i % 2 ? 3 : 1);
+    return b + ((10 - t % 10) % 10);
   }
   return null;
 }
 
 /* ---------- 책 정보 검색 ---------- */
+const T = () => ({ signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
 const won = n => n > 0 ? n.toLocaleString('ko-KR') + '원' : '';
 async function fromKakao(isbn){
-  const key = getKey();
-  if (!key) return null;
-  const r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=' + isbn, { headers: { Authorization: 'KakaoAK ' + key } });
-  if (r.status === 401 || r.status === 403){ const e = new Error('kakao-key'); e.kakaoKey = true; throw e; }
-  if (r.status === 429){ const e = new Error('kakao-quota'); e.kakaoQuota = true; throw e; }
+  const key = getKey(); if (!key) return null;
+  const r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=' + isbn, { ...T(), headers: { Authorization: 'KakaoAK ' + key } });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('key'), { kind: 'key' });
+  if (r.status === 429) throw Object.assign(new Error('quota'), { kind: 'quota' });
   if (!r.ok) throw new Error('kakao ' + r.status);
-  const d = (await r.json()).documents?.[0];
-  if (!d) return null;
+  const d = (await r.json()).documents?.[0]; if (!d) return null;
   return { src: '카카오', title: d.title, authors: d.authors, translators: d.translators, publisher: d.publisher,
-    date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail,
-    price: won(d.price), sale: d.sale_price !== d.price ? won(d.sale_price) : '', status: d.status, link: d.url };
+    date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url };
 }
 async function fromGoogle(isbn){
-  const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
-  if (!r.ok) throw new Error('google ' + r.status);
-  const v = (await r.json()).items?.[0]?.volumeInfo;
-  if (!v) return null;
-  return { src: 'Google Books', title: [v.title, v.subtitle].filter(Boolean).join(': '), authors: v.authors,
-    publisher: v.publisher, date: v.publishedDate, pages: v.pageCount, desc: v.description,
-    cover: (v.imageLinks?.thumbnail || '').replace('http:', 'https:'), cats: v.categories, link: v.infoLink };
+  const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn, T()); if (!r.ok) throw new Error('g');
+  const v = (await r.json()).items?.[0]?.volumeInfo; if (!v) return null;
+  return { src: 'Google Books', title: [v.title, v.subtitle].filter(Boolean).join(': '), authors: v.authors, publisher: v.publisher,
+    date: v.publishedDate, pages: v.pageCount, desc: v.description, cats: v.categories,
+    cover: (v.imageLinks?.thumbnail || '').replace('http:', 'https:'), link: v.infoLink };
 }
 async function fromOpenLibrary(isbn){
-  const r = await fetch('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn);
-  if (!r.ok) throw new Error('ol ' + r.status);
-  const v = (await r.json())['ISBN:' + isbn];
-  if (!v) return null;
-  return { src: 'Open Library', title: v.title, authors: v.authors?.map(a => a.name),
-    publisher: v.publishers?.[0]?.name, date: v.publish_date, pages: v.number_of_pages,
-    cover: v.cover?.medium, link: v.url };
+  const r = await fetch('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn, T()); if (!r.ok) throw new Error('ol');
+  const v = (await r.json())['ISBN:' + isbn]; if (!v) return null;
+  return { src: 'Open Library', title: v.title, authors: v.authors?.map(a => a.name), publisher: v.publishers?.[0]?.name,
+    date: v.publish_date, pages: v.number_of_pages, cover: v.cover?.medium, link: v.url };
 }
 async function lookup(isbn){
   const res = await Promise.allSettled([fromKakao(isbn), fromGoogle(isbn), fromOpenLibrary(isbn)]);
-  const kerr = res[0].status === 'rejected' ? res[0].reason : null;
-  if (kerr?.kakaoKey) say('카카오 키가 올바르지 않아요. 설정에서 REST API 키를 다시 확인해주세요.', true);
-  else if (kerr?.kakaoQuota) say('카카오 검색 한도를 넘었어요. 잠시 후 다시 해보세요.', true);
+  const kerr = res[0].status === 'rejected' ? res[0].reason?.kind : null;
   const hits = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
-  if (!hits.length) return null;
+  if (!hits.length) return { book: null, kerr };
   const book = { isbn, srcs: hits.map(h => h.src) };
-  for (const h of hits) for (const [k, v] of Object.entries(h))
-    if (k !== 'src' && (book[k] == null || book[k] === '' || (Array.isArray(book[k]) && !book[k].length)) && v) book[k] = v;
-  return book;
+  const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+  for (const h of hits) for (const [k, v] of Object.entries(h)) if (k !== 'src' && empty(book[k]) && !empty(v)) book[k] = v;
+  if (book.desc) book.desc = String(book.desc).replace(/<[^>]*>/g, '');
+  return { book, kerr };
 }
 
-/* ---------- 화면 ---------- */
-function render(b){
-  const au = Array.isArray(b.authors) ? b.authors.join(', ') : (b.authors || '');
-  const tr = (b.translators || []).join(', ');
-  const rows = [['ISBN', b.isbn], ['번역', tr], ['출판사', b.publisher], ['출간일', b.date],
-    ['쪽수', b.pages ? b.pages + '쪽' : ''], ['정가', b.price], ['판매가', b.sale], ['분류', (b.cats || []).join(', ')]]
-    .filter(r => r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
-  const desc = b.desc ? String(b.desc).replace(/<[^>]*>/g, '') : '';
-  const q = encodeURIComponent(b.isbn);
-  $('result').innerHTML = `<article class="book">
-    ${b.cover ? `<img src="${esc(b.cover)}" alt="${esc(b.title)} 표지" referrerpolicy="no-referrer">` : '<div class="nocover">표지 없음</div>'}
-    <div><h2>${esc(b.title || '제목 정보 없음')}${b.status && b.status !== '정상판매' ? `<span class="tag">${esc(b.status)}</span>` : ''}</h2>${au ? `<p class="au">${esc(au)}</p>` : ''}<dl>${rows}</dl></div>
-    ${desc ? `<p class="desc">${esc(desc.length > 400 ? desc.slice(0, 400) + '…' : desc)}</p>` : ''}
-    <div class="links">
-      ${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
-      <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
-      <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
-      <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a>
-    </div>
-    <p class="src">출처: ${esc(b.srcs.join(', '))}</p>
-  </article>`;
+/* ---------- 라우팅 ---------- */
+const VIEWS = ['home', 'scan', 'result', 'library', 'my'];
+let view = '', current = null, isOwned = false, libFilter = 'all';
+function route(){
+  const raw = location.hash.slice(1) || 'home';
+  let h = raw;
+  if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
+  if (!VIEWS.includes(h) || (h === 'result' && !current)) h = 'home';
+  if (view === 'scan' && h !== 'scan') stopCam();
+  view = h;
+  for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
+  document.body.classList.toggle('noTabs', h === 'scan' || h === 'result');
+  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#141613' : '#F6F3EE';
+  const tab = raw === 'want' ? 'want' : h;
+  for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
+  ({ home: renderHome, scan: startCam, result: renderResult, library: renderLib, my: renderMy })[h]();
+  window.scrollTo(0, 0);
 }
-function renderHist(){
-  const h = store.get('history', []);
-  $('hist').innerHTML = h.length ? h.map((b, i) =>
-    `<li><button data-i="${i}"><span>${esc(b.title || b.isbn)}</span><small>${esc(b.isbn)}</small></button></li>`).join('')
-    : '<li class="empty">아직 찾은 책이 없어요.</li>';
+addEventListener('hashchange', route);
+document.querySelector('nav.tabs a[data-tab=library]').addEventListener('click', () => { libFilter = 'all'; });
+
+/* ---------- 01 홈 ---------- */
+function renderHome(){
+  $('keyNotice').classList.toggle('hide', !!getKey());
+  const n = s => lib.filter(b => b.status === s).length;
+  $('stAll').innerHTML = `${lib.length}<small> 권</small>`;
+  $('stReading').innerHTML = `${n('reading')}<small> 권</small>`;
+  $('stDone').innerHTML = `${n('done')}<small> 권</small>`;
+  const recent = [...lib].sort((a, b) => b.addedAt - a.addedAt).slice(0, 3);
+  $('recent').innerHTML = recent.length ? recent.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b)}<span class="t">${esc(b.title)}</span></button>`).join('')
+    : `<div class="empty">아직 꽂은 책이 없어요<br><a href="#scan">첫 책 스캔하기</a></div>`;
+  const r = lib.filter(b => b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
+  $('readingCard').innerHTML = r ? `<button class="reading" data-isbn="${esc(r.isbn)}">
+    <span class="mini" style="background:${palOf(r)[0]}">${r.cover ? `<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>
+    <span class="grow"><span class="row"><b>읽는 중 · ${esc(r.title)}</b><span style="color:var(--mute)">${+r.progress || 0}%</span></span>
+    <span class="bar"><i style="width:${+r.progress || 0}%"></i></span></span></button>` : '';
 }
-$('hist').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-i]'); if (!btn) return;
-  const b = store.get('history', [])[+btn.dataset.i]; if (b){ render(b); say(''); $('result').scrollIntoView({behavior:'smooth'}); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-isbn]'); if (!b) return;
+  const book = findBook(b.dataset.isbn); if (book) openResult(book, true);
 });
 
-let busy = false, lastCode = '';
-async function handle(raw){
-  const isbn = normalize(raw);
-  if (!isbn){ say(`"${raw}"은(는) 책 ISBN이 아니에요. 978/979로 시작하는 바코드를 비춰주세요.`, true); return; }
-  if (busy) return; busy = true;
-  say(`ISBN ${isbn} 검색 중…`); $('msg').className = 'msg'; $('isbnIn').value = isbn;
-  try {
-    const b = await lookup(isbn);
-    if (!b){ $('result').innerHTML = ''; if (!$('msg').classList.contains('err')) say(`ISBN ${isbn}에 해당하는 책을 찾지 못했어요.` + (getKey() ? '' : ' 카카오 키를 넣으면 국내 책을 더 잘 찾아요.'), true); return; }
-    render(b); if (!$('msg').classList.contains('err')) say(getKey() ? '찾았어요!' : '찾았어요! (카카오 키를 넣으면 국내 책 정보가 더 정확해져요)');
-    if (navigator.vibrate) navigator.vibrate(80);
-    const h = store.get('history', []).filter(x => x.isbn !== isbn);
-    h.unshift(b); store.set('history', h.slice(0, 20)); renderHist();
-    $('result').scrollIntoView({behavior:'smooth', block:'nearest'});
-  } catch (e){ say('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', true); }
-  finally { busy = false; }
-}
-
-/* ---------- 카메라 ---------- */
-let scanner = null, running = false;
-async function stop(){
-  if (scanner && running){ try { await scanner.stop(); } catch {} }
-  running = false; $('view').classList.remove('on'); $('startBtn').textContent = '스캔 시작';
-}
-$('startBtn').addEventListener('click', async () => {
-  if (running) return stop();
-  if (!window.Html5Qrcode){ say('스캐너를 불러오지 못했어요. 새로고침 해주세요.', true); return; }
-  if (!window.isSecureContext){ say('카메라는 https 주소에서만 켜져요.', true); return; }
+/* ---------- 02 스캔 ---------- */
+let scanner = null, camOn = false, busy = false, lastCode = '', torch = false;
+const pill = (t, kind) => { $('pillText').textContent = t; $('pill').className = 'pill' + (kind ? ' ' + kind : ''); };
+async function startCam(){
+  busy = false; torch = false; $('flashBtn').classList.remove('lit'); $('flashBtn').setAttribute('aria-pressed', 'false');
+  if (camOn){ pill('바코드를 찾는 중…'); return; }
+  if (!window.Html5Qrcode){ pill('스캐너를 불러오지 못했어요. 새로고침 해주세요.', 'err'); return; }
+  if (!window.isSecureContext){ pill('카메라는 https 주소에서만 켜져요. 앨범이나 ISBN 입력을 써주세요.', 'err'); return; }
   scanner ??= new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], useBarCodeDetectorIfSupported: true, verbose: false });
+  pill('카메라를 켜는 중…', 'busy');
   try {
-    say('카메라 켜는 중…');
-    await scanner.start({ facingMode: 'environment' },
-      { fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * .76), height: Math.floor(h * .36) }), disableFlip: true },
-      async code => {
-        if (code === lastCode || busy) return;
-        lastCode = code; setTimeout(() => lastCode = '', 3000);
-        if (normalize(code)){ await stop(); }
-        handle(code);
-      }, () => {});
-    running = true; $('view').classList.add('on'); $('startBtn').textContent = '스캔 멈추기';
-    say('바코드를 네모 안에 가로로 맞춰주세요.');
-  } catch (e){
-    say('카메라를 켤 수 없어요. 브라우저 설정에서 카메라 권한을 허용하거나 "사진으로 찾기"를 써보세요.', true);
+    await scanner.start({ facingMode: 'environment' }, { fps: 12, disableFlip: true }, code => {
+      if (code === lastCode || busy) return;
+      lastCode = code; setTimeout(() => lastCode = '', 3000);
+      handle(code);
+    }, () => {});
+    camOn = true;
+    if (view !== 'scan'){ stopCam(); return; }
+    $('frame').classList.add('live'); pill('바코드를 찾는 중…');
+  } catch {
+    pill('카메라를 켤 수 없어요. 권한을 허용하거나 앨범·ISBN 입력을 써주세요.', 'err');
   }
+}
+async function stopCam(){
+  if (scanner && camOn){ camOn = false; try { await scanner.stop(); } catch {} }
+  $('frame').classList.remove('live');
+}
+$('flashBtn').addEventListener('click', async () => {
+  if (!camOn) return toast('카메라가 켜져 있을 때 쓸 수 있어요');
+  try {
+    if (!scanner.getRunningTrackCapabilities?.().torch) return toast('이 기기에서는 플래시를 켤 수 없어요');
+    torch = !torch; await scanner.applyVideoConstraints({ advanced: [{ torch }] });
+    $('flashBtn').classList.toggle('lit', torch); $('flashBtn').setAttribute('aria-pressed', String(torch));
+  } catch { toast('이 기기에서는 플래시를 켤 수 없어요'); }
+});
+async function decodeFile(file){
+  const tmp = new Html5Qrcode('filescan', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], verbose: false });
+  try { return await tmp.scanFile(file, false); } finally { try { tmp.clear(); } catch {} }
+}
+$('shutter').addEventListener('click', async () => {
+  const v = document.querySelector('#reader video');
+  if (!camOn || !v || !v.videoWidth) return toast('카메라가 켜지지 않았어요. 앨범에서 사진을 골라주세요');
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  pill('사진에서 바코드 읽는 중…', 'busy');
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+  try { handle(await decodeFile(new File([blob], 'shot.jpg', { type: 'image/jpeg' }))); }
+  catch { pill('바코드를 못 찾았어요. 조금 더 가까이 비춰주세요.', 'err'); }
 });
 $('fileIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (!window.Html5Qrcode){ say('스캐너를 불러오지 못했어요.', true); return; }
-  await stop();
-  say('사진에서 바코드 읽는 중…');
-  try {
-    const tmp = new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], verbose: false });
-    const code = await tmp.scanFile(f, false);
-    tmp.clear(); handle(code);
-  } catch { say('사진에서 바코드를 못 찾았어요. 바코드가 크고 선명하게 나오도록 다시 찍어주세요.', true); }
+  pill('사진에서 바코드 읽는 중…', 'busy');
+  try { handle(await decodeFile(f)); }
+  catch { pill('사진에서 바코드를 못 찾았어요. 크고 선명하게 찍어주세요.', 'err'); }
 });
-$('manual').addEventListener('submit', e => { e.preventDefault(); if ($('isbnIn').value.trim()) handle($('isbnIn').value.trim()); });
-function keyUI(){
-  const k = getKey();
-  $('setup').hidden = !!k || store.get('skipKey', false);
-  $('keyState').textContent = k ? `카카오 키 사용 중 (…${k.slice(-4)})` : '카카오 키가 없어요. 지금은 해외 DB(Google Books, Open Library)로만 찾아요.';
+$('isbnBtn').addEventListener('click', () => sheet(`<h3>ISBN 직접 입력</h3>
+  <form id="isbnForm" class="inrow"><input class="inp" id="isbnIn" inputmode="numeric" placeholder="978로 시작하는 13자리" aria-label="ISBN" autocomplete="off"><button class="sbtn">찾기</button></form>`,
+  s => { s.querySelector('#isbnIn').focus(); s.querySelector('#isbnForm').addEventListener('submit', ev => { ev.preventDefault(); const v = s.querySelector('#isbnIn').value.trim(); if (v){ closeSheet(); handle(v); } }); }));
+
+async function handle(raw){
+  const isbn = normalize(raw);
+  if (!isbn){ pill(`"${raw}"은(는) 책 바코드가 아니에요. 978/979로 시작하는 바코드를 비춰주세요.`, 'err'); return; }
+  if (busy) return; busy = true;
+  if (navigator.vibrate) navigator.vibrate(60);
+  const owned = findBook(isbn);
+  if (owned){ openResult(owned, true); return; }
+  pill(`ISBN ${isbn} · 책 정보를 찾는 중…`, 'busy');
+  try {
+    const { book, kerr } = await lookup(isbn);
+    if (kerr === 'key') toast('카카오 키가 올바르지 않아요. 마이에서 확인해주세요');
+    else if (kerr === 'quota') toast('카카오 검색 한도를 넘었어요');
+    if (!book){ pill(`ISBN ${isbn}에 해당하는 책을 찾지 못했어요.` + (getKey() ? '' : ' 카카오 키를 넣으면 더 잘 찾아요.'), 'err'); busy = false; return; }
+    openResult({ ...book, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, false);
+  } catch { pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); busy = false; }
 }
-for (const f of document.querySelectorAll('.keyForm')) f.addEventListener('submit', async e => {
+
+/* ---------- 03 결과 ---------- */
+function openResult(book, owned){ current = book; isOwned = owned; if (view === 'result') renderResult(); else location.hash = 'result'; }
+function renderResult(){
+  const b = current; if (!b) return;
+  const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
+  const third = (b.cats && b.cats[0]) ? ['분야', b.cats[0]] : b.price ? ['정가', b.price] : ['쪽수', b.pages ? b.pages + '쪽' : '–'];
+  const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
+  const desc = b.desc ? (b.desc.length > 220 ? b.desc.slice(0, 220) + '…' : b.desc) : '';
+  const q = encodeURIComponent(b.isbn);
+  $('res').innerHTML = `
+    ${isOwned ? `<div class="tag own"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>이미 내 서재에 있는 책이에요</div>`
+      : `<div class="tag new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>책을 찾았어요</div>`}
+    ${cover(b)}
+    <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
+    <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
+    <div class="facts"><div><span>출판사</span><b>${esc(b.publisher || '–')}</b></div><div><span>출간</span><b>${esc(year)}</b></div><div><span>${esc(third[0])}</span><b>${esc(third[1])}</b></div></div>
+    <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
+      ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>
+    ${b.status === 'reading' ? `<div class="field"><span>얼마나 읽었나요</span><div class="prog"><input type="range" id="prog" min="0" max="100" step="1" value="${+b.progress || 0}" aria-label="읽은 정도"><b id="progV">${+b.progress || 0}%</b></div></div>` : ''}
+    <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
+      <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+    <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
+      <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
+      <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
+      <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a></div>
+    <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
+  $('primary').textContent = isOwned ? '서재에서 보기' : '내 서재에 추가';
+  $('delBtn').style.visibility = isOwned ? 'visible' : 'hidden';
+  $('backBtn').href = isOwned ? '#library' : '#scan';
+}
+function touch(){ current.touched = Date.now(); if (isOwned) saveLib(); }
+$('res').addEventListener('click', e => {
+  const st = e.target.closest('[data-st]');
+  if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100; touch(); renderResult(); return; }
+  if (e.target.closest('#shelfBtn')) pickShelf();
+});
+$('res').addEventListener('input', e => {
+  if (e.target.id !== 'prog') return;
+  current.progress = +e.target.value; $('progV').textContent = current.progress + '%'; touch();
+});
+function pickShelf(){
+  const shelves = [...new Set([...lib.map(b => b.shelf), current.shelf].filter(Boolean))];
+  sheet(`<h3>꽂을 위치</h3>
+    <form id="shelfForm" class="inrow"><input class="inp" id="shelfIn" value="${esc(current.shelf || '')}" placeholder="예: 거실 책장 · 2단" aria-label="꽂을 위치"><button class="sbtn">확인</button></form>
+    ${shelves.length ? `<div class="chips">${shelves.map(s => `<button type="button" data-shelf="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}`,
+  s => {
+    const set = v => { current.shelf = v.trim(); store.set('lastShelf', current.shelf); touch(); closeSheet(); renderResult(); };
+    s.querySelector('#shelfForm').addEventListener('submit', ev => { ev.preventDefault(); set(s.querySelector('#shelfIn').value); });
+    s.querySelectorAll('[data-shelf]').forEach(btn => btn.addEventListener('click', () => set(btn.dataset.shelf)));
+  });
+}
+$('primary').addEventListener('click', () => {
+  if (!isOwned){
+    current.addedAt = Date.now(); current.touched = Date.now();
+    lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
+    toast(`「${current.title}」을(를) 서재에 꽂았어요`);
+  }
+  libFilter = 'all'; location.hash = 'library';
+});
+$('delBtn').addEventListener('click', () => sheet(`<h3>서재에서 뺄까요?</h3><p style="margin:0;color:var(--mute)">「${esc(current.title)}」의 읽기 상태와 위치 기록도 함께 지워져요.</p>
+  <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doDel" style="background:#B3261E">빼기</button></div>`,
+  s => s.querySelector('#doDel').addEventListener('click', () => {
+    lib = lib.filter(b => b.isbn !== current.isbn); saveLib(); closeSheet(); toast('서재에서 뺐어요'); current = null; location.hash = 'library';
+  })));
+
+/* ---------- 04 서재 ---------- */
+let libSort = 'recent', libMode = store.get('libMode', 'grid');
+const FILTERS = [['all', '전체'], ['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']];
+function renderLib(){
+  const q = $('q').value.trim().toLowerCase();
+  const match = lib.filter(b => !q || (b.title || '').toLowerCase().includes(q) || authorsOf(b).toLowerCase().includes(q));
+  let shown = match.filter(b => libFilter === 'all' || b.status === libFilter);
+  shown = libSort === 'title' ? shown.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko')) : shown.sort((a, b) => b.addedAt - a.addedAt);
+  $('filters').innerHTML = FILTERS.map(([id, label]) => `<button role="tab" data-f="${id}" aria-selected="${libFilter === id}">${label} <span>${id === 'all' ? match.length : match.filter(b => b.status === id).length}</span></button>`).join('');
+  $('shownCount').textContent = shown.length + '권';
+  $('sortLabel').textContent = libSort === 'title' ? '제목순' : '최근 추가순';
+  $('gridBtn').setAttribute('aria-pressed', libMode === 'grid'); $('listBtn').setAttribute('aria-pressed', libMode === 'list');
+  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${lib.length ? '서재에 해당하는 책이 없어요' : '서재가 비어 있어요'}<br><a href="#scan">바코드로 추가하기</a></div></div>`; return; }
+  $('books').innerHTML = libMode === 'grid'
+    ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b, badgeOf(b.status))}<span class="t">${esc(b.title)}</span><span class="s">${esc(b.shelf || authorsOf(b))}</span></button>`).join('')}</div>`
+    : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}${b.shelf ? ' · ' + esc(b.shelf) : ''}</small></span><em>${esc(badgeOf(b.status))}</em></button>`).join('')}</div>`;
+}
+$('q').addEventListener('input', renderLib);
+$('filters').addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f){ libFilter = f.dataset.f; renderLib(); } });
+$('sortBtn').addEventListener('click', () => { libSort = libSort === 'recent' ? 'title' : 'recent'; renderLib(); });
+$('gridBtn').addEventListener('click', () => { libMode = 'grid'; store.set('libMode', libMode); renderLib(); });
+$('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libMode', libMode); renderLib(); });
+
+/* ---------- 마이 ---------- */
+function renderMy(){
+  const k = getKey();
+  $('keyState').className = 'state' + (k ? ' ok' : '');
+  $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : '키가 없어요 · 지금은 해외 DB로만 찾아요';
+}
+$('keyForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const inp = f.querySelector('.keyIn'), k = inp.value.trim().replace(/^KakaoAK\s+/i, '');
-  if (!k) return;
-  say('키 확인 중…');
+  const k = $('keyIn').value.trim().replace(/^KakaoAK\s+/i, ''); if (!k) return;
+  toast('키 확인 중…');
   try {
     const r = await fetch('https://dapi.kakao.com/v3/search/book?target=isbn&size=1&query=9788936434120', { headers: { Authorization: 'KakaoAK ' + k } });
-    if (r.status === 401 || r.status === 403){ say('이 키로는 검색이 안 돼요. "REST API 키"를 복사했는지 확인해주세요.', true); return; }
-  } catch { say('키를 확인하지 못했어요. 인터넷 연결을 확인해주세요.', true); return; }
-  store.set('kakaoKey', k); inp.value = ''; keyUI(); say('카카오 키를 저장했어요. 이제 스캔해보세요!');
+    if (r.status === 401 || r.status === 403) return toast('이 키로는 검색이 안 돼요. REST API 키가 맞는지 확인해주세요');
+  } catch { return toast('키를 확인하지 못했어요. 인터넷 연결을 확인해주세요'); }
+  store.set('kakaoKey', k); $('keyIn').value = ''; renderMy(); toast('카카오 키를 저장했어요');
 });
-$('clearKey').addEventListener('click', () => { store.set('kakaoKey', ''); store.set('skipKey', false); keyUI(); say('카카오 키를 지웠어요.'); });
-$('skipKey').addEventListener('click', () => { store.set('skipKey', true); keyUI(); });
-keyUI();
-renderHist();
+$('clearKey').addEventListener('click', () => { store.set('kakaoKey', ''); renderMy(); toast('카카오 키를 지웠어요'); });
+$('copyBak').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(lib)); toast(`책 ${lib.length}권을 복사했어요. 메모장 등에 붙여넣어 보관하세요`); }
+  catch { sheet(`<h3>백업 내용</h3><p style="margin:0 0 8px;color:var(--mute)">아래 글을 길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(JSON.stringify(lib))}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
+});
+$('openRestore').addEventListener('click', () => sheet(`<h3>백업 붙여넣기</h3><p style="margin:0 0 8px;color:var(--mute)">복사해 둔 백업을 붙여넣으면 지금 서재에 합쳐져요.</p>
+  <textarea class="inp" id="bakIn" aria-label="백업 내용"></textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doRestore">합치기</button></div>`,
+  s => s.querySelector('#doRestore').addEventListener('click', () => {
+    try {
+      const arr = JSON.parse(s.querySelector('#bakIn').value);
+      if (!Array.isArray(arr)) throw 0;
+      let n = 0;
+      for (const b of arr) if (b && typeof b.isbn === 'string' && typeof b.title === 'string' && !findBook(b.isbn)){ lib.push({ ...b, addedAt: +b.addedAt || Date.now() }); n++; }
+      saveLib(); closeSheet(); toast(`책 ${n}권을 가져왔어요`);
+    } catch { toast('백업 형식이 아니에요'); }
+  })));
+
+/* ---------- 시트 ---------- */
+function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
+function closeSheet(){ $('veil').classList.remove('on'); }
+$('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-x]')) closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+route();
 }
 </script>
 </body>
