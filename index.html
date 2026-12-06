@@ -7,6 +7,7 @@
 <title>꽂다 · 내 서재</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light;--bg:#F3F6F9;--card:#fff;--ink:#0E1621;--mute:#556270;--line:#DCE3EA;--soft:#EEF2F7;--acc:#2A56C6;--mint:#7CC4FF;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -62,7 +63,7 @@ h1.big{margin:12px 0 18px;font-size:28px;line-height:1.3;font-weight:700;letter-
 
 /* 하단 메뉴 */
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;height:calc(84px + var(--sb));background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;z-index:20}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);min-height:44px}
+nav.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);min-height:44px}
 nav.tabs a.on{color:var(--acc);font-weight:700}
 nav.tabs a.fab{margin-top:-26px}
 nav.tabs .fab span{width:60px;height:60px;border-radius:30px;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(42,86,198,.35);border:4px solid var(--bg)}
@@ -224,6 +225,80 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .prof{display:flex;align-items:center;gap:12px}
 .prof .av{width:48px;height:48px;border-radius:24px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
 
+/* 친구 */
+.fhead{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.fhead h1{margin:0;font-size:28px;letter-spacing:-.5px}
+.codecard{margin-top:14px;background:var(--acc);color:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.codecard .row{display:flex;justify-content:space-between;align-items:center}
+.codecard small{display:block;font-size:12px;color:rgba(255,255,255,.8)}
+.codecard b{font-size:20px;letter-spacing:1px}
+.codecard .copy{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:13px;font-weight:700}
+.codecard .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.codecard .two button{min-height:44px;border:0;border-radius:12px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.codecard .kk{background:#FEE500;color:rgba(0,0,0,.85)}.codecard .ln{background:rgba(255,255,255,.16);color:#fff}
+.codecard p{margin:0;font-size:12px;color:rgba(255,255,255,.82)}
+.fsec{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.fsec h2{margin:0;font-size:15px}.fsec h2 span{color:var(--acc)}
+.fsec .sub{font-size:12px;color:var(--mute)}
+.req{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.av2{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.req .grow{flex:1;display:flex;flex-direction:column;gap:2px}.req b{font-size:15px}.req small{font-size:12px;color:var(--mute)}
+.mini-btn{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #C3CDD8;background:#fff;color:var(--mute);font-size:13px;font-weight:700}
+.mini-btn.pri{border:0;background:var(--acc);color:#fff}
+.flist{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+.frow{display:flex;align-items:center;gap:12px;min-height:64px;width:100%;border:0;background:none;text-align:left;padding:8px 0}
+.frow+.frow{border-top:1px solid #E6EBF1}
+.frow .av2{width:40px;height:40px;border-radius:20px}
+.frow .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.frow b{font-size:14px}.frow b span{font-weight:500;color:var(--mute);font-size:12px}
+.frow small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{padding:3px 8px;border-radius:8px;background:#E6EBF1;font-size:11px;font-weight:700;color:#334155;white-space:nowrap}
+.fbooks{max-height:46vh;overflow-y:auto;margin-top:10px;border-top:1px solid var(--line)}
+.fbooks div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #E6EBF1;font-size:14px}
+.fbooks small{color:var(--mute)}
+
+/* 도서관 찾기 */
+#v-libfind{position:relative;height:100dvh;overflow:hidden;background:#E3EAF1}
+#map{position:absolute;left:0;right:0;top:0;height:52%;z-index:0}
+.lf-top{position:absolute;left:16px;right:16px;top:calc(var(--st) + 16px);display:flex;gap:8px;align-items:center;z-index:500}
+.lf-top .back{width:44px;height:44px;border-radius:22px;background:#fff;box-shadow:0 2px 8px rgba(14,22,33,.12);display:flex;align-items:center;justify-content:center;flex:none}
+.lf-book{flex:1;height:52px;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgba(14,22,33,.12);display:flex;align-items:center;gap:10px;padding:0 6px 0 10px}
+.lf-book .sp{width:24px;height:36px;border-radius:2px 5px 5px 2px;box-shadow:inset 3px 0 0 rgba(0,0,0,.1);flex:none;overflow:hidden}
+.lf-book .sp img{width:100%;height:100%;object-fit:cover;display:block}
+.lf-book .tx{flex:1;display:flex;flex-direction:column}
+.lf-book small{font-size:11px;color:var(--mute)}
+.lf-book b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf-book button{min-height:40px;padding:0 10px;border:0;border-radius:10px;background:#E6EBF1;color:#334155;font-size:12px;font-weight:700}
+.lf-sheet{position:absolute;left:0;right:0;top:calc(52% - 24px);bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(14,22,33,.1);padding:10px 20px 0;display:flex;flex-direction:column;z-index:600}
+.lf-sheet .grab{align-self:center;width:40px;height:4px;border-radius:2px;background:#C3CDD8}
+.lf-head{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+.lf-head h1{margin:0;font-size:20px;letter-spacing:-.3px}.lf-head h1 span{color:var(--acc)}
+.sw{min-height:44px;display:flex;align-items:center;gap:8px;border:0;background:transparent;font-size:13px;color:#334155;padding:0;white-space:nowrap}
+.sw i{width:40px;height:24px;border-radius:12px;background:#C3CDD8;display:flex;align-items:center;padding:2px;justify-content:flex-start}
+.sw i::after{content:"";width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked=true] i{background:var(--acc);justify-content:flex-end}
+.lf-note{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.lf-list{flex:1;overflow-y:auto;margin:6px -10px 0;padding:0 10px}
+.lrow{display:flex;align-items:center;gap:12px;min-height:72px;padding:6px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:14px;background:transparent;text-align:left}
+.lrow[aria-pressed=true]{background:#F3F6F9}
+.lrow .no{width:28px;height:28px;border-radius:14px;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.lrow .grow{flex:1;display:flex;flex-direction:column;gap:3px}
+.lrow b{font-size:15px}.lrow small{font-size:12px;color:var(--mute)}
+.lrow em{font-style:normal;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;background:#E6EBF1;color:var(--mute)}
+.lrow em.ok{background:#DDE7FA;color:#1D3F8F}
+.lf-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0 calc(var(--sb) + 20px)}
+.lf-acts button,.lf-acts a{min-height:52px;border-radius:14px;border:1px solid #C3CDD8;background:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.lf-acts .go{border:0;background:var(--acc);color:#fff}
+.pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(14,22,33,.25);display:flex;align-items:center;justify-content:center}
+.pin span{transform:rotate(45deg);color:#fff;font-size:13px;font-weight:700}
+.pin.on{width:40px;height:40px}
+.me{width:44px;height:44px;border-radius:22px;background:rgba(42,86,198,.16);display:flex;align-items:center;justify-content:center}
+.me span{width:16px;height:16px;border-radius:8px;background:var(--acc);border:3px solid #fff}
+.leaflet-div-icon{background:none;border:0}
+.libbanner{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;border:0;text-align:left;font-size:14px}
+.libbanner span{flex:1}
+.pillbtn{height:44px;padding:0 14px 0 12px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
+
 /* 시트·토스트 */
 .veil{position:fixed;inset:0;background:rgba(11,17,24,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
@@ -285,7 +360,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 <section class="view" id="v-home"><div class="pad">
   <div class="hello">
     <p id="hello">안녕하세요, 독서가님</p>
-    <a class="icon-btn" href="#my" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+    <a class="pillbtn" href="#libfind" id="homeLib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>도서관 찾기</a>
   </div>
   <h1 class="big serif">오늘은 어떤 책을<br>꽂아볼까요?</h1>
   <a class="cta" href="#scan">
@@ -363,6 +438,44 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div id="books"></div>
 </div></section>
 
+<!-- 05 친구 -->
+<section class="view" id="v-friends"><div class="pad">
+  <div class="fhead"><h1>친구</h1>
+    <button class="icon-btn" id="addFriend" aria-label="친구 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button></div>
+  <div class="codecard">
+    <div class="row"><span><small>내 친구 코드</small><b id="myCode"></b></span><button class="copy" id="copyCode">복사</button></div>
+    <div class="two">
+      <button class="kk" id="inviteKakao"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5C6.8 3.5 2.6 6.8 2.6 10.9c0 2.6 1.8 4.9 4.4 6.2l-1 3.8c-.1.3.3.6.6.4l4.4-2.9c.3 0 .7.1 1 .1 5.2 0 9.4-3.3 9.4-7.4S17.2 3.5 12 3.5z" fill="#000"/></svg>카카오톡 초대</button>
+      <button class="ln" id="inviteLink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>링크 공유</button>
+    </div>
+    <p>초대 링크에는 지금 내 서재 목록이 담겨요. 친구가 열면 나를 친구로 추가할 수 있어요.</p>
+  </div>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="fq" placeholder="닉네임 또는 친구 코드로 찾기" aria-label="친구 찾기"></label>
+  <div class="fsec" id="reqSec"></div>
+  <div class="fsec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>내 친구 <span id="fCount" style="color:var(--mute);font-weight:500">0</span></h2><span class="sub">함께 가진 책 많은 순</span></div>
+    <div id="fList"></div>
+  </div>
+</div></section>
+
+<!-- 06 도서관 찾기 -->
+<section class="view" id="v-libfind">
+  <div id="map" aria-label="도서관 지도"></div>
+  <div class="lf-top">
+    <a class="back" href="#home" id="lfBack" aria-label="뒤로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div class="lf-book"><span class="sp" id="lfSp"></span><span class="tx"><small id="lfSmall">이 책이 있는 도서관</small><b id="lfTitle">책을 골라주세요</b></span><button id="lfChange">책 변경</button></div>
+  </div>
+  <div class="lf-sheet">
+    <span class="grab" aria-hidden="true"></span>
+    <div class="lf-head"><h1 id="lfH">근처 도서관 <span>0</span>곳</h1>
+      <button class="sw" role="switch" aria-checked="false" id="lfAvail">대출 가능만 <i aria-hidden="true"></i></button></div>
+    <p class="lf-note" id="lfNote"></p>
+    <div class="lf-list" id="lfList"></div>
+    <div class="lf-acts"><button id="lfIll">상호대차 신청</button><a class="go" id="lfGo" href="#" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>길찾기</a></div>
+  </div>
+</section>
+
 <!-- 마이 -->
 <section class="view" id="v-my"><div class="pad">
   <div class="lib-head"><h1 class="serif">마이</h1></div>
@@ -384,6 +497,18 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <p id="testOut" style="margin:10px 0 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere"></p>
   </div>
   <div class="card">
+    <h2>도서관 정보나루 인증키</h2>
+    <div class="state" id="nlState"><i></i><span></span></div>
+    <p>어느 도서관에 이 책이 있는지, 지금 빌릴 수 있는지 알려면 필요해요. 없으면 근처 도서관 위치만 보여드려요(카카오 키 사용).</p>
+    <ol>
+      <li><a class="lk" href="https://www.data4library.kr" target="_blank" rel="noopener">data4library.kr</a> 회원가입 후 로그인</li>
+      <li>마이페이지 → <b>인증키 발급</b> 신청 (승인까지 보통 하루 안팎)</li>
+      <li>승인된 인증키를 아래에 붙여넣고 저장</li>
+    </ol>
+    <form class="inrow" id="nlForm"><input class="inp" type="password" id="nlIn" placeholder="정보나루 인증키" aria-label="도서관 정보나루 인증키" autocomplete="off"><button class="sbtn">저장</button></form>
+    <p id="nlOut" style="margin:10px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
+  </div>
+  <div class="card">
     <h2>서재 백업</h2>
     <p>서재는 이 브라우저에만 저장돼요. 폰을 바꾸거나 브라우저 기록을 지우기 전에 백업을 복사해 두세요.</p>
     <div class="inrow"><button class="sbtn ghostb" id="copyBak" type="button">백업 복사</button><button class="sbtn ghostb" id="openRestore" type="button">백업 붙여넣기</button></div>
@@ -394,7 +519,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
   <a href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>내 서재</a>
   <a href="#scan" class="fab" aria-label="바코드 스캔"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg></span></a>
-  <a href="#want" data-tab="want"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>읽고 싶은</a>
+  <a href="#friends" data-tab="friends"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>친구<span id="reqDot" class="hide" style="position:absolute;top:2px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:#E5484D"></span></a>
   <a href="#my" data-tab="my"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
 </nav>
 
@@ -505,7 +630,7 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'my'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'my'];
 let view = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
@@ -519,11 +644,12 @@ function route(){
   if (view === 'scan' && h !== 'scan') stopCam();
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup'].includes(h));
-  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : '#F3F6F9';
-  const tab = raw === 'want' ? 'want' : h;
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind'].includes(h));
+  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : '#F3F6F9';
+  const tab = h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, my: renderMy })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, my: renderMy })[h]();
+  updateReqDot();
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -996,6 +1122,9 @@ function renderResult(){
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
       <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
       <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a></div>
+    <button class="libbanner" id="toLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span>${libCache[b.isbn] != null ? (libCache[b.isbn] ? `근처 도서관 <b>${libCache[b.isbn]}곳</b>에서 빌릴 수 있어요` : '근처 도서관에서 빌릴 수 있는지 다시 보기') : '근처 도서관에서 빌릴 수 있는지 보기'}</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
   $('primary').textContent = isOwned ? '서재에서 보기' : '내 서재에 추가';
   $('delBtn').style.visibility = isOwned ? 'visible' : 'hidden';
@@ -1006,6 +1135,7 @@ $('res').addEventListener('click', e => {
   const st = e.target.closest('[data-st]');
   if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100; touch(); renderResult(); return; }
   if (e.target.closest('#shelfBtn')) pickShelf();
+  if (e.target.closest('#toLib')){ libBook = current; libFrom = 'result'; location.hash = 'libfind'; }
 });
 $('res').addEventListener('input', e => {
   if (e.target.id !== 'prog') return;
@@ -1068,6 +1198,7 @@ function renderMy(){
   const k = getKey();
   $('keyState').className = 'state' + (k ? ' ok' : '');
   $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : '키가 없어요 · 지금은 해외 DB로만 찾아요';
+  renderNl();
 }
 $('keyForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1111,6 +1242,278 @@ $('openRestore').addEventListener('click', () => sheet(`<h3>백업 붙여넣기<
       saveLib(); closeSheet(); toast(`책 ${n}권을 가져왔어요`);
     } catch { toast('백업 형식이 아니에요'); }
   })));
+
+
+/* ---------- 05 친구 ----------
+   서버가 없어서 '초대 링크'로 친구를 맺어요. 링크에는 닉네임·친구 코드·서재 목록이 압축돼 들어가요.
+   링크를 열면 받은 요청에 뜨고, 수락하면 친구 목록에 저장돼요(이 기기에만). */
+const myCode = (() => { let c = store.get('friendCode', ''); if (!c){ c = 'BOOK-' + String(1000 + Math.floor(Math.random() * 9000)); store.set('friendCode', c); } return c; })();
+let friends = store.get('friends', []), friendReqs = store.get('friendReqs', []), reqDone = [];
+const saveFriends = () => { store.set('friends', friends); store.set('friendReqs', friendReqs); };
+const AVC = [['#DDE7FA', '#1D3F8F'], ['#E6EBF1', '#334155'], ['#D6EEF2', '#0E5566'], ['#E4E2F3', '#3F3A75']];
+const avOf = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) | 0; return AVC[Math.abs(h) % AVC.length]; };
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pipeBytes(u8, stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
+async function inviteURL(){
+  const books = [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 200)
+    .map(b => [b.isbn, b.title, (b.authors || [])[0] || '', b.status || 'want', b.progress || 0]);
+  const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: profile?.nick || '독서가', c: myCode, t: Date.now(), b: books }));
+  let tok;
+  try { tok = 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch { tok = 'j' + b64u(raw); }
+  return location.origin + location.pathname + '?f=' + tok;
+}
+async function decodeInvite(tok){
+  const bytes = unb64u(tok.slice(1));
+  const raw = tok[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes;
+  const d = JSON.parse(new TextDecoder().decode(raw));
+  if (!d || typeof d.c !== 'string' || !/^BOOK-\d{4}$/.test(d.c) || !Array.isArray(d.b)) throw 0;
+  return { nick: String(d.n || '친구').slice(0, 10), code: d.c, at: +d.t || Date.now(),
+    books: d.b.filter(x => Array.isArray(x) && /^\d{13}$/.test(x[0])).slice(0, 300).map(x => ({ isbn: x[0], title: String(x[1] || '').slice(0, 120), author: String(x[2] || '').slice(0, 60), status: ['want', 'reading', 'done'].includes(x[3]) ? x[3] : 'want', progress: Math.max(0, Math.min(100, +x[4] || 0)) })) };
+}
+async function takeInvite(text){
+  const m = String(text).match(/[?&]f=([zj][A-Za-z0-9_-]+)/) || String(text).trim().match(/^([zj][A-Za-z0-9_-]{8,})$/);
+  if (!m) throw new Error('초대 링크가 아니에요');
+  let f; try { f = await decodeInvite(m[1]); } catch { throw new Error('링크가 잘렸거나 망가졌어요'); }
+  if (f.code === myCode) throw new Error('내 초대 링크예요. 친구에게 보내주세요');
+  const old = friends.find(x => x.code === f.code);
+  if (old){ Object.assign(old, f); saveFriends(); return `${f.nick}님의 서재를 최신으로 바꿨어요`; }
+  friendReqs = friendReqs.filter(x => x.code !== f.code); friendReqs.unshift(f); saveFriends();
+  return `${f.nick}님이 친구 요청을 보냈어요`;
+}
+const sharedCount = f => { const mine = new Set(lib.map(b => b.isbn)); return f.books.filter(b => mine.has(b.isbn)).length; };
+function recentLine(f){
+  const r = f.books.find(b => b.status === 'reading');
+  if (r) return `「${r.title}」 읽는 중${r.progress ? ' · ' + r.progress + '%' : ''}`;
+  const b = f.books[0]; return b ? `최근에 「${b.title}」${josa(b.title, '을', '를')} 꽂았어요` : '아직 꽂은 책이 없어요';
+}
+function updateReqDot(){ $('reqDot').classList.toggle('hide', !friendReqs.length); }
+function renderFriends(){
+  $('myCode').textContent = myCode;
+  const avatar = (f, sz) => { const [bg, fg] = avOf(f.code); return `<span class="av2" style="background:${bg};color:${fg}${sz ? `;width:${sz}px;height:${sz}px` : ''}">${esc(f.nick.slice(0, 1))}</span>`; };
+  const reqs = [...friendReqs.map(f => ({ f, done: '' })), ...reqDone];
+  $('reqSec').innerHTML = reqs.length ? `<h2>받은 요청 <span>${friendReqs.length}</span></h2>` + reqs.map(({ f, done }) => `<div class="req">${avatar(f)}
+      <span class="grow"><b>${esc(f.nick)}</b><small>${done ? esc(done) : `서재 ${f.books.length}권 · 같은 책 ${sharedCount(f)}권`}</small></span>
+      ${done ? '' : `<button class="mini-btn" data-rej="${esc(f.code)}">거절</button><button class="mini-btn pri" data-acc="${esc(f.code)}">수락</button>`}</div>`).join('') : '';
+  const q = $('fq').value.trim().toLowerCase();
+  const list = friends.map(f => ({ f, n: sharedCount(f) })).sort((a, b) => b.n - a.n)
+    .filter(({ f }) => !q || f.nick.toLowerCase().includes(q) || f.code.toLowerCase().includes(q));
+  $('fCount').textContent = friends.length;
+  $('fList').innerHTML = list.length ? `<div class="flist">${list.map(({ f, n }) => `<button class="frow" data-fr="${esc(f.code)}">${avatar(f)}
+      <span class="grow" style="min-width:0"><b>${esc(f.nick)} <span>· 서재 ${f.books.length}권</span></b><small>${esc(recentLine(f))}</small></span>
+      <span class="chip">같은 책 ${n}</span></button>`).join('')}</div>`
+    : `<div class="empty" style="padding:28px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `「${esc(q)}」에 맞는 친구가 없어요.<br>처음 보는 친구 코드는 서버가 없어 찾을 수 없어요. 초대 링크를 받아주세요.` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내고, 친구 링크도 받아서 열어보세요.<br><small>서로 링크를 주고받으면 둘 다 친구가 돼요</small>'}</div>`;
+  updateReqDot();
+}
+$('fq').addEventListener('input', renderFriends);
+$('copyCode').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(myCode); } catch {}
+  $('copyCode').textContent = '복사됨'; setTimeout(() => $('copyCode').textContent = '복사', 1600);
+});
+async function shareInvite(viaKakao){
+  const url = await inviteURL();
+  const text = `${profile?.nick || '독서가'}님이 꽂다에서 친구를 신청했어요 (${myCode}). 링크를 열어 수락하면 서로의 서재를 볼 수 있어요.`;
+  if (viaKakao && navigator.share){ try { await navigator.share({ title: '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
+  catch { sheet(`<h3>초대 링크</h3><p style="margin:0 0 8px;color:var(--mute)">길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
+}
+$('inviteKakao').addEventListener('click', () => shareInvite(true));
+$('inviteLink').addEventListener('click', () => shareInvite(false));
+$('addFriend').addEventListener('click', () => sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
+  <textarea class="inp" id="invIn" placeholder="https://chanha213.github.io/book/?f=…" aria-label="초대 링크"></textarea>
+  <p id="invErr" style="margin:6px 0 0;color:#C0392B;font-size:13px"></p>
+  <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="invGo">추가</button></div>`,
+  s => s.querySelector('#invGo').addEventListener('click', async () => {
+    try { const msg = await takeInvite(s.querySelector('#invIn').value); closeSheet(); toast(msg); renderFriends(); }
+    catch (e){ s.querySelector('#invErr').textContent = e.message; }
+  })));
+$('v-friends').addEventListener('click', e => {
+  const a = e.target.closest('[data-acc]'), r = e.target.closest('[data-rej]'), fr = e.target.closest('[data-fr]');
+  if (a || r){
+    const code = (a || r).dataset[a ? 'acc' : 'rej'], f = friendReqs.find(x => x.code === code); if (!f) return;
+    friendReqs = friendReqs.filter(x => x !== f);
+    if (a) friends.push(f);
+    reqDone.push({ f, done: a ? '친구가 되었어요' : '요청을 거절했어요' });
+    saveFriends(); renderFriends();
+    if (a) toast(`${f.nick}님과 친구가 되었어요. 나도 초대 링크를 보내면 서로 보여요`);
+  }
+  if (fr){
+    const f = friends.find(x => x.code === fr.dataset.fr); if (!f) return;
+    const mine = new Set(lib.map(b => b.isbn));
+    const books = [...f.books].sort((x, y) => mine.has(y.isbn) - mine.has(x.isbn));
+    sheet(`<h3>${esc(f.nick)}님의 서재</h3><p style="margin:0;color:var(--mute);font-size:13px">${esc(f.code)} · ${f.books.length}권 · 같은 책 ${sharedCount(f)}권 · ${new Date(f.at).toLocaleDateString('ko-KR')} 기준</p>
+      <div class="fbooks">${books.map(b => `<div><span>${mine.has(b.isbn) ? '<b style="color:var(--acc)">●</b> ' : ''}${esc(b.title)}<br><small>${esc(b.author)}</small></span><small style="white-space:nowrap">${esc(badgeOf(b.status))}${b.status === 'reading' && b.progress ? ' ' + b.progress + '%' : ''}</small></div>`).join('') || '<div>아직 꽂은 책이 없어요</div>'}</div>
+      <p style="margin:8px 0 0;color:var(--mute);font-size:12px">최신 서재를 보려면 친구에게 새 초대 링크를 받아 열면 돼요.</p>
+      <div class="acts"><button class="sbtn ghostb" id="delF">친구 삭제</button><button class="sbtn" data-x>닫기</button></div>`,
+      s => s.querySelector('#delF').addEventListener('click', () => { friends = friends.filter(x => x !== f); saveFriends(); closeSheet(); renderFriends(); toast('친구를 삭제했어요'); }));
+  }
+});
+(async () => {
+  const tok = new URLSearchParams(location.search).get('f'); if (!tok) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  try { toast(await takeInvite('?f=' + tok)); } catch (e){ toast(e.message); }
+  if (profile || store.get('browse', false)) location.hash = 'friends'; else updateReqDot();
+})();
+
+/* ---------- 06 도서관 찾기 ----------
+   정보나루 인증키가 있으면: 이 책을 가진 도서관(libSrchByBook) + 대출 가능 여부(bookExist).
+   없으면: 카카오 로컬로 근처 도서관 위치만. */
+const getNl = () => store.get('nlKey', '');
+let libBook = null, libFrom = 'home', libCache = store.get('libCache', {}), lfRows = [], lfSel = 0, lfOnly = false, lfMap = null, lfLayer = null, lfReq = 0, lfPos = null;
+const REGIONS = [[11, 37.566, 126.978], [21, 35.18, 129.075], [22, 35.871, 128.601], [23, 37.456, 126.705], [24, 35.16, 126.851], [25, 36.35, 127.385], [26, 35.539, 129.311], [29, 36.48, 127.289], [31, 37.4, 127.2], [32, 37.8, 128.2], [33, 36.8, 127.7], [34, 36.5, 126.8], [35, 35.7, 127.1], [36, 34.9, 126.9], [37, 36.4, 128.9], [38, 35.4, 128.3], [39, 33.4, 126.55]];
+const distKm = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const fmtKm = k => k < 1 ? Math.round(k * 1000) + 'm' : k.toFixed(1) + 'km';
+const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('지도를 불러오지 못했어요')); document.head.appendChild(sc); });
+const getPos = () => new Promise(ok => {
+  if (!navigator.geolocation) return ok(null);
+  navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok(null), { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 });
+});
+function defaultLibBook(){
+  const pick = s => lib.filter(b => b.status === s).sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0];
+  return pick('want') || pick('reading') || [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
+}
+async function renderLibFind(){
+  if (!libBook) libBook = defaultLibBook();
+  $('lfBack').href = libFrom === 'result' && current ? '#result' : '#home';
+  const b = libBook;
+  const [bg] = b ? palOf(b) : ['#DCE4EE'];
+  $('lfSp').style.background = bg; $('lfSp').innerHTML = b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : '';
+  $('lfTitle').textContent = b ? `${b.title}${authorsOf(b) ? ' · ' + authorsOf(b) : ''}` : '책을 골라주세요';
+  $('lfSmall').textContent = b && getNl() ? '이 책이 있는 도서관' : '근처 도서관';
+  lfRows = []; lfSel = 0; drawLf('위치를 확인하는 중…');
+  const my = ++lfReq;
+  try {
+    if (!window.L) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
+  } catch (e){ $('map').innerHTML = `<p style="padding:120px 24px;text-align:center;color:var(--mute)">${esc(e.message)}</p>`; }
+  const pos = await getPos();
+  if (my !== lfReq) return;
+  lfPos = pos || [37.5665, 126.978];
+  if (window.L){
+    if (!lfMap){
+      lfMap = L.map('map', { zoomControl: false, attributionControl: true }).setView(lfPos, 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(lfMap);
+      lfLayer = L.layerGroup().addTo(lfMap);
+    }
+    setTimeout(() => lfMap.invalidateSize(), 50);
+    lfMap.setView(lfPos, 14);
+  }
+  const warn = pos ? '' : '위치 권한이 없어 서울시청 기준으로 보여드려요. ';
+  try {
+    if (getNl() && b) await findByNl(b, my, warn);
+    else if (getKey()) await findByKakao(my, warn + (b ? '정보나루 인증키를 마이에 넣으면 이 책이 있는 도서관과 대출 가능 여부를 알려드려요.' : ''));
+    else drawLf(warn + '도서관을 찾으려면 마이에서 도서관 정보나루 인증키(또는 카카오 키)를 넣어주세요.');
+  } catch (e){ if (my === lfReq) drawLf(warn + (e.message || '도서관 정보를 가져오지 못했어요')); }
+}
+async function nlGet(path, params){
+  const u = new URL('https://data4library.kr/api/' + path);
+  Object.entries({ authKey: getNl(), ...params, format: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
+  let r; try { r = await fetch(u, T()); } catch { throw new Error('정보나루에 연결하지 못했어요 (네트워크)'); }
+  if (!r.ok) throw new Error(`정보나루 오류 (HTTP ${r.status})`);
+  const d = await r.json();
+  if (d.response?.error) throw new Error('정보나루: ' + d.response.error + (/인증|key/i.test(d.response.error) ? ' · 마이에서 인증키를 확인해주세요' : ''));
+  return d.response || {};
+}
+async function findByNl(b, my, warn){
+  drawLf(warn + `「${b.title}」${josa(b.title, '을', '를')} 가진 도서관을 찾는 중…`);
+  const regs = [...REGIONS].sort((x, y) => distKm(lfPos[0], lfPos[1], x[1], x[2]) - distKm(lfPos[0], lfPos[1], y[1], y[2])).slice(0, 2);
+  const res = await Promise.all(regs.map(([code]) => nlGet('libSrchByBook', { isbn: b.isbn, region: code, pageSize: 200 }).catch(e => ({ err: e }))));
+  if (my !== lfReq) return;
+  if (res.every(x => x.err)) throw res[0].err;
+  const seen = new Set(), libs = [];
+  for (const x of res) for (const { lib: l } of (x.libs || [])){
+    if (!l || seen.has(l.libCode)) continue; seen.add(l.libCode);
+    const la = +l.latitude, lo = +l.longitude; if (!la || !lo) continue;
+    libs.push({ id: l.libCode, name: l.libName, lat: la, lng: lo, km: distKm(lfPos[0], lfPos[1], la, lo), hours: l.operatingTime || '', closed: l.closed || '', home: l.homepage || '', state: 'own' });
+  }
+  libs.sort((x, y) => x.km - y.km);
+  lfRows = libs.slice(0, 10);
+  drawLf(warn + (lfRows.length ? '대출 가능 여부 확인 중…' : `근처에 「${b.title}」${josa(b.title, '을', '를')} 가진 도서관이 없어요.`));
+  await Promise.all(lfRows.slice(0, 6).map(async row => {
+    try { const r = (await nlGet('bookExist', { libCode: row.id, isbn13: b.isbn })).result || {}; row.state = r.hasBook === 'N' ? 'none' : r.loanAvailable === 'Y' ? 'ok' : r.loanAvailable === 'N' ? 'out' : 'own'; } catch {}
+  }));
+  if (my !== lfReq) return;
+  lfRows = lfRows.filter(r => r.state !== 'none');
+  libCache[b.isbn] = lfRows.filter(r => r.state === 'ok').length; store.set('libCache', libCache);
+  fitAll();
+  drawLf(warn + (lfRows.length ? '가까운 6곳까지 대출 가능 여부를 확인했어요. 실시간과 하루 정도 차이가 날 수 있어요.' : `근처에 「${b.title}」${josa(b.title, '을', '를')} 가진 도서관이 없어요.`));
+}
+async function findByKakao(my, note){
+  drawLf('근처 도서관을 찾는 중…');
+  const u = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent('도서관')}&x=${lfPos[1]}&y=${lfPos[0]}&radius=5000&sort=distance&size=15`;
+  let r; try { r = await fetch(u, { headers: { Authorization: 'KakaoAK ' + getKey() }, ...T() }); } catch { throw new Error('카카오에 연결하지 못했어요'); }
+  if (!r.ok) throw new Error(r.status === 403 ? '카카오 앱에서 "카카오맵(로컬)" 사용 설정을 켜야 근처 도서관을 찾을 수 있어요.' : `카카오 오류 (HTTP ${r.status})`);
+  const d = await r.json(); if (my !== lfReq) return;
+  lfRows = (d.documents || []).filter(p => /도서관/.test(p.place_name) && !/(학교|대학|교회|키즈카페|스터디)/.test(p.category_name || '')).slice(0, 10)
+    .map(p => ({ id: p.id, name: p.place_name, lat: +p.y, lng: +p.x, km: (+p.distance || 0) / 1000, hours: p.road_address_name || p.address_name || '', home: p.place_url, state: 'unk' }));
+  fitAll();
+  drawLf(note || '근처 도서관이에요.');
+}
+const CHIP = { ok: ['ok', '대출 가능'], out: ['', '대출 중'], own: ['', '소장'], unk: ['', '소장 확인 필요'] };
+function drawLf(note){
+  $('lfNote').textContent = note || '';
+  $('lfAvail').setAttribute('aria-checked', lfOnly);
+  $('lfAvail').classList.toggle('hide', !getNl());
+  const rows = lfRows.map((r, i) => ({ r, i })).filter(({ r }) => !lfOnly || r.state === 'ok');
+  if (!rows.some(x => x.i === lfSel) && rows.length) lfSel = rows[0].i;
+  $('lfH').innerHTML = `근처 도서관 <span>${rows.length}</span>곳`;
+  const col = r => r.state === 'ok' ? 'var(--acc)' : r.state === 'out' ? '#8793A0' : '#334155';
+  $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${i === lfSel ? 'var(--acc)' : r.state === 'out' ? '#8793A0' : '#334155'}">${i + 1}</span>
+    <span class="grow" style="min-width:0"><b>${esc(r.name)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmtKm(r.km)}${r.hours ? ' · ' + esc(r.hours) : ''}</small></span><em class="${CHIP[r.state][0]}">${CHIP[r.state][1]}</em></button>`).join('');
+  const sel = lfRows[lfSel];
+  $('lfGo').href = sel ? `https://map.kakao.com/link/to/${encodeURIComponent(sel.name)},${sel.lat},${sel.lng}` : '#';
+  $('lfGo').style.opacity = $('lfIll').style.opacity = sel ? 1 : .5;
+  if (lfMap && window.L){
+    lfLayer.clearLayers();
+    if (lfPos) L.marker(lfPos, { icon: L.divIcon({ className: '', html: '<div class="me"><span></span></div>', iconSize: [44, 44], iconAnchor: [22, 22] }), interactive: false }).addTo(lfLayer);
+    for (const { r, i } of rows){
+      const on = i === lfSel, sz = on ? 40 : 32;
+      L.marker([r.lat, r.lng], { zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: '', html: `<div class="pin${on ? ' on' : ''}" style="background:${on ? 'var(--acc)' : col(r) === 'var(--acc)' ? '#334155' : col(r)}"><span>${i + 1}</span></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz + 4] }) })
+        .on('click', () => { lfSel = i; drawLf($('lfNote').textContent); scrollSel(); }).addTo(lfLayer);
+    }
+  }
+}
+function fitAll(){
+  if (!lfMap || !lfRows.length) return;
+  const pts = lfRows.map(r => [r.lat, r.lng]); if (lfPos) pts.push(lfPos);
+  lfMap.fitBounds(pts, { paddingTopLeft: [30, 100], paddingBottomRight: [30, 40], maxZoom: 15 });
+}
+function scrollSel(){ document.querySelector(`.lrow[data-li="${lfSel}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function panSel(){
+  const r = lfRows[lfSel]; if (!r || !lfMap) return;
+  const pts = [[r.lat, r.lng]]; if (lfPos) pts.push(lfPos);
+  lfMap.fitBounds(pts, { paddingTopLeft: [40, 110], paddingBottomRight: [40, 40], maxZoom: 15 });
+}
+$('lfList').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b) return; lfSel = +b.dataset.li; drawLf($('lfNote').textContent); panSel(); });
+$('lfAvail').addEventListener('click', () => { lfOnly = !lfOnly; drawLf($('lfNote').textContent); });
+$('lfGo').addEventListener('click', e => { if (!lfRows[lfSel]) e.preventDefault(); });
+$('lfIll').addEventListener('click', () => {
+  const r = lfRows[lfSel]; if (!r) return;
+  if (r.home) open(r.home, '_blank', 'noopener');
+  toast(r.state === 'unk' ? '도서관 페이지에서 소장·대출을 확인해 보세요' : '상호대차는 도서관 홈페이지나 「책바다」에서 신청할 수 있어요');
+});
+$('lfChange').addEventListener('click', () => {
+  const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
+  if (current && !findBook(current.isbn)) opts.unshift(current);
+  if (!opts.length) return toast('서재에 책이 없어요. 먼저 책을 스캔해 주세요');
+  sheet(`<h3>어떤 책을 찾을까요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+    s => s.querySelector('.fbooks').addEventListener('click', e => { const d = e.target.closest('[data-pick]'); if (!d) return; libBook = opts[+d.dataset.pick]; closeSheet(); renderLibFind(); }));
+});
+$('homeLib').addEventListener('click', () => { libBook = null; libFrom = 'home'; });
+function renderNl(){
+  const k = getNl();
+  $('nlState').className = 'state' + (k ? ' ok' : '');
+  $('nlState').lastElementChild.textContent = k ? `인증키 사용 중 (…${k.slice(-4)})` : '인증키가 없어요 · 근처 도서관 위치만 보여드려요';
+}
+$('nlForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const k = $('nlIn').value.trim(); if (!k) return;
+  $('nlOut').textContent = '인증키 확인 중…';
+  const prev = getNl(); store.set('nlKey', k);
+  try { await nlGet('libSrchByBook', { isbn: '9788936434120', region: 11, pageSize: 1 }); }
+  catch (er){ store.set('nlKey', prev); $('nlOut').textContent = '저장 안 됨 · ' + er.message; return; }
+  $('nlIn').value = ''; $('nlOut').textContent = '✓ 정상이에요. 이제 도서관 찾기에서 대출 가능 여부를 볼 수 있어요.'; libCache = {}; store.set('libCache', libCache); renderNl();
+});
 
 /* ---------- 시트 ---------- */
 function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
