@@ -695,6 +695,9 @@ a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
 {
 /* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
 const KAKAO_KEY = '';
+/* Supabase 프로젝트 주소와 anon(public) 키. anon 키는 공개돼도 되는 키예요(데이터는 RLS 규칙으로 보호). service_role 키는 절대 넣지 마세요. */
+const SB_URL = '';
+const SB_KEY = '';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -703,8 +706,10 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
+let sb = null, sbUser = null, sbProviders = {}, syncState = '동기화 준비 중', pushT = 0, pushing = null;
+let pushed = store.get('cloudPushed', { b: {}, r: {} });
 let lib = store.get('library', []);
-const saveLib = () => store.set('library', lib);
+const saveLib = () => { store.set('library', lib); schedulePush(); };
 const findBook = isbn => lib.find(b => b.isbn === isbn);
 const STATUS = [['want', '읽고 싶어요', '읽고 싶음'], ['reading', '읽는 중', '읽는 중'], ['done', '다 읽었어요', '다 읽음']];
 const badgeOf = s => (STATUS.find(x => x[0] === s) || STATUS[0])[2];
@@ -846,7 +851,7 @@ const PROV = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 
 const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['age', true, '만 14세 이상입니다'], ['marketing', false, '신간·이벤트 소식 받기']];
 const DOCS = {
   tos: ['서비스 이용약관', '꽂다는 개인이 소장한 책을 정리하는 무료 도구예요. 책 정보는 카카오·Google Books·Open Library에서 가져오며 정확하지 않을 수 있어요. 서비스는 예고 없이 바뀌거나 중단될 수 있어요.'],
-  privacy: ['개인정보 수집·이용 동의', '현재 꽂다는 서버가 없어서 닉네임, 서재 기록, 카카오 API 키를 이 기기의 브라우저에만 저장해요. 다른 곳으로 보내지 않아요. 브라우저 기록을 지우면 함께 지워지니 마이 탭에서 백업해 두세요.'],
+  privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 친구가 된 사람에게는 서재와 공개 범위에 맞는 독후감이 보여요. 둘러보기로 쓰면 이 기기에만 저장돼요. API 키와 사진은 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
   age: ['만 14세 이상 확인', '만 14세 미만은 보호자 동의가 필요해요.'],
   marketing: ['신간·이벤트 소식', '선택 항목이에요. 지금은 알림을 보내는 기능이 없어서 동의 여부만 기억해요.']
 };
@@ -856,6 +861,7 @@ function renderLogin(){
   document.querySelectorAll('[data-recent]').forEach(el => el.classList.toggle('hide', el.dataset.recent !== last));
 }
 document.querySelectorAll('[data-prov]').forEach(btn => btn.addEventListener('click', () => {
+  if (sb) return cloudLogin(btn.dataset.prov);
   signupVia = btn.dataset.prov; agree = { tos: false, privacy: false, age: false, marketing: false };
   if (signupVia !== 'email') toast(`${PROV[signupVia]} 계정 연결은 아직 준비 중이에요. 이 기기에 서재를 만들어 시작할게요`);
   location.hash = 'signup';
@@ -863,8 +869,8 @@ document.querySelectorAll('[data-prov]').forEach(btn => btn.addEventListener('cl
 $('browseBtn').addEventListener('click', () => { store.set('browse', true); location.hash = 'home'; });
 document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => showDoc(b.dataset.doc)));
 function renderSignup(){
-  $('via').textContent = signupVia === 'email' ? '이 기기에서 시작해요' : `${PROV[signupVia]}로 시작 · 계정 연결은 준비 중이라 이 기기에 저장돼요`;
-  if (!$('nick').value) $('nick').value = profile?.nick || '책벌레';
+  $('via').textContent = sbUser ? `${PROV[signupVia] || '계정'}으로 로그인했어요 · 닉네임만 정하면 끝나요` : signupVia === 'email' ? '이 기기에서 시작해요' : `${PROV[signupVia]}로 시작 · 계정 연결은 준비 중이라 이 기기에 저장돼요`;
+  if (!$('nick').value){ const m = sbUser?.user_metadata || {}; $('nick').value = (profile?.nick || m.nickname || m.name || m.full_name || m.preferred_username || '책벌레').slice(0, 10); }
   renderTerms();
 }
 function renderTerms(){
@@ -887,7 +893,14 @@ $('terms').addEventListener('click', e => {
   renderTerms();
 });
 $('nick').addEventListener('input', renderTerms);
-$('startBtn').addEventListener('click', () => {
+$('startBtn').addEventListener('click', async () => {
+  if (sbUser){
+    const nick = $('nick').value.trim();
+    $('startBtn').disabled = true; $('startBtn').textContent = '저장 중…';
+    const { error } = await sb.from('profiles').update({ nick, marketing: !!agree.marketing, agreed_at: new Date().toISOString() }).eq('id', sbUser.id);
+    if (error){ toast('저장하지 못했어요: ' + error.message); renderTerms(); return; }
+    await afterCloudProfile({ nick, marketing: !!agree.marketing }); return;
+  }
   profile = { nick: $('nick').value.trim(), via: signupVia, marketing: !!agree.marketing, agreedAt: Date.now() };
   store.set('profile', profile); store.set('lastProv', signupVia); store.set('browse', false);
   toast(`${profile.nick}님, 환영해요!`); location.hash = 'home';
@@ -1400,8 +1413,9 @@ $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libM
 /* ---------- 마이 ---------- */
 function renderMy(){
   $('profCard').innerHTML = profile
-    ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중</small></span></div>
-       <div class="inrow" style="margin-top:14px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>`
+    ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
+       <div class="inrow" style="margin-top:14px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
+       ${sbUser ? '<button id="delAcct" type="button" style="margin-top:10px;border:0;background:none;color:#8793A0;font-size:12px;padding:6px 0">회원 탈퇴</button>' : sb ? '<p style="margin:12px 0 0;font-size:13px;color:var(--mute)">지금은 이 기기에만 저장 중이에요. 로그아웃 후 계정으로 로그인하면 지금 서재를 계정에 옮겨 저장해요.</p>' : ''}`
     : `<h2>둘러보는 중이에요</h2><p>닉네임을 만들면 홈에서 이름으로 불러드려요. 서재 기록은 그대로 유지돼요.</p><button class="sbtn" id="goLogin" type="button">시작하기</button>`;
   const k = getKey();
   $('keyState').className = 'state' + (k ? ' ok' : '');
@@ -1443,10 +1457,16 @@ $('testKey').addEventListener('click', async () => {
 });
 $('profCard').addEventListener('click', e => {
   if (e.target.closest('#goLogin')){ store.set('browse', false); location.hash = 'login'; }
-  if (e.target.closest('#logout')) sheet(`<h3>로그아웃할까요?</h3><p style="margin:0;color:var(--mute)">서재 기록은 이 기기에 그대로 남아요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doOut">로그아웃</button></div>`,
-    s => s.querySelector('#doOut').addEventListener('click', () => { profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); location.hash = 'login'; }));
+  if (e.target.closest('#logout')) sheet(`<h3>로그아웃할까요?</h3><p style="margin:0;color:var(--mute)">${sbUser ? '서재와 독후감은 계정에 저장돼 있어요. 이 기기에서는 지워지고, 다시 로그인하면 불러와요.' : '서재 기록은 이 기기에 그대로 남아요.'}</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doOut">로그아웃</button></div>`,
+    s => s.querySelector('#doOut').addEventListener('click', async () => {
+      if (sbUser){ try { await pushDiff(); } catch {} await sb.auth.signOut().catch(() => {}); clearCloudLocal(); }
+      profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); location.hash = 'login'; }));
+  if (e.target.closest('#delAcct')) sheet(`<h3>정말 탈퇴할까요?</h3><p style="margin:0;color:var(--mute)">계정과 서버에 저장된 서재·독후감·친구 관계가 모두 지워지고 되돌릴 수 없어요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doDel" style="background:#C0392B">탈퇴</button></div>`,
+    s => s.querySelector('#doDel').addEventListener('click', async () => {
+      const { error } = await sb.rpc('delete_me'); if (error) return toast('탈퇴하지 못했어요: ' + error.message);
+      await sb.auth.signOut().catch(() => {}); clearCloudLocal(); profile = null; store.set('profile', null); closeSheet(); toast('탈퇴했어요. 그동안 고마웠어요'); location.hash = 'login'; }));
   if (e.target.closest('#editNick')) sheet(`<h3>닉네임 바꾸기</h3><form class="inrow" id="nickForm"><input class="inp" id="nick2" maxlength="10" value="${esc(profile.nick)}" aria-label="닉네임"><button class="sbtn">저장</button></form>`,
-    s => s.querySelector('#nickForm').addEventListener('submit', ev => { ev.preventDefault(); const v = s.querySelector('#nick2').value.trim(); if (!v) return; profile.nick = v; store.set('profile', profile); closeSheet(); renderMy(); toast('닉네임을 바꿨어요'); }));
+    s => s.querySelector('#nickForm').addEventListener('submit', ev => { ev.preventDefault(); const v = s.querySelector('#nick2').value.trim(); if (!v) return; profile.nick = v; store.set('profile', profile); if (sbUser) sb.from('profiles').update({ nick: v }).eq('id', sbUser.id).then(({ error }) => error && toast('서버에 저장하지 못했어요')); closeSheet(); renderMy(); toast('닉네임을 바꿨어요'); }));
 });
 $('clearKey').addEventListener('click', () => { store.set('kakaoKey', ''); renderMy(); toast('카카오 키를 지웠어요'); });
 $('copyBak').addEventListener('click', async () => {
@@ -1469,7 +1489,7 @@ $('openRestore').addEventListener('click', () => sheet(`<h3>백업 붙여넣기<
 /* ---------- 05 친구 ----------
    서버가 없어서 '초대 링크'로 친구를 맺어요. 링크에는 닉네임·친구 코드·서재 목록이 압축돼 들어가요.
    링크를 열면 받은 요청에 뜨고, 수락하면 친구 목록에 저장돼요(이 기기에만). */
-const myCode = (() => { let c = store.get('friendCode', ''); if (!c){ c = 'BOOK-' + String(1000 + Math.floor(Math.random() * 9000)); store.set('friendCode', c); } return c; })();
+let myCode = (() => { let c = store.get('friendCode', ''); if (!c){ c = 'BOOK-' + String(1000 + Math.floor(Math.random() * 9000)); store.set('friendCode', c); } return c; })();
 let friends = store.get('friends', []), friendReqs = store.get('friendReqs', []), reqDone = [];
 const saveFriends = () => { store.set('friends', friends); store.set('friendReqs', friendReqs); };
 const AVC = [['#DDE7FA', '#1D3F8F'], ['#E6EBF1', '#334155'], ['#D6EEF2', '#0E5566'], ['#E4E2F3', '#3F3A75']];
@@ -1490,7 +1510,7 @@ async function decodeInvite(tok){
   const bytes = unb64u(tok.slice(1));
   const raw = tok[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes;
   const d = JSON.parse(new TextDecoder().decode(raw));
-  if (!d || typeof d.c !== 'string' || !/^BOOK-\d{4}$/.test(d.c) || !Array.isArray(d.b)) throw 0;
+  if (!d || typeof d.c !== 'string' || !/^BOOK-\d{4,6}$/.test(d.c) || !Array.isArray(d.b)) throw 0;
   return { nick: String(d.n || '친구').slice(0, 10), code: d.c, at: +d.t || Date.now(), reviews: unpackReviews(d.r),
     books: d.b.filter(x => Array.isArray(x) && /^\d{13}$/.test(x[0])).slice(0, 300).map(x => ({ isbn: x[0], title: String(x[1] || '').slice(0, 120), author: String(x[2] || '').slice(0, 60), status: ['want', 'reading', 'done'].includes(x[3]) ? x[3] : 'want', progress: Math.max(0, Math.min(100, +x[4] || 0)) })) };
 }
@@ -1583,7 +1603,7 @@ $('v-friends').addEventListener('click', e => {
    친구 글은 친구의 초대 링크에, 공개 글 하나는 '공유 링크'에 담겨 전해져요(사진 제외).
    좋아요·댓글도 지금은 이 기기에만 남아요. */
 let reviews = store.get('reviews', []), sharedRevs = store.get('sharedRevs', []), revLikes = store.get('revLikes', {}), revCmts = store.get('revCmts', {});
-const saveRevs = () => store.set('reviews', reviews);
+const saveRevs = () => { store.set('reviews', reviews); schedulePush(); };
 let rvTab = 'rec', rpKey = '', rpFrom = 'reviews', draft = null, draftDirty = false;
 const VIS = [['all', '전체 공개'], ['friends', '친구만'], ['me', '나만 보기']];
 const visLabel = v => (VIS.find(x => x[0] === v) || VIS[0])[1];
@@ -1888,7 +1908,7 @@ $('rpMore').addEventListener('click', () => {
   history.replaceState(null, '', location.pathname + location.hash);
   try {
     const d = await decTok(tok), r = unpackReviews(d.r)[0]; if (!r) throw 0;
-    const code = /^BOOK-\d{4}$/.test(d.c) ? d.c : 'X-' + String(d.n || '').slice(0, 10);
+    const code = /^BOOK-\d{4,6}$/.test(d.c) ? d.c : 'X-' + String(d.n || '').slice(0, 10);
     const x = { ...r, nick: String(d.n || '익명').slice(0, 10), code, vis: 'all' };
     if (code === myCode){ const own = reviews.find(v => v.id === r.id); if (own){ rpKey = 'm:' + own.id; } else throw 0; }
     else { sharedRevs = [x, ...sharedRevs.filter(v => !(v.code === code && v.id === r.id))].slice(0, 100); store.set('sharedRevs', sharedRevs); rpKey = (friends.some(f => f.code === code && (f.reviews || []).some(v => v.id === r.id)) ? 'f:' : 's:') + code + ':' + r.id; }
@@ -2060,6 +2080,145 @@ $('nlForm').addEventListener('submit', async e => {
   $('nlIn').value = ''; $('nlOut').textContent = '✓ 정상이에요. 이제 도서관 찾기에서 대출 가능 여부를 볼 수 있어요.'; libCache = {}; store.set('libCache', libCache); renderNl();
 });
 
+
+/* ---------- 클라우드: Supabase 로그인 · 동기화 ----------
+   로그인하면 서재와 독후감(사진 제외)을 계정에 저장해 여러 기기에서 같이 써요. */
+const SBJS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
+async function sbInit(){
+  if (!SB_URL || !SB_KEY) return;
+  const fromAuth = /[?&](code|error_description)=/.test(location.search) || /access_token=|error_description=/.test(location.hash);
+  if (fromAuth) toast('로그인하는 중…');
+  try { if (!window.supabase) await loadJs(SBJS); } catch { toast('로그인 서버에 연결하지 못했어요'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+  fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(r => r.json()).then(d => sbProviders = d.external || {}).catch(() => {});
+  const err = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
+  if (err) toast('로그인 실패: ' + err.replace(/\+/g, ' '));
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') setTimeout(askNewPassword, 300);
+    setTimeout(() => onAuth(session), 0);
+  });
+  if (/[?&](code|error|error_description)=/.test(location.search)) setTimeout(() => history.replaceState(null, '', location.pathname + (location.hash.includes('access_token') ? '' : location.hash)), 1500);
+}
+async function cloudLogin(prov){
+  store.set('lastProv', prov);
+  if (prov === 'email') return emailSheet();
+  if (prov === 'naver') return toast('네이버 로그인은 Supabase가 기본으로 지원하지 않아 준비 중이에요. 카카오·Google·이메일을 써주세요');
+  if (sbProviders[prov] === false) return toast(`${PROV[prov]} 로그인은 아직 설정 중이에요. 이메일로 먼저 시작해 주세요`);
+  const { error } = await sb.auth.signInWithOAuth({ provider: prov, options: { redirectTo: location.origin + location.pathname } });
+  if (error) toast('로그인을 시작하지 못했어요: ' + error.message);
+}
+function emailSheet(mode = 'in'){
+  const up = mode === 'up';
+  sheet(`<h3>${up ? '이메일로 가입' : '이메일로 로그인'}</h3>
+    <form id="emForm" style="display:flex;flex-direction:column;gap:8px">
+      <input class="inp" id="emAddr" type="email" autocomplete="email" placeholder="이메일" aria-label="이메일" required>
+      <input class="inp" id="emPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="비밀번호${up ? ' (6자 이상)' : ''}" aria-label="비밀번호" minlength="6" required>
+      <p id="emErr" style="margin:0;color:#C0392B;font-size:13px;min-height:18px"></p>
+      <button class="sbtn" id="emGo">${up ? '가입하기' : '로그인'}</button></form>
+    <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px">
+      <button id="emSwap" style="border:0;background:none;color:var(--acc);font-weight:700;padding:6px 0">${up ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 가입하기'}</button>
+      ${up ? '' : '<button id="emReset" style="border:0;background:none;color:var(--mute);padding:6px 0">비밀번호를 잊었어요</button>'}</div>`, s => {
+    s.querySelector('#emAddr').focus();
+    s.querySelector('#emSwap').addEventListener('click', () => emailSheet(up ? 'in' : 'up'));
+    s.querySelector('#emReset')?.addEventListener('click', async () => {
+      const email = s.querySelector('#emAddr').value.trim(); if (!email) return s.querySelector('#emErr').textContent = '이메일을 먼저 입력해 주세요';
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      s.querySelector('#emErr').textContent = error ? authMsg(error) : '비밀번호 재설정 메일을 보냈어요. 메일의 링크를 눌러주세요';
+    });
+    s.querySelector('#emForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = s.querySelector('#emAddr').value.trim(), password = s.querySelector('#emPw').value, btn = s.querySelector('#emGo'), out = s.querySelector('#emErr');
+      btn.disabled = true; out.textContent = '';
+      const { data, error } = up ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+      if (error) return out.textContent = authMsg(error);
+      if (up && !data.session){ out.style.color = 'var(--acc)'; out.textContent = `${email}로 인증 메일을 보냈어요. 메일의 링크를 누르면 가입이 끝나요.`; return; }
+      closeSheet();
+    });
+  });
+}
+function authMsg(e){
+  const m = e?.message || String(e);
+  if (/Invalid login/i.test(m)) return '이메일이나 비밀번호가 맞지 않아요';
+  if (/not confirmed/i.test(m)) return '메일함에서 인증 링크를 먼저 눌러주세요';
+  if (/already registered|already exists/i.test(m)) return '이미 가입된 이메일이에요. 로그인해 주세요';
+  if (/rate limit|too many/i.test(m)) return '요청이 너무 많아요. 잠시 후 다시 해주세요';
+  if (/Password should be/i.test(m)) return '비밀번호는 6자 이상이어야 해요';
+  return m;
+}
+function askNewPassword(){
+  sheet(`<h3>새 비밀번호</h3><form class="inrow" id="npForm"><input class="inp" id="npIn" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상" aria-label="새 비밀번호" required><button class="sbtn">바꾸기</button></form>`,
+    s => s.querySelector('#npForm').addEventListener('submit', async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: s.querySelector('#npIn').value }); if (error) return toast(authMsg(error)); closeSheet(); toast('비밀번호를 바꿨어요'); }));
+}
+async function onAuth(session){
+  const u = session?.user || null;
+  if (!u){ if (sbUser){ sbUser = null; } return; }
+  if (sbUser?.id === u.id) return;
+  sbUser = u;
+  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+  if (error){ toast('프로필을 불러오지 못했어요: ' + error.message); return; }
+  if (store.get('cloudUid', '') && store.get('cloudUid', '') !== u.id) clearCloudLocal();
+  if (prof?.friend_code){ myCode = prof.friend_code; store.set('friendCode', myCode); }
+  if (!prof?.nick){
+    signupVia = u.app_metadata?.provider || 'email'; agree = { tos: false, privacy: false, age: false, marketing: false };
+    location.hash = 'signup'; if (view === 'signup') renderSignup();
+    return;
+  }
+  await afterCloudProfile(prof);
+}
+async function afterCloudProfile(prof){
+  profile = { nick: prof.nick, via: sbUser.app_metadata?.provider || 'email', marketing: !!prof.marketing, uid: sbUser.id };
+  store.set('profile', profile); store.set('browse', false); store.set('cloudUid', sbUser.id);
+  try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
+  if (['login', 'signup'].includes(view)){ toast(`${profile.nick}님, 반가워요!`); location.hash = 'home'; }
+  else route();
+}
+function clearCloudLocal(){
+  lib = []; reviews = []; pushed = { b: {}, r: {} };
+  store.set('library', lib); store.set('reviews', reviews); store.set('cloudPushed', pushed); store.set('cloudUid', '');
+}
+const bookData = b => { const { pgTried, ...d } = b; return d; };
+const revData = r => structuredClone(r);
+const stamp = x => x.up || x.touched || x.addedAt || x.at || 0;
+async function pullMerge(){
+  syncState = '동기화 중…';
+  const uid = sbUser.id;
+  const [bq, rq] = await Promise.all([sb.from('books').select('isbn,data').eq('user_id', uid), sb.from('reviews').select('id,data').eq('user_id', uid)]);
+  if (bq.error || rq.error) throw (bq.error || rq.error);
+  const merge = (local, remote, key, known) => {
+    const map = new Map(local.map(x => [x[key], x])), rem = new Map(remote.map(x => [x[key], x]));
+    for (const [k, x] of rem){ const l = map.get(k); if (!l || stamp(x) > stamp(l)) map.set(k, x); }
+    for (const k of [...map.keys()]) if (!rem.has(k) && known[k]) map.delete(k);   // 다른 기기에서 지운 것
+    return [...map.values()];
+  };
+  lib = merge(lib, bq.data.map(x => x.data), 'isbn', pushed.b).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  reviews = merge(reviews, rq.data.map(x => x.data), 'id', pushed.r).sort((a, b) => (b.up || b.at) - (a.up || a.at));
+  pushed = { b: Object.fromEntries(bq.data.map(x => [x.isbn, JSON.stringify(x.data)])), r: Object.fromEntries(rq.data.map(x => [x.id, JSON.stringify(x.data)])) };
+  store.set('library', lib); store.set('reviews', reviews); store.set('cloudPushed', pushed);
+  await pushDiff();
+}
+function schedulePush(){ if (!sbUser) return; clearTimeout(pushT); syncState = '저장 중…'; pushT = setTimeout(() => pushDiff().catch(e => { syncState = '저장 실패 · 다시 시도할게요'; setTimeout(schedulePush, 15000); }), 900); }
+async function pushDiff(){
+  if (!sbUser) return;
+  if (pushing) await pushing.catch(() => {});
+  pushing = (async () => {
+    const uid = sbUser.id, now = new Date().toISOString();
+    const bNow = {}, rNow = {}, bUp = [], rUp = [];
+    for (const b of lib){ const d = bookData(b), h = JSON.stringify(d); bNow[b.isbn] = h; if (pushed.b[b.isbn] !== h) bUp.push({ user_id: uid, isbn: b.isbn, data: d, updated_at: now }); }
+    for (const r of reviews){ const d = revData(r), h = JSON.stringify(d); rNow[r.id] = h; if (pushed.r[r.id] !== h) rUp.push({ user_id: uid, id: r.id, status: r.status, vis: r.vis, data: d, created_at: new Date(r.at || Date.now()).toISOString(), updated_at: now }); }
+    const bDel = Object.keys(pushed.b).filter(k => !bNow[k]), rDel = Object.keys(pushed.r).filter(k => !rNow[k]);
+    for (let i = 0; i < bUp.length; i += 200){ const { error } = await sb.from('books').upsert(bUp.slice(i, i + 200)); if (error) throw error; }
+    for (let i = 0; i < rUp.length; i += 100){ const { error } = await sb.from('reviews').upsert(rUp.slice(i, i + 100)); if (error) throw error; }
+    if (bDel.length){ const { error } = await sb.from('books').delete().eq('user_id', uid).in('isbn', bDel); if (error) throw error; }
+    if (rDel.length){ const { error } = await sb.from('reviews').delete().eq('user_id', uid).in('id', rDel); if (error) throw error; }
+    pushed = { b: bNow, r: rNow }; store.set('cloudPushed', pushed);
+    syncState = '클라우드에 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    if (view === 'my') renderMy();
+  })();
+  try { await pushing; } finally { pushing = null; }
+}
+addEventListener('online', () => sbUser && schedulePush());
+
 /* ---------- 시트 ---------- */
 function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
 function closeSheet(){ $('veil').classList.remove('on'); }
@@ -2067,6 +2226,7 @@ $('veil').addEventListener('click', e => { if (e.target === $('veil') || e.targe
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
 route();
+sbInit();
 }
 </script>
 </body>
