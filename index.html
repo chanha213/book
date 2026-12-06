@@ -299,6 +299,105 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .libbanner span{flex:1}
 .pillbtn{height:44px;padding:0 14px 0 12px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
 
+/* 홈 버튼 */
+.rbtn{position:relative;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:15px;font-weight:700;padding:0;flex:none}
+.rbtn i{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:4px;background:#E5484D}
+a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
+
+/* 독후감 */
+#v-reviews,#v-rwrite,#v-rpost{background:#fff;min-height:100dvh}
+.rv-head{padding:calc(var(--st) + 20px) 20px 0;display:flex;justify-content:space-between;align-items:center}
+.rv-head h1{margin:0;font-size:28px;letter-spacing:-.5px}
+.rv-write{height:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--acc);color:#fff;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.rv-tabs{display:flex;gap:22px;padding:0 20px;margin-top:14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+.rv-tabs button{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;font-size:15px;font-weight:500;color:var(--mute)}
+.rv-tabs button[aria-selected=true]{border-bottom-color:var(--ink);font-weight:700;color:var(--ink)}
+.rv-feed{padding-bottom:calc(var(--sb) + 100px)}
+.rv-item{padding:18px 20px;border-bottom:1px solid #E6EBF1;display:flex;flex-direction:column;gap:8px}
+.rv-item .bk{font-size:12px;color:var(--acc);font-weight:700}
+.rv-item .lnk{display:flex;gap:14px;align-items:flex-start;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit}
+.rv-item .tx{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.rv-item h2{margin:0;font-size:17px;line-height:1.45;letter-spacing:-.2px}
+.rv-item p{margin:0;font-size:14px;line-height:1.6;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.rv-thumb{width:76px;height:76px;border-radius:10px;flex:none;object-fit:cover;background:#2B3A55}
+.rv-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:2px}
+.rv-meta .av3{width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.rv-meta b{color:var(--ink);font-weight:500}
+.rv-act{min-height:36px;min-width:44px;display:flex;align-items:center;gap:4px;border:0;background:transparent;font-size:12px;color:var(--mute);padding:0 4px}
+.rv-act[aria-pressed=true]{color:#C42D45}.rv-act[aria-pressed=true] svg{fill:#E0445B}
+.rv-empty{padding:48px 28px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}
+.rv-draft{color:var(--mute);font-weight:500}
+.rv-bar{position:fixed;left:50%;transform:translateX(-50%);top:0;width:100%;max-width:480px;height:calc(var(--st) + 60px);padding:var(--st) 12px 0;display:flex;align-items:center;gap:4px;background:#fff;z-index:20}
+.rv-bar.line{border-bottom:1px solid #E6EBF1}
+.rv-bar .ib{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink);padding:0}
+.rv-bar .ttl{font-size:16px;font-weight:700;flex:1}
+.rv-bar .tb{min-height:40px;padding:0 10px;border:0;background:transparent;font-size:14px;color:var(--mute)}
+.rv-bar .pub{min-height:38px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700}
+.rw-body{padding:calc(var(--st) + 76px) 20px calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:16px}
+.rw-book{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:#F3F6F9;text-align:left;color:var(--ink);width:100%}
+.rw-book .sp,.rp-book .sp{width:32px;height:46px;border-radius:2px 5px 5px 2px;box-shadow:inset 3px 0 0 rgba(0,0,0,.1);flex:none;overflow:hidden}
+.rw-book .sp img,.rp-book .sp img{width:100%;height:100%;object-fit:cover;display:block}
+.rw-book .tx,.rp-book .tx{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.rw-book small{font-size:12px;color:var(--mute)}.rw-book b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw-book em{font-style:normal;font-size:13px;color:var(--acc);font-weight:700}
+.stars{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.stars div{display:flex}.stars button{width:36px;height:36px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center}
+.stars svg{fill:none;stroke:#C3CDD8}.stars button.on svg{fill:#F2B630;stroke:#E0A21B}
+#rwTitle,#rwBody,.rp-dock input,#ulText,#invIn{font-family:inherit}
+#ulText{font-size:15px}
+#rwTitle{border:0;outline:none;padding:4px 0 12px;border-bottom:1px solid #E6EBF1;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.4px;background:transparent;width:100%}
+#rwBody{border:0;outline:none;resize:none;min-height:210px;font-size:16px;line-height:1.85;color:#1E2A38;padding:0;background:transparent;width:100%}
+#rwTitle::placeholder,#rwBody::placeholder{color:#8793A0}
+.rw-ph{display:flex;flex-direction:column;gap:8px}.rw-ph>span{font-size:13px;color:var(--mute)}
+.rw-ph .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.rw-ph .th{position:relative;width:84px;height:84px;border-radius:12px;flex:none;overflow:hidden;background:#2B3A55}
+.rw-ph .th img{width:100%;height:100%;object-fit:cover;display:block}
+.rw-ph .th b{position:absolute;left:4px;bottom:4px;padding:1px 6px;border-radius:6px;background:rgba(14,22,33,.6);color:#fff;font-size:11px}
+.rw-ph .th button{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(14,22,33,.65);display:flex;align-items:center;justify-content:center;padding:0}
+.rw-ph .add{width:84px;height:84px;border-radius:12px;border:1.5px dashed #C3CDD8;background:#F3F6F9;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mute)}
+.rw-tools{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:8px 12px calc(var(--sb) + 14px);background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:2px;z-index:20}
+.rw-tools .ib{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#334155;font-size:18px;font-weight:700;padding:0}
+.rw-tools .ul{min-height:44px;padding:0 8px;border:0;background:transparent;font-size:13px;color:#334155;display:flex;align-items:center;gap:4px}
+.rw-tools .vis{margin-left:auto;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+.rw-hint{margin:0;font-size:12px;color:#8793A0;line-height:1.6}
+.rp-art{padding:calc(var(--st) + 64px) 24px calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:18px}
+.rp-book{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#F3F6F9;border:0;text-align:left;color:var(--ink);width:100%}
+.rp-book b{font-size:14px}.rp-book small{font-size:12px;color:var(--mute)}
+.rp-book em{font-style:normal;padding:4px 8px;border-radius:8px;background:#DDE7FA;color:#1D3F8F;font-size:11px;font-weight:700;white-space:nowrap}
+.rp-book em.no{background:#E6EBF1;color:var(--mute)}
+.rp-art h1{margin:0;font-size:25px;line-height:1.4;letter-spacing:-.5px;overflow-wrap:anywhere}
+.rp-who{display:flex;align-items:center;gap:10px}
+.rp-who .av3{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+.rp-who .tx{display:flex;flex-direction:column;flex:1}.rp-who b{font-size:14px}.rp-who small{font-size:12px;color:var(--mute)}
+.rp-who .st{font-size:13px;color:#E0A21B;letter-spacing:1px;white-space:nowrap}
+.rp-hr{height:1px;background:#E6EBF1}
+.rp-p{margin:0;font-size:16px;line-height:1.85;color:#1E2A38;overflow-wrap:anywhere}
+.rp-q{margin:0;font-size:20px;line-height:1.6;font-weight:700;color:var(--acc);padding:6px 0;text-align:center;overflow-wrap:anywhere}
+.rp-ul{margin:0;padding:12px 14px;border-left:3px solid var(--acc);background:#F3F6F9;border-radius:0 10px 10px 0;font-size:15px;line-height:1.75;color:#1E2A38}
+.rp-ul span{text-decoration:underline;text-decoration-color:#7CC4FF;text-decoration-thickness:3px;text-underline-offset:3px}
+.rp-ul small{display:block;margin-top:4px;color:var(--mute);font-size:12px}
+.rp-fig{margin:0;display:flex;flex-direction:column;gap:8px}
+.rp-fig img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;background:#2B3A55;display:block}
+.rp-fig figcaption{font-size:12px;color:var(--mute);text-align:center}
+.rp-tags{display:flex;flex-wrap:wrap;gap:6px}.rp-tags span{padding:5px 10px;border-radius:999px;background:#F3F6F9;font-size:12px;color:#334155}
+.rp-cm{display:flex;flex-direction:column;gap:14px;padding-top:18px;border-top:1px solid #E6EBF1}
+.rp-cm h2{margin:0;font-size:16px}
+.rp-cm .c{display:flex;gap:10px}.rp-cm .av3{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.rp-cm .c div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.rp-cm .c b{font-size:13px}.rp-cm .c b small{font-weight:400;color:var(--mute);font-size:12px}
+.rp-cm .c span{font-size:14px;line-height:1.6;color:#1E2A38;overflow-wrap:anywhere}
+.rp-cm .c button{border:0;background:none;color:#8793A0;font-size:12px;padding:0 4px;align-self:flex-start;min-height:28px}
+.rp-cm p{margin:0;font-size:12px;color:#8793A0}
+.rp-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:10px 12px calc(var(--sb) + 14px) 16px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:4px;z-index:20}
+.rp-dock form{flex:1;min-width:0;height:44px;border-radius:22px;background:#F3F6F9;display:flex;align-items:center;padding:0 6px 0 16px}
+.rp-dock input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:14px;color:var(--ink)}
+.rp-dock input::placeholder{color:#7B8794}
+.rp-dock form button{min-height:34px;padding:0 10px;border:0;border-radius:17px;background:#C3CDD8;color:#fff;font-size:12px;font-weight:700}
+.rp-dock form button.on{background:var(--acc)}
+.rp-dock .lk{min-width:52px;min-height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;color:#334155}
+.rp-dock .lk[aria-pressed=true]{color:#C42D45}.rp-dock .lk[aria-pressed=true] svg{fill:#E0445B}
+.rp-dock .ib{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#334155;padding:0}
+
 /* 시트·토스트 */
 .veil{position:fixed;inset:0;background:rgba(11,17,24,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
@@ -360,7 +459,9 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 <section class="view" id="v-home"><div class="pad">
   <div class="hello">
     <p id="hello">안녕하세요, 독서가님</p>
-    <a class="pillbtn" href="#libfind" id="homeLib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>도서관 찾기</a>
+    <div style="display:flex;gap:8px"><a class="pillbtn" href="#libfind" id="homeLib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>도서관 찾기</a>
+    <button class="rbtn" id="bell" aria-label="알림"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="bellDot" class="hide"></i></button>
+    <a class="rbtn" href="#my" id="meBtn" aria-label="마이 · 설정"></a></div>
   </div>
   <h1 class="big serif">오늘은 어떤 책을<br>꽂아볼까요?</h1>
   <a class="cta" href="#scan">
@@ -437,6 +538,56 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div class="meta"><span id="shownCount">0권</span><button id="sortBtn"><span id="sortLabel">최근 추가순</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div id="books"></div>
 </div></section>
+
+<!-- 07 독후감 -->
+<section class="view" id="v-reviews">
+  <div class="rv-head"><h1>독후감</h1>
+    <a class="rv-write" href="#rwrite" id="rvNew"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>글쓰기</a></div>
+  <div class="rv-tabs" role="tablist" aria-label="독후감 보기">
+    <button role="tab" data-rt="rec">추천</button><button role="tab" data-rt="friends">친구</button><button role="tab" data-rt="mine">내 글</button></div>
+  <div class="rv-feed" id="rvFeed"></div>
+</section>
+
+<!-- 07-1 독후감 쓰기 -->
+<section class="view" id="v-rwrite">
+  <div class="rv-bar line">
+    <button class="ib" id="rwClose" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <span class="ttl" id="rwHead">독후감 쓰기</span>
+    <button class="tb" id="rwSave">임시저장</button><button class="pub" id="rwPub">발행</button>
+  </div>
+  <div class="rw-body">
+    <button class="rw-book" id="rwBook"></button>
+    <div class="stars"><span>내 별점</span><div role="radiogroup" aria-label="별점" id="rwStars"></div></div>
+    <input id="rwTitle" type="text" maxlength="60" placeholder="제목을 입력하세요" aria-label="제목">
+    <textarea id="rwBody" placeholder="책을 읽고 떠오른 생각을 자유롭게 적어보세요" aria-label="본문"></textarea>
+    <p class="rw-hint">아래 도구: <b>B</b> 굵게 · 인용구는 크게 강조 · 밑줄은 책 속 문장을 쪽수와 함께 넣어요. 본문에 <b>#태그</b>를 쓰면 태그가 돼요.</p>
+    <div class="rw-ph"><span id="rwPhCount">첨부한 사진 0/10</span><div class="row" id="rwPhotos"></div></div>
+  </div>
+  <div class="rw-tools">
+    <button class="ib" id="rwPhotoBtn" aria-label="사진 첨부"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>
+    <button class="ib" id="rwBold" aria-label="굵게">B</button>
+    <button class="ib" id="rwQuote" aria-label="인용구"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11c0-3.3 2-6 5-7l.8 1.6C8 6.6 7 8.2 7 10h3v8H4zm10 0c0-3.3 2-6 5-7l.8 1.6C18 6.6 17 8.2 17 10h3v8h-6z"/></svg></button>
+    <button class="ul" id="rwUl" aria-label="밑줄 그은 문장 추가"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/></svg>밑줄</button>
+    <button class="vis" id="rwVis"></button>
+  </div>
+  <input type="file" id="rwFile" accept="image/*" multiple class="hide">
+</section>
+
+<!-- 07-2 독후감 보기 -->
+<section class="view" id="v-rpost">
+  <div class="rv-bar">
+    <button class="ib" id="rpBack" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span style="flex:1"></span>
+    <button class="ib" id="rpShare1" aria-label="공유"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+    <button class="ib" id="rpMore" aria-label="더보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </div>
+  <article class="rp-art" id="rpArt"></article>
+  <div class="rp-dock">
+    <form id="rpForm"><input id="rpIn" placeholder="댓글 남기기" aria-label="댓글 입력" maxlength="300"><button id="rpSend">등록</button></form>
+    <button class="lk" id="rpLike" aria-label="좋아요" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg><span></span></button>
+    <button class="ib" id="rpShare2" aria-label="공유"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+  </div>
+</section>
 
 <!-- 05 친구 -->
 <section class="view" id="v-friends"><div class="pad">
@@ -519,8 +670,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
   <a href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>내 서재</a>
   <a href="#scan" class="fab" aria-label="바코드 스캔"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg></span></a>
+  <a href="#reviews" data-tab="reviews"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>독후감</a>
   <a href="#friends" data-tab="friends"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>친구<span id="reqDot" class="hide" style="position:absolute;top:2px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:#E5484D"></span></a>
-  <a href="#my" data-tab="my"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
 </nav>
 
 <div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -630,25 +781,26 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'my'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'my'];
 let view = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
   if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
-  if (!VIEWS.includes(h) || (h === 'result' && !current)) h = 'home';
+  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey)) h = 'home';
   if ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia)){
     if (raw !== 'login'){ location.replace('#login'); return; }
     h = 'login';
   }
   if (view === 'scan' && h !== 'scan') stopCam();
+  if (view === 'rwrite' && h !== 'rwrite') autosaveDraft();
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind'].includes(h));
-  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : '#F3F6F9';
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost'].includes(h));
+  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const tab = h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, my: renderMy })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, my: renderMy })[h]();
   updateReqDot();
   window.scrollTo(0, 0);
 }
@@ -713,6 +865,7 @@ $('startBtn').addEventListener('click', () => {
 /* ---------- 01 홈 ---------- */
 function renderHome(){
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
+  $('meBtn').textContent = (profile?.nick || '나').slice(0, 1);
   $('keyNotice').classList.toggle('hide', !!getKey());
   const n = s => lib.filter(b => b.status === s).length;
   $('stAll').innerHTML = `${lib.length}<small> 권</small>`;
@@ -1259,7 +1412,7 @@ const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return
 async function inviteURL(){
   const books = [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 200)
     .map(b => [b.isbn, b.title, (b.authors || [])[0] || '', b.status || 'want', b.progress || 0]);
-  const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: profile?.nick || '독서가', c: myCode, t: Date.now(), b: books }));
+  const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: profile?.nick || '독서가', c: myCode, t: Date.now(), b: books, r: packReviews(reviews.filter(r => r.status === 'pub' && r.vis !== 'me').slice(0, 10)) }));
   let tok;
   try { tok = 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch { tok = 'j' + b64u(raw); }
   return location.origin + location.pathname + '?f=' + tok;
@@ -1269,7 +1422,7 @@ async function decodeInvite(tok){
   const raw = tok[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes;
   const d = JSON.parse(new TextDecoder().decode(raw));
   if (!d || typeof d.c !== 'string' || !/^BOOK-\d{4}$/.test(d.c) || !Array.isArray(d.b)) throw 0;
-  return { nick: String(d.n || '친구').slice(0, 10), code: d.c, at: +d.t || Date.now(),
+  return { nick: String(d.n || '친구').slice(0, 10), code: d.c, at: +d.t || Date.now(), reviews: unpackReviews(d.r),
     books: d.b.filter(x => Array.isArray(x) && /^\d{13}$/.test(x[0])).slice(0, 300).map(x => ({ isbn: x[0], title: String(x[1] || '').slice(0, 120), author: String(x[2] || '').slice(0, 60), status: ['want', 'reading', 'done'].includes(x[3]) ? x[3] : 'want', progress: Math.max(0, Math.min(100, +x[4] || 0)) })) };
 }
 async function takeInvite(text){
@@ -1288,7 +1441,7 @@ function recentLine(f){
   if (r) return `「${r.title}」 읽는 중${r.progress ? ' · ' + r.progress + '%' : ''}`;
   const b = f.books[0]; return b ? `최근에 「${b.title}」${josa(b.title, '을', '를')} 꽂았어요` : '아직 꽂은 책이 없어요';
 }
-function updateReqDot(){ $('reqDot').classList.toggle('hide', !friendReqs.length); }
+function updateReqDot(){ $('reqDot').classList.toggle('hide', !friendReqs.length); $('bellDot').classList.toggle('hide', !friendReqs.length); }
 function renderFriends(){
   $('myCode').textContent = myCode;
   const avatar = (f, sz) => { const [bg, fg] = avOf(f.code); return `<span class="av2" style="background:${bg};color:${fg}${sz ? `;width:${sz}px;height:${sz}px` : ''}">${esc(f.nick.slice(0, 1))}</span>`; };
@@ -1355,6 +1508,329 @@ $('v-friends').addEventListener('click', e => {
   try { toast(await takeInvite('?f=' + tok)); } catch (e){ toast(e.message); }
   if (profile || store.get('browse', false)) location.hash = 'friends'; else updateReqDot();
 })();
+
+/* ---------- 07 독후감 ----------
+   글과 사진은 이 기기에 저장해요(사진은 IndexedDB). 서버가 없어서
+   친구 글은 친구의 초대 링크에, 공개 글 하나는 '공유 링크'에 담겨 전해져요(사진 제외).
+   좋아요·댓글도 지금은 이 기기에만 남아요. */
+let reviews = store.get('reviews', []), sharedRevs = store.get('sharedRevs', []), revLikes = store.get('revLikes', {}), revCmts = store.get('revCmts', {});
+const saveRevs = () => store.set('reviews', reviews);
+let rvTab = 'rec', rpKey = '', rpFrom = 'reviews', draft = null, draftDirty = false;
+const VIS = [['all', '전체 공개'], ['friends', '친구만'], ['me', '나만 보기']];
+const visLabel = v => (VIS.find(x => x[0] === v) || VIS[0])[1];
+const idb = (() => {
+  let p;
+  const open = () => p ||= new Promise((ok, no) => { const r = indexedDB.open('kkotda', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction('photos', mode); const rq = fn(t.objectStore('photos')); t.oncomplete = () => ok(rq?.result); t.onerror = () => no(t.error); }); };
+  return { get: k => tx('readonly', s => s.get(k)), put: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
+})();
+const urlCache = {};
+async function photoURL(id){ if (urlCache[id]) return urlCache[id]; const b = await idb.get(id).catch(() => null); return b ? (urlCache[id] = URL.createObjectURL(b)) : ''; }
+function fillPhotos(root){ root.querySelectorAll('img[data-pid]').forEach(async im => { const u = await photoURL(im.dataset.pid); if (u) im.src = u; else im.closest('[data-phw]')?.remove(); }); }
+async function gcPhotos(){
+  const used = new Set([...reviews.flatMap(r => r.photos || []), ...(draft?.photos || [])]);
+  try { for (const k of await idb.keys()) if (!used.has(k)) idb.del(k); } catch {}
+}
+async function shrink(file){
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+}
+function packReviews(arr){ return arr.map(r => [r.id, r.isbn, r.book?.title || '', (r.book?.authors || [])[0] || '', r.title, r.body.slice(0, 1500), r.rating || 0, r.vis, r.at]); }
+function unpackReviews(a){
+  return (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && x[0]).slice(0, 20).map(x => ({
+    id: String(x[0]).slice(0, 20), isbn: /^\d{13}$/.test(x[1]) ? x[1] : '', book: { title: String(x[2] || '').slice(0, 120), authors: x[3] ? [String(x[3]).slice(0, 60)] : [] },
+    title: String(x[4] || '').slice(0, 60), body: String(x[5] || '').slice(0, 1500), rating: Math.max(0, Math.min(5, Math.round(+x[6] || 0))),
+    vis: x[7] === 'friends' ? 'friends' : 'all', at: +x[8] || Date.now(), photos: [], status: 'pub' }));
+}
+async function encTok(obj){
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  try { return 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch { return 'j' + b64u(raw); }
+}
+async function decTok(tok){
+  const bytes = unb64u(tok.slice(1));
+  return JSON.parse(new TextDecoder().decode(tok[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes));
+}
+function allPosts(){
+  const out = reviews.map(r => ({ ...r, key: 'm:' + r.id, mine: true, writer: profile?.nick || '나', code: myCode }));
+  const seen = new Set();
+  for (const f of friends) for (const r of (f.reviews || [])){ const k = f.code + ':' + r.id; seen.add(k); out.push({ ...r, key: 'f:' + k, friend: true, writer: f.nick, code: f.code }); }
+  for (const x of sharedRevs){ const k = x.code + ':' + x.id; if (!seen.has(k) && x.code !== myCode) out.push({ ...x, key: 's:' + k, writer: x.nick }); }
+  return out;
+}
+const postBy = key => allPosts().find(p => p.key === key);
+const readMin = b => Math.max(1, Math.round((b || '').length / 500));
+const shortDate = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const plain = b => (b || '').replace(/^\[사진 \d+\].*$/gm, '').replace(/^[>|] ?/gm, '').replace(/·p\.\d+/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
+const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
+const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+
+function renderReviews(){
+  document.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === rvTab));
+  const all = allPosts();
+  const list = (rvTab === 'mine' ? all.filter(p => p.mine).sort((a, b) => (a.status === 'draft') - (b.status === 'draft') || (b.up || b.at) - (a.up || a.at))
+    : rvTab === 'friends' ? all.filter(p => p.friend)
+    : all.filter(p => p.status === 'pub' && p.vis === 'all')).sort((a, b) => rvTab === 'mine' ? 0 : b.at - a.at);
+  const empty = { rec: '아직 볼 수 있는 공개 독후감이 없어요.<br>첫 글을 써보거나, 친구의 초대 링크를 받아보세요.<br><small>서버가 없어서 지금은 내 글과 친구 글, 공유 링크로 받은 글만 보여요.</small>',
+    friends: friends.length ? '친구가 아직 독후감을 공유하지 않았어요.<br><small>친구가 글을 쓴 뒤 새 초대 링크를 보내주면 여기에 떠요.</small>' : '아직 친구가 없어요.<br><a class="lk" href="#friends" style="color:var(--acc);font-weight:700">친구 추가하러 가기</a>',
+    mine: '아직 쓴 독후감이 없어요.<br>오른쪽 위 <b>글쓰기</b>로 시작해 보세요.' }[rvTab];
+  $('rvFeed').innerHTML = list.length ? list.map(p => {
+    const [bg, ink] = avc(p), liked = !!revLikes[p.key], nc = (revCmts[p.key] || []).length;
+    return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
+      <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">[임시저장]</span> ' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
+      ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}" alt=""></span>` : ''}</button>
+      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b><span>· ${shortDate(p.at)} · ${readMin(p.body)}분${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
+        <span style="flex:1"></span>
+        ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${liked ? 1 : 0}</button>
+        <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
+  }).join('') : `<div class="rv-empty">${empty}</div>`;
+  fillPhotos($('rvFeed'));
+}
+document.querySelector('.rv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b){ rvTab = b.dataset.rt; renderReviews(); } });
+$('rvFeed').addEventListener('click', e => {
+  const l = e.target.closest('[data-like]'); if (l){ toggleLike(l.dataset.like); return renderReviews(); }
+  const o = e.target.closest('[data-open]'); if (!o) return;
+  const p = postBy(o.dataset.open); if (!p) return;
+  if (p.mine && p.status === 'draft'){ draft = structuredClone(reviews.find(r => r.id === p.id)); draftDirty = false; location.hash = 'rwrite'; return; }
+  rpKey = p.key; rpFrom = 'reviews'; location.hash = 'rpost';
+});
+function toggleLike(k){ if (revLikes[k]) delete revLikes[k]; else revLikes[k] = true; store.set('revLikes', revLikes); }
+$('rvNew').addEventListener('click', () => { draft = null; });
+
+/* 쓰기 */
+const pickBook = b => ({ title: b.title, authors: b.authors || [], publisher: b.publisher || '', cover: b.cover || '' });
+function newDraft(){
+  const b = defaultLibBook();
+  return { id: Date.now().toString(36), isbn: b?.isbn || '', book: b ? pickBook(b) : null, title: '', body: '', rating: 0, photos: [], vis: 'all', status: 'draft', at: Date.now(), up: Date.now() };
+}
+function renderWrite(){
+  if (!draft){ draft = newDraft(); draftDirty = false; }
+  const pub = reviews.some(r => r.id === draft.id && r.status === 'pub');
+  $('rwHead').textContent = pub ? '독후감 고치기' : '독후감 쓰기';
+  $('rwSave').classList.toggle('hide', pub);
+  $('rwPub').textContent = pub ? '저장' : '발행';
+  $('rwTitle').value = draft.title; $('rwBody').value = draft.body;
+  drawWriteBook(); drawStars(); drawPhotos(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis);
+  growBody(); $('rwSave').textContent = '임시저장';
+}
+const visIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
+function spine(b){ const [bg] = palOf(b || {}); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
+function drawWriteBook(){
+  const b = draft.book;
+  $('rwBook').innerHTML = `${spine(b && { ...b, isbn: draft.isbn })}<span class="tx"><small>어떤 책에 대한 글인가요?</small><b>${b ? esc(b.title + (authorsOf(b) ? ' · ' + authorsOf(b) : '')) : '책을 골라주세요'}</b></span><em>${b ? '변경' : '선택'}</em>`;
+}
+function drawStars(){
+  $('rwStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button role="radio" class="${n <= draft.rating ? 'on' : ''}" aria-checked="${n === draft.rating}" aria-label="${n}점" data-star="${n}"><svg width="24" height="24" viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>`).join('');
+}
+function drawPhotos(){
+  $('rwPhCount').textContent = `첨부한 사진 ${draft.photos.length}/10`;
+  $('rwPhotos').innerHTML = draft.photos.map((id, i) => `<div class="th"><img data-pid="${esc(id)}" alt="사진 ${i + 1}"><b>사진 ${i + 1}</b><button aria-label="사진 ${i + 1} 삭제" data-rmph="${i}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
+    + (draft.photos.length < 10 ? `<button class="add" id="rwAddPh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>사진 추가</button>` : '');
+  fillPhotos($('rwPhotos'));
+}
+function growBody(){ const t = $('rwBody'); t.style.height = 'auto'; t.style.height = Math.max(210, t.scrollHeight) + 'px'; }
+const dTouch = () => { draftDirty = true; draft.up = Date.now(); $('rwSave').textContent = '임시저장'; };
+$('rwTitle').addEventListener('input', e => { draft.title = e.target.value; dTouch(); });
+$('rwBody').addEventListener('input', e => { draft.body = e.target.value; dTouch(); growBody(); });
+$('rwStars').addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (!b) return; const n = +b.dataset.star; draft.rating = draft.rating === n ? 0 : n; dTouch(); drawStars(); });
+$('rwVis').addEventListener('click', () => { const i = VIS.findIndex(x => x[0] === draft.vis); draft.vis = VIS[(i + 1) % 3][0]; dTouch(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis); toast({ all: '전체 공개: 친구와 공유 링크로 볼 수 있어요', friends: '친구만: 친구 초대 링크로만 전해져요', me: '나만 보기: 이 기기에서만 보여요' }[draft.vis]); });
+$('rwBook').addEventListener('click', () => {
+  const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
+  if (current && !findBook(current.isbn)) opts.unshift(current);
+  if (!opts.length) return toast('서재에 책이 없어요. 먼저 책을 스캔해 주세요');
+  sheet(`<h3>어떤 책에 대한 글인가요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+    s => s.querySelector('.fbooks').addEventListener('click', e => { const d = e.target.closest('[data-pick]'); if (!d) return; const b = opts[+d.dataset.pick]; draft.isbn = b.isbn; draft.book = pickBook(b); dTouch(); closeSheet(); drawWriteBook(); }));
+});
+function insertAt(text, selStart, selEnd){
+  const t = $('rwBody'), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  t.setRangeText(text, a, b, 'end');
+  if (selStart != null) t.setSelectionRange(a + selStart, a + selEnd);
+  draft.body = t.value; dTouch(); growBody(); t.focus();
+}
+const ownLine = s => { const t = $('rwBody'), a = t.selectionStart ?? t.value.length, v = t.value; return (a > 0 && v[a - 1] !== '\n' ? '\n' : '') + s + (v[a] && v[a] !== '\n' ? '\n' : ''); };
+$('rwBold').addEventListener('click', () => {
+  const t = $('rwBody'), sel = t.value.slice(t.selectionStart, t.selectionEnd);
+  if (sel) insertAt(`**${sel}**`); else insertAt('**굵게**', 2, 4);
+});
+$('rwQuote').addEventListener('click', () => {
+  const t = $('rwBody'), sel = t.value.slice(t.selectionStart, t.selectionEnd).trim();
+  const line = ownLine('> ' + (sel || '강조하고 싶은 문장'));
+  insertAt(line, sel ? null : line.indexOf('> ') + 2, sel ? null : line.indexOf('> ') + 2 + 10);
+});
+$('rwUl').addEventListener('click', () => sheet(`<h3>밑줄 그은 문장</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">책에서 마음에 남은 문장을 옮겨 적어주세요.</p>
+  <textarea class="inp" id="ulText" maxlength="300" placeholder="문장" aria-label="밑줄 그은 문장"></textarea>
+  <input class="inp" id="ulPage" inputmode="numeric" maxlength="5" placeholder="쪽수 (선택)" aria-label="쪽수" style="margin-top:8px">
+  <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="ulGo">넣기</button></div>`,
+  s => { s.querySelector('#ulText').focus(); s.querySelector('#ulGo').addEventListener('click', () => {
+    const tx = s.querySelector('#ulText').value.replace(/\s+/g, ' ').trim(), pg = s.querySelector('#ulPage').value.replace(/\D/g, '');
+    if (!tx) return; closeSheet(); insertAt(ownLine(`| ${tx}${pg ? ' ·p.' + pg : ''}`));
+  }); }));
+const pickPhotos = () => { if (draft.photos.length >= 10) return toast('사진은 10장까지 넣을 수 있어요'); $('rwFile').click(); };
+$('rwPhotoBtn').addEventListener('click', pickPhotos);
+$('rwPhotos').addEventListener('click', e => {
+  if (e.target.closest('#rwAddPh')) return pickPhotos();
+  const rm = e.target.closest('[data-rmph]'); if (!rm) return;
+  const n = +rm.dataset.rmph + 1;
+  draft.photos.splice(n - 1, 1);
+  draft.body = draft.body.replace(/^\[사진 (\d+)\](.*)$\n?/gm, (m, k, rest) => +k === n ? '' : +k > n ? `[사진 ${k - 1}]${rest}\n` : m).replace(/\n$/, draft.body.endsWith('\n') ? '\n' : '');
+  $('rwBody').value = draft.body; dTouch(); growBody(); drawPhotos();
+});
+$('rwFile').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 10 - draft.photos.length); e.target.value = '';
+  if (!files.length) return;
+  toast('사진을 넣는 중…');
+  let marks = '';
+  for (const f of files){
+    try {
+      const blob = await shrink(f), id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await idb.put(id, blob); draft.photos.push(id);
+      marks += `[사진 ${draft.photos.length}] \n`;
+    } catch { toast('사진 한 장을 읽지 못했어요'); }
+  }
+  if (marks) insertAt(ownLine(marks.replace(/\n$/, '')));
+  drawPhotos(); toast('본문의 [사진 N] 자리에 사진이 들어가요. 뒤에 쓴 글은 사진 설명이 돼요');
+});
+function commit(status){
+  const i = reviews.findIndex(r => r.id === draft.id), was = reviews[i];
+  const r = { ...structuredClone(draft), status, up: Date.now(), at: was?.status === 'pub' ? was.at : status === 'pub' ? Date.now() : draft.at };
+  if (i >= 0) reviews[i] = r; else reviews.unshift(r);
+  saveRevs(); draftDirty = false; return r;
+}
+const hasContent = d => d && (d.title.trim() || d.body.trim() || d.photos.length);
+function autosaveDraft(){
+  if (!draftDirty || !hasContent(draft)) return;
+  const pub = reviews.some(r => r.id === draft.id && r.status === 'pub');
+  if (pub) return;
+  commit('draft'); toast('쓰던 글을 임시저장했어요');
+}
+$('rwSave').addEventListener('click', () => {
+  if (!hasContent(draft)) return toast('아직 쓴 내용이 없어요');
+  commit('draft'); $('rwSave').textContent = '저장됨'; toast('임시저장했어요 · 독후감 > 내 글에서 이어 쓸 수 있어요');
+});
+$('rwPub').addEventListener('click', () => {
+  if (!draft.book) return toast('어떤 책에 대한 글인지 골라주세요');
+  if (!draft.title.trim()) return $('rwTitle').focus(), toast('제목을 입력해 주세요');
+  if (plain(draft.body).length < 10) return $('rwBody').focus(), toast('본문을 조금 더 써주세요 (10자 이상)');
+  draft.title = draft.title.trim();
+  const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
+  toast(r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요'); location.replace('#rpost');
+});
+$('rwClose').addEventListener('click', () => {
+  const leave = () => { draftDirty = false; draft = null; gcPhotos(); location.hash = 'reviews'; };
+  if (!draftDirty || !hasContent(draft)) return leave();
+  const pub = reviews.some(r => r.id === draft.id && r.status === 'pub');
+  sheet(`<h3>${pub ? '고친 내용을 버릴까요?' : '쓰던 글을 어떻게 할까요?'}</h3><div class="acts" style="flex-wrap:wrap">
+    <button class="sbtn ghostb" data-x>계속 쓰기</button><button class="sbtn ghostb" id="cDrop">버리기</button>${pub ? '' : '<button class="sbtn" id="cKeep">임시저장</button>'}</div>`,
+    s => { s.querySelector('#cDrop').addEventListener('click', () => { closeSheet(); leave(); });
+      s.querySelector('#cKeep')?.addEventListener('click', () => { commit('draft'); closeSheet(); toast('임시저장했어요'); leave(); }); });
+});
+
+/* 보기 */
+function bodyHTML(p){
+  const out = [], para = [];
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const flush = () => { if (para.length) out.push(`<p class="rp-p">${para.map(inline).join('<br>')}</p>`); para.length = 0; };
+  for (const ln of (p.body || '').split('\n')){
+    let m;
+    if (!ln.trim()){ flush(); continue; }
+    if ((m = ln.match(/^\[사진 (\d+)\]\s*(.*)$/))){
+      flush(); const id = (p.photos || [])[+m[1] - 1];
+      if (id) out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(id)}" alt="${esc(m[2] || '첨부 사진')}">${m[2] ? `<figcaption>${esc(m[2])}</figcaption>` : ''}</figure>`);
+      continue;
+    }
+    if ((m = ln.match(/^>\s?(.*)$/))){ flush(); out.push(`<p class="rp-q">${inline(m[1])}</p>`); continue; }
+    if ((m = ln.match(/^\|\s?(.*?)(?:\s*·p\.(\d+))?$/))){ flush(); out.push(`<blockquote class="rp-ul"><span>${esc(m[1])}</span>${m[2] ? `<small>p.${m[2]}</small>` : ''}</blockquote>`); continue; }
+    para.push(ln);
+  }
+  flush();
+  const used = new Set([...(p.body || '').matchAll(/^\[사진 (\d+)\]/gm)].map(m => +m[1] - 1));
+  (p.photos || []).forEach((id, i) => { if (!used.has(i)) out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(id)}" alt="첨부 사진"></figure>`); });
+  return out.join('');
+}
+function renderPost(){
+  const p = postBy(rpKey); if (!p){ location.replace('#reviews'); return; }
+  const owned = p.isbn && findBook(p.isbn), [bg, ink] = avc(p), d = new Date(p.at);
+  const tags = [...new Set([...(p.body || '').matchAll(/#([가-힣A-Za-z0-9_]{1,20})/g)].map(m => m[1]))];
+  if (!tags.length && p.book?.authors?.[0]) tags.push(p.book.authors[0].replace(/\s/g, ''));
+  const cm = revCmts[p.key] || [];
+  $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
+    <div style="display:flex;flex-direction:column;gap:14px"><h1>${esc(p.title)}</h1>
+      <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
+      ${p.rating ? `<span class="st" aria-label="별점 ${p.rating}점">${'★'.repeat(p.rating)}<span style="color:#C3CDD8">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div></div>
+    <div class="rp-hr"></div>
+    ${bodyHTML(p)}
+    ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
+    <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cm.length}</h2>
+      ${cm.map((c, i) => `<div class="c"><span class="av3" style="background:#DDE7FA;color:#1D3F8F">${esc((profile?.nick || '나').slice(0, 1))}</span><div><b>${esc(profile?.nick || '나')} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div><button data-delc="${i}" aria-label="댓글 삭제">삭제</button></div>`).join('')}
+      <p>댓글과 좋아요는 아직 이 기기에만 저장돼요. 글쓴이에게는 전달되지 않아요.</p></section>`;
+  fillPhotos($('rpArt'));
+  const liked = !!revLikes[p.key];
+  $('rpLike').setAttribute('aria-pressed', liked); $('rpLike').querySelector('span').textContent = liked ? 1 : 0;
+  $('rpSend').classList.toggle('on', !!$('rpIn').value.trim());
+}
+$('rpBack').addEventListener('click', () => { location.hash = rpFrom; });
+$('rpArt').addEventListener('click', e => {
+  if (e.target.closest('#rpBook')){
+    const p = postBy(rpKey); if (!p?.isbn) return;
+    const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [] }, !!own);
+  }
+  const dc = e.target.closest('[data-delc]');
+  if (dc){ revCmts[rpKey].splice(+dc.dataset.delc, 1); store.set('revCmts', revCmts); renderPost(); }
+});
+$('rpIn').addEventListener('input', () => $('rpSend').classList.toggle('on', !!$('rpIn').value.trim()));
+$('rpForm').addEventListener('submit', e => {
+  e.preventDefault(); const t = $('rpIn').value.trim(); if (!t) return;
+  (revCmts[rpKey] ||= []).push({ t, at: Date.now() }); store.set('revCmts', revCmts); $('rpIn').value = ''; renderPost();
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+});
+$('rpLike').addEventListener('click', () => { toggleLike(rpKey); renderPost(); });
+async function sharePost(){
+  const p = postBy(rpKey); if (!p) return;
+  if (p.status !== 'pub' || p.vis === 'me') return toast('나만 보기 글은 공유할 수 없어요. ⋯ 에서 공개 범위를 바꿀 수 있어요');
+  if (p.vis === 'friends') return toast(p.mine ? '친구만 공개 글은 친구 초대 링크로만 전해져요' : '친구에게만 공개된 글이라 공유할 수 없어요');
+  const tok = await encTok({ v: 1, n: p.writer, c: p.code || '', r: packReviews([p]) });
+  const url = location.origin + location.pathname + '?r=' + tok;
+  if (navigator.share){ try { await navigator.share({ title: p.title, text: `『${p.book?.title}』 독후감 · ${p.title}`, url }); return; } catch (er){ if (er.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('글 링크를 복사했어요' + (p.photos?.length ? ' (사진은 빼고 전해져요)' : '')); }
+  catch { sheet(`<h3>글 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
+}
+$('rpShare1').addEventListener('click', sharePost); $('rpShare2').addEventListener('click', sharePost);
+$('rpMore').addEventListener('click', () => {
+  const p = postBy(rpKey); if (!p) return;
+  if (p.mine) return sheet(`<h3>내 독후감</h3><div class="acts" style="flex-direction:column">
+      <button class="sbtn ghostb" id="mEdit">수정하기</button><button class="sbtn ghostb" id="mVis">공개 범위: ${visLabel(p.vis)} → ${visLabel(VIS[(VIS.findIndex(x => x[0] === p.vis) + 1) % 3][0])}</button>
+      <button class="sbtn ghostb" id="mDel" style="color:#C0392B">삭제하기</button></div>`, s => {
+    s.querySelector('#mEdit').addEventListener('click', () => { draft = structuredClone(reviews.find(r => r.id === p.id)); draftDirty = false; closeSheet(); location.hash = 'rwrite'; });
+    s.querySelector('#mVis').addEventListener('click', () => { const r = reviews.find(r => r.id === p.id); r.vis = VIS[(VIS.findIndex(x => x[0] === r.vis) + 1) % 3][0]; saveRevs(); closeSheet(); renderPost(); toast(`공개 범위를 「${visLabel(r.vis)}」로 바꿨어요`); });
+    s.querySelector('#mDel').addEventListener('click', () => sheet(`<h3>이 독후감을 삭제할까요?</h3><p style="margin:0;color:var(--mute)">사진도 함께 지워지고 되돌릴 수 없어요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="mDel2" style="background:#C0392B">삭제</button></div>`,
+      s2 => s2.querySelector('#mDel2').addEventListener('click', () => { reviews = reviews.filter(r => r.id !== p.id); saveRevs(); delete revCmts[p.key]; store.set('revCmts', revCmts); gcPhotos(); closeSheet(); toast('삭제했어요'); location.hash = 'reviews'; })));
+  });
+  if (p.key.startsWith('s:')) return sheet(`<h3>${esc(p.writer)}님의 글</h3><p style="margin:0;color:var(--mute);font-size:14px">공유 링크로 받은 글이에요.</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="mHide">목록에서 지우기</button></div>`,
+    s => s.querySelector('#mHide').addEventListener('click', () => { sharedRevs = sharedRevs.filter(x => 's:' + x.code + ':' + x.id !== p.key); store.set('sharedRevs', sharedRevs); closeSheet(); location.hash = 'reviews'; }));
+  sheet(`<h3>${esc(p.writer)}님의 글</h3><p style="margin:0;color:var(--mute);font-size:14px">친구가 보낸 초대 링크에 담겨 온 글이에요. 친구가 새 링크를 보내면 최신으로 바뀌어요.</p><div class="acts"><button class="sbtn" data-x>닫기</button></div>`);
+});
+(async () => {
+  const tok = new URLSearchParams(location.search).get('r'); if (!tok || !/^[zj][A-Za-z0-9_-]+$/.test(tok)) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  try {
+    const d = await decTok(tok), r = unpackReviews(d.r)[0]; if (!r) throw 0;
+    const code = /^BOOK-\d{4}$/.test(d.c) ? d.c : 'X-' + String(d.n || '').slice(0, 10);
+    const x = { ...r, nick: String(d.n || '익명').slice(0, 10), code, vis: 'all' };
+    if (code === myCode){ const own = reviews.find(v => v.id === r.id); if (own){ rpKey = 'm:' + own.id; } else throw 0; }
+    else { sharedRevs = [x, ...sharedRevs.filter(v => !(v.code === code && v.id === r.id))].slice(0, 100); store.set('sharedRevs', sharedRevs); rpKey = (friends.some(f => f.code === code && (f.reviews || []).some(v => v.id === r.id)) ? 'f:' : 's:') + code + ':' + r.id; }
+    rpFrom = 'reviews';
+    if (profile || store.get('browse', false)) location.hash = 'rpost'; else toast('로그인하면 공유받은 독후감을 볼 수 있어요');
+  } catch { toast('독후감 링크가 잘렸거나 망가졌어요'); }
+})();
+$('bell').addEventListener('click', () => sheet(`<h3>알림</h3>${friendReqs.length
+  ? `<button class="sbtn" id="goReq" style="width:100%">${friendReqs.map(f => esc(f.nick)).slice(0, 3).join(', ')}님이 친구 요청을 보냈어요 (${friendReqs.length})</button>`
+  : '<p style="margin:0;color:var(--mute);font-size:14px">새 알림이 없어요.</p>'}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+  s => s.querySelector('#goReq')?.addEventListener('click', () => { closeSheet(); location.hash = 'friends'; })));
 
 /* ---------- 06 도서관 찾기 ----------
    정보나루 인증키가 있으면: 이 책을 가진 도서관(libSrchByBook) + 대출 가능 여부(bookExist).
