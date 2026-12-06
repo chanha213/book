@@ -526,6 +526,14 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .card-ic{width:36px;height:24px;border-radius:5px;flex:none}
 .fl{display:flex;gap:4px}.fl button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:700}
 .fl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 홈 인기 도서 */
+.pop-chips{margin:-4px 0 12px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.pop-row{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.pop-bk{position:relative;flex:none;width:104px;display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;text-align:left;color:var(--ink);scroll-snap-align:start}
+.pop-bk .rk{color:var(--acc);margin-right:5px}
+.pop-bk .t{font-size:13px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pop-bk .a{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop-src{margin:8px 0 0;font-size:11px;color:#8793A0}
 /* 꽂다 공식 */
 .tg.off{background:var(--acc);color:#fff}
 .off-strip{background:#fff;border:1px solid #9DB5EC;border-radius:16px;padding:14px 0 12px;margin-bottom:12px}
@@ -629,7 +637,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <span class="grow"><b>바코드로 책 추가</b><small>책 뒷면 ISBN 바코드를 비춰주세요</small></span>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </a>
-  <a class="notice hide" id="keyNotice" href="#my"><span>카카오 API 키를 넣으면 국내 책 정보가 정확해져요. <b>설정하기 →</b></span></a>
+  <a class="notice hide" id="keyNotice" href="#set"><span>카카오 API 키를 넣으면 국내 책 정보가 정확해져요. <b>설정하기 →</b></span></a>
   <div class="stats">
     <div class="stat"><span>소장</span><b id="stAll">0<small> 권</small></b></div>
     <div class="stat"><span>읽는 중</span><b id="stReading">0<small> 권</small></b></div>
@@ -638,6 +646,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
   <div class="shelf" id="recent"></div>
   <div id="readingCard"></div>
+  <div id="popSec" class="hide"><div class="sec"><h2>분야별 인기 도서</h2><small id="popAt" style="color:var(--mute);font-size:12px"></small></div>
+    <div class="chips pop-chips" id="popChips" role="tablist" aria-label="분야"></div>
+    <div class="pop-row" id="popRow"></div>
+    <p class="pop-src">도서관 정보나루 · 최근 30일 전국 공공도서관 대출 순위예요</p></div>
 </div></section>
 
 <!-- 02 스캔 -->
@@ -1145,6 +1157,7 @@ function renderHome(){
   const recent = [...lib].sort((a, b) => b.addedAt - a.addedAt).slice(0, 3);
   $('recent').innerHTML = recent.length ? recent.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b)}<span class="t">${esc(b.title)}</span></button>`).join('')
     : `<div class="empty">아직 꽂은 책이 없어요<br><a href="#scan">첫 책 스캔하기</a></div>`;
+  drawPopular(); loadPopular();
   const r = lib.filter(b => b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
   $('readingCard').innerHTML = r ? `<button class="reading" data-isbn="${esc(r.isbn)}">
     <span class="mini" style="background:${palOf(r)[0]}">${r.cover ? `<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>
@@ -2384,7 +2397,7 @@ function askNewPassword(){
 }
 async function onAuth(session){
   const u = session?.user || null;
-  if (!u){ if (sbUser){ sbUser = null; } return; }
+  if (!u){ if (sbUser){ sbUser = null; } if (view === 'home') loadPopular(); return; }
   if (sbUser?.id === u.id) return;
   sbUser = u;
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
@@ -2401,6 +2414,7 @@ async function onAuth(session){
 async function afterCloudProfile(prof){
   profile = { nick: prof.nick, via: sbUser.app_metadata?.provider || 'email', marketing: !!prof.marketing, uid: sbUser.id };
   store.set('profile', profile); store.set('browse', false); store.set('cloudUid', sbUser.id);
+  PC[sbUser.id] = { ...PC[sbUser.id], ...prof }; pop.checked = 0;
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   if (['login', 'signup'].includes(view)){ toast(`${profile.nick}님, 반가워요!`); location.hash = 'home'; }
   else route();
@@ -3244,6 +3258,68 @@ $('coFoot').addEventListener('click', async e => {
   const { error } = await sb.rpc('place_order', { lid: coState.l.id, way: coState.way, method: coState.method, addr: coState.way === 'ship' ? coState.addr.trim() : null });
   if (error){ b.disabled = false; drawCheckout(); return toast('결제하지 못했어요: ' + (/place_order/.test(error.message) ? 'Supabase에서 03_trust_pay.sql을 실행해 주세요' : error.message)); }
   coState.paid = true; drawCheckout(); updateReqDot();
+});
+
+/* ---------- 홈: 분야별 인기 도서 (도서관 정보나루 인기 대출, 05_popular.sql) ----------
+   '꽂다 공식' 계정이 정보나루 인증키를 넣은 기기에서 하루 한 번 갱신해 Supabase에 저장하고, 다른 사람은 읽기만 해요. */
+const POP_CATS = [['', '전체'], ['8', '문학'], ['3', '사회과학'], ['1', '철학'], ['9', '역사'], ['4', '자연과학'], ['5', '기술과학'], ['6', '예술']];
+let pop = store.get('popCache', { at: 0, lists: {} }), popCat = '', popLoading = null;
+const cleanAuthors = a => String(a || '').split(/[;,]/).map(x => x.replace(/^\s*(지은이|저자|글|그림|옮긴이|역자|엮은이|편저|지음|저|역)\s*[:：]?\s*/, '').replace(/\s*(지음|옮김|엮음|그림|글|저|역)\s*$/, '').trim()).filter(Boolean).slice(0, 3);
+function popDoc(d){ d = d.doc || d; return { isbn: String(d.isbn13 || '').trim(), title: String(d.bookname || '').trim(), authors: cleanAuthors(d.authors), publisher: d.publisher || '', date: d.publication_year ? String(d.publication_year) : '', cover: d.bookImageURL || '', loans: +d.loan_count || 0 }; }
+async function fetchPopularNl(){
+  const end = addDays(today0(), -1), start = addDays(end, -29), lists = {};
+  for (const [k] of POP_CATS){
+    const r = await nlGet('loanItemSrch', { startDt: isoDate(start), endDt: isoDate(end), pageNo: 1, pageSize: 20, ...(k ? { kdc: k } : {}) });
+    lists[k] = (r.docs || []).map(popDoc).filter(b => /^97[89]\d{10}$/.test(b.isbn) && b.title);
+  }
+  return lists;
+}
+async function loadPopular(){
+  if (!sb || popLoading || Date.now() - (pop.checked || 0) < 10 * 60e3) return;
+  popLoading = (async () => {
+    pop.checked = Date.now();
+    {
+      const { data, error } = await sb.from('popular_books').select('kdc,rank,data,updated_at').order('rank').limit(400);
+      if (!error && data?.length){
+        const lists = {}; let at = 0;
+        for (const r of data){ (lists[r.kdc] ||= []).push(r.data); at = Math.max(at, +new Date(r.updated_at)); }
+        pop = { ...pop, at, lists };
+      }
+      // 공식 계정 + 이 기기에 정보나루 키가 있으면 하루 한 번 서버 목록을 새로 채워요
+      if (sbUser && getNl() && Date.now() - pop.at > 20 * 3600e3){
+        await loadProfiles([sbUser.id]);
+        if (isOff(sbUser.id)){
+          const lists = await fetchPopularNl(), now = new Date().toISOString();
+          for (const [k, arr] of Object.entries(lists)){
+            if (!arr.length) continue;
+            const del = await sb.from('popular_books').delete().eq('kdc', k); if (del.error) throw del.error;
+            const ins = await sb.from('popular_books').insert(arr.map((b, i) => ({ kdc: k, rank: i + 1, isbn: b.isbn, data: b, updated_at: now }))); if (ins.error) throw ins.error;
+          }
+          pop = { ...pop, at: Date.now(), lists };
+        }
+      }
+    }
+    // 서버 목록이 없고 이 기기에 키가 있으면 직접 불러와서 이 기기에서만 보여줘요
+    if (!Object.keys(pop.lists).length && getNl()) pop = { ...pop, at: Date.now(), lists: await fetchPopularNl() };
+    store.set('popCache', pop);
+  })().catch(e => console.warn('인기 도서', e.message)).finally(() => { popLoading = null; if (view === 'home') drawPopular(); });
+}
+function drawPopular(){
+  const lists = pop.lists || {}, cats = POP_CATS.filter(([k]) => lists[k]?.length);
+  $('popSec').classList.toggle('hide', !cats.length); if (!cats.length) return;
+  if (!lists[popCat]?.length) popCat = cats[0][0];
+  $('popAt').textContent = pop.at ? `${mdShort(pop.at)} 기준` : '';
+  $('popChips').innerHTML = cats.map(([k, l]) => `<button role="tab" aria-pressed="${popCat === k}" aria-selected="${popCat === k}" data-pc="${k}">${l}</button>`).join('');
+  $('popRow').innerHTML = lists[popCat].slice(0, 20).map((b, i) => `<button class="pop-bk" data-pop="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t"><b class="rk">${i + 1}</b>${esc(b.title)}</span><span class="a">${esc(b.authors.join(', '))}</span></button>`).join('');
+}
+$('popChips').addEventListener('click', e => { const b = e.target.closest('[data-pc]'); if (!b) return; popCat = b.dataset.pc; drawPopular(); $('popRow').scrollLeft = 0; });
+$('popRow').addEventListener('click', async e => {
+  const t = e.target.closest('[data-pop]'); if (!t) return;
+  const b = pop.lists[popCat]?.[+t.dataset.pop]; if (!b) return;
+  const own = findBook(b.isbn); if (own) return openResult(own, true);
+  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, srcs: ['도서관 정보나루'], status: 'want', progress: 0, shelf: store.get('lastShelf', '') };
+  openResult(book, false);
+  try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf'].includes(k)) book[k] = v; renderResult(); } } catch {}
 });
 
 /* ---------- 이 책 사기: 새 책(서점 · 제휴 링크) + 꽂다 공식 중고 ---------- */
