@@ -398,6 +398,82 @@ a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
 .rp-dock .lk[aria-pressed=true]{color:#C42D45}.rp-dock .lk[aria-pressed=true] svg{fill:#E0445B}
 .rp-dock .ib{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#334155;padding:0}
 
+/* 마켓 · 대출 */
+.mkbtn{margin-left:auto;margin-right:8px;height:40px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
+.pillbtn .cnt{min-width:18px;height:18px;border-radius:9px;background:#C42D45;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#v-market,#v-sell,#v-fshelf,#v-loans{min-height:100dvh;background:var(--bg)}
+#v-sell{background:#fff}
+.sub-top{padding:calc(var(--st) + 10px) 12px 0 8px;display:flex;align-items:center;gap:4px}
+.sub-top.line{border-bottom:1px solid #E6EBF1;padding-bottom:8px}
+.sub-top h1{margin:0;font-size:20px;flex:1;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-top .ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+.sub-top .pillbtn{height:40px}
+.mk-filter{padding:10px 20px 0;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:6px;overflow-x:auto}
+.chips button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.mk-list{padding:12px 20px calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:10px}
+.mk-item{display:flex;gap:14px;padding:12px;border-radius:16px;background:#fff;border:1px solid var(--line);text-align:left;width:100%;color:var(--ink)}
+.mk-item .th{width:72px;height:100px;border-radius:3px 8px 8px 3px;flex:none;overflow:hidden;position:relative}
+.mk-item .th img{width:100%;height:100%;object-fit:cover;display:block}
+.mk-item .th .cover{width:100%;height:100%;padding:8px 6px 6px 9px}
+.mk-item .th .cover .ct{font-size:11px}.mk-item .th .cover .ca{display:none}
+.mk-item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mk-item .tags{display:flex;gap:4px;flex-wrap:wrap}
+.tg{padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#E6EBF1;color:#334155}
+.tg.best{background:#DDE7FA;color:#1D3F8F}.tg.mid,.tg.low{background:#EEF0F3;color:#556270}.tg.wish{background:#FBEBD3;color:#7A4A0C}.tg.res{background:#0E1621;color:#fff}
+.mk-item b.t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-item small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-item .pr{display:flex;align-items:center;gap:8px;margin-top:auto}
+.mk-item .pr b{font-size:16px}.mk-item .pr span{font-size:12px;color:var(--mute)}
+.heart{margin-left:auto;width:36px;height:36px;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#8793A0;padding:0}
+.heart[aria-pressed=true]{color:#C42D45}.heart[aria-pressed=true] svg{fill:#E0445B}
+.mk-fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(var(--sb) + 24px);height:52px;padding:0 20px 0 16px;border-radius:26px;background:var(--acc);color:#fff;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;box-shadow:0 8px 18px rgba(42,86,198,.32);z-index:15}
+.mk-empty{padding:40px 20px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}
+.mk-photos{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 12px;padding:0 20px}
+.mk-photos img{height:200px;max-width:85%;border-radius:12px;object-fit:cover;flex:none;background:#2B3A55}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:8px 0}.kv span{color:var(--mute)}
+.sell-body{padding:16px 20px calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:22px}
+.sell-body h4{margin:0 0 8px;font-size:14px}.sell-body h4 small{font-weight:500;color:var(--mute);font-size:12px;margin-left:6px}
+.sell-book{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#F3F6F9;border:1px solid var(--line);width:100%;text-align:left;color:var(--ink)}
+.sell-book .sp{width:36px;height:52px;border-radius:2px 5px 5px 2px;flex:none;overflow:hidden;box-shadow:inset 3px 0 0 rgba(0,0,0,.1)}.sell-book .sp img{width:100%;height:100%;object-fit:cover}
+.sell-book .tx{flex:1;min-width:0;display:flex;flex-direction:column}.sell-book small{font-size:12px;color:var(--mute)}.sell-book b{font-size:15px}
+.sell-book em{font-style:normal;color:var(--acc);font-weight:700;font-size:13px}
+.ph-row{display:flex;gap:8px;overflow-x:auto}
+.ph-row .th{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;flex:none;background:#2B3A55}.ph-row .th img{width:100%;height:100%;object-fit:cover}
+.ph-row .th button{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(14,22,33,.65);color:#fff;padding:0;font-size:12px}
+.ph-row .add{width:84px;height:84px;border-radius:12px;border:1.5px dashed #C3CDD8;background:#F3F6F9;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mute)}
+.conds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.conds button,.ways button{min-height:58px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 12px;color:var(--ink);text-align:left}
+.conds button b{font-size:15px}.conds button small{font-size:12px;color:var(--mute)}
+.conds button[aria-checked=true],.ways button[aria-pressed=true]{border:2px solid var(--acc);background:#EEF3FD;color:var(--acc)}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ways button{min-height:48px;align-items:center;font-weight:700;font-size:14px}
+.price{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding:4px 0}
+.price input{flex:1;border:0;outline:none;font:inherit;font-size:26px;font-weight:700;color:var(--ink);background:transparent;min-width:0}
+.price span{font-size:18px;font-weight:700}
+.hint{font-size:12px;color:var(--mute);margin-top:6px;display:block}
+.sell-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:12px 20px calc(var(--sb) + 16px);background:#fff;border-top:1px solid var(--line);z-index:20}
+.fs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:18px;padding:16px 20px calc(var(--sb) + 40px)}
+.fs-grid button{display:flex;flex-direction:column;gap:6px;min-width:0;border:0;background:transparent;padding:0;text-align:left;color:var(--ink)}
+.fs-grid button.off .cover{opacity:.55}
+.fs-grid .cover{width:100%}
+.ln-list{padding:14px 20px calc(var(--sb) + 40px);display:flex;flex-direction:column;gap:12px}
+.ln-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ln-card .top{display:flex;gap:12px}
+.ln-card .sp{width:44px;height:64px;border-radius:2px 6px 6px 2px;flex:none;overflow:hidden;box-shadow:inset 4px 0 0 rgba(0,0,0,.12)}.ln-card .sp img{width:100%;height:100%;object-fit:cover}
+.ln-card .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ln-card .tx .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ln-card b{font-size:15px}.ln-card small{font-size:12px;color:var(--mute)}
+.ln-card .chip2{padding:3px 8px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
+.ln-card .bar{height:6px;border-radius:3px;background:#E6EBF1;overflow:hidden;margin-top:4px}.ln-card .bar i{display:block;height:100%;border-radius:3px}
+.ln-card p{margin:0;padding:10px 12px;border-radius:10px;background:#F3F6F9;font-size:13px;color:#334155;line-height:1.6}
+.ln-card .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ln-card .acts button{min-height:44px;border-radius:12px;border:1px solid #C3CDD8;background:#fff;font-size:14px;font-weight:700;color:var(--ink)}
+.ln-card .acts button.pri{border:0;background:var(--acc);color:#fff}
+.ln-card .acts.one{grid-template-columns:1fr}
+.ln-note{margin:4px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+.need{padding:60px 28px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}
+
 /* 시트·토스트 */
 .veil{position:fixed;inset:0;background:rgba(11,17,24,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
@@ -527,6 +603,7 @@ a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
 <section class="view" id="v-library"><div class="pad">
   <div class="lib-head">
     <h1 class="serif">내 서재</h1>
+    <a class="mkbtn" href="#market"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>중고 마켓</a>
     <div class="toggle">
       <button id="gridBtn" aria-label="격자 보기" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
       <button id="listBtn" aria-label="목록 보기" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
@@ -589,10 +666,46 @@ a.rbtn{background:#DDE7FA;color:#1D3F8F;border-color:#DDE7FA}
   </div>
 </section>
 
+<!-- 10 중고 마켓 -->
+<section class="view" id="v-market">
+  <div class="sub-top"><a class="ib" href="#library" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>중고 마켓</h1><button class="pillbtn" id="mySales">내 판매 <b id="mySaleN" style="color:var(--acc)">0</b></button></div>
+  <div class="mk-filter">
+    <label class="search" style="margin-top:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mkq" placeholder="사고 싶은 책 제목, 저자 검색" aria-label="중고책 검색"></label>
+    <div class="chips" id="mkChips"></div>
+  </div>
+  <div class="mk-list" id="mkList"></div>
+  <a class="mk-fab" href="#sell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>판매하기</a>
+</section>
+
+<!-- 11 판매 등록 -->
+<section class="view" id="v-sell">
+  <div class="sub-top line"><a class="ib" href="#market" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a><h1 style="font-size:17px">중고책 판매 등록</h1><span style="width:44px"></span></div>
+  <div class="sell-body" id="sellBody"></div>
+  <div class="sell-dock"><button class="sbtn" id="sellGo" style="width:100%;min-height:52px">판매 등록하기</button></div>
+  <input type="file" id="sellFile" accept="image/*" multiple class="hide">
+</section>
+
+<!-- 12 친구 서재 -->
+<section class="view" id="v-fshelf">
+  <div class="sub-top"><a class="ib" href="#friends" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="av2" id="fsAv" style="width:36px;height:36px"></span>
+    <div style="flex:1;min-width:0;margin-left:6px"><h1 id="fsName" style="font-size:18px"></h1><small id="fsSub" style="font-size:12px;color:var(--mute)"></small></div>
+    <a class="pillbtn" href="#loans" style="height:40px;border-radius:10px">대출 현황</a></div>
+  <div class="chips" id="fsTabs" style="padding:14px 20px 0"></div>
+  <div class="fs-grid" id="fsGrid"></div>
+</section>
+
+<!-- 13 상호 대출 -->
+<section class="view" id="v-loans">
+  <div class="sub-top"><a class="ib" href="#friends" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>상호 대출</h1><span style="width:44px"></span></div>
+  <div style="padding:12px 20px 0"><div class="seg" role="tablist" aria-label="대출 구분" id="lnTabs"></div></div>
+  <div class="ln-list" id="lnList"></div>
+</section>
+
 <!-- 05 친구 -->
 <section class="view" id="v-friends"><div class="pad">
-  <div class="fhead"><h1>친구</h1>
-    <button class="icon-btn" id="addFriend" aria-label="친구 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button></div>
+  <div class="fhead"><h1>친구</h1><div style="display:flex;gap:8px">
+    <a class="pillbtn hide" id="loanBtn" href="#loans"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>상호 대출<i class="cnt hide" id="loanCnt"></i></a>
+    <button class="icon-btn" id="addFriend" aria-label="친구 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button></div></div>
   <div class="codecard">
     <div class="row"><span><small>내 친구 코드</small><b id="myCode"></b></span><button class="copy" id="copyCode">복사</button></div>
     <div class="two">
@@ -817,26 +930,27 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'my'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my'];
 let view = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
   if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
-  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey)) h = 'home';
+  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId)) h = 'home';
   if ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia)){
     if (raw !== 'login'){ location.replace('#login'); return; }
     h = 'login';
   }
   if (view === 'scan' && h !== 'scan') stopCam();
   if (view === 'rwrite' && h !== 'rwrite') autosaveDraft();
+  if (view !== h) closeSheet();
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const tab = h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, my: renderMy })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy })[h]();
   updateReqDot();
   window.scrollTo(0, 0);
 }
@@ -1530,8 +1644,10 @@ function recentLine(f){
   if (r) return `「${r.title}」 읽는 중${r.progress ? ' · ' + r.progress + '%' : ''}`;
   const b = f.books[0]; return b ? `최근에 「${b.title}」${josa(b.title, '을', '를')} 꽂았어요` : '아직 꽂은 책이 없어요';
 }
-function updateReqDot(){ $('reqDot').classList.toggle('hide', !friendReqs.length); $('bellDot').classList.toggle('hide', !friendReqs.length); }
+function updateReqDot(){ const n = sbUser ? cf.incoming.length : friendReqs.length; $('reqDot').classList.toggle('hide', !n); $('bellDot').classList.toggle('hide', !(n || (sbUser && alertsN()))); $('loanCnt').textContent = loanReqN(); $('loanCnt').classList.toggle('hide', !loanReqN()); }
 function renderFriends(){
+  $('loanBtn').classList.toggle('hide', !sbUser);
+  if (sbUser) return renderCloudFriends();
   $('myCode').textContent = myCode;
   const avatar = (f, sz) => { const [bg, fg] = avOf(f.code); return `<span class="av2" style="background:${bg};color:${fg}${sz ? `;width:${sz}px;height:${sz}px` : ''}">${esc(f.nick.slice(0, 1))}</span>`; };
   const reqs = [...friendReqs.map(f => ({ f, done: '' })), ...reqDone];
@@ -1548,13 +1664,13 @@ function renderFriends(){
     : `<div class="empty" style="padding:28px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `「${esc(q)}」에 맞는 친구가 없어요.<br>처음 보는 친구 코드는 서버가 없어 찾을 수 없어요. 초대 링크를 받아주세요.` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내고, 친구 링크도 받아서 열어보세요.<br><small>서로 링크를 주고받으면 둘 다 친구가 돼요</small>'}</div>`;
   updateReqDot();
 }
-$('fq').addEventListener('input', renderFriends);
+$('fq').addEventListener('input', () => sbUser ? cloudSearch() : renderFriends());
 $('copyCode').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(myCode); } catch {}
   $('copyCode').textContent = '복사됨'; setTimeout(() => $('copyCode').textContent = '복사', 1600);
 });
 async function shareInvite(viaKakao){
-  const url = await inviteURL();
+  const url = sbUser ? location.origin + location.pathname + '?add=' + myCode : await inviteURL();
   const text = `${profile?.nick || '독서가'}님이 꽂다에서 친구를 신청했어요 (${myCode}). 링크를 열어 수락하면 서로의 서재를 볼 수 있어요.`;
   if (viaKakao && navigator.share){ try { await navigator.share({ title: '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
@@ -1562,7 +1678,7 @@ async function shareInvite(viaKakao){
 }
 $('inviteKakao').addEventListener('click', () => shareInvite(true));
 $('inviteLink').addEventListener('click', () => shareInvite(false));
-$('addFriend').addEventListener('click', () => sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
+$('addFriend').addEventListener('click', () => sbUser ? cloudAddSheet() : sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
   <textarea class="inp" id="invIn" placeholder="https://chanha213.github.io/book/?f=…" aria-label="초대 링크"></textarea>
   <p id="invErr" style="margin:6px 0 0;color:#C0392B;font-size:13px"></p>
   <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="invGo">추가</button></div>`,
@@ -1916,10 +2032,7 @@ $('rpMore').addEventListener('click', () => {
     if (profile || store.get('browse', false)) location.hash = 'rpost'; else toast('로그인하면 공유받은 독후감을 볼 수 있어요');
   } catch { toast('독후감 링크가 잘렸거나 망가졌어요'); }
 })();
-$('bell').addEventListener('click', () => sheet(`<h3>알림</h3>${friendReqs.length
-  ? `<button class="sbtn" id="goReq" style="width:100%">${friendReqs.map(f => esc(f.nick)).slice(0, 3).join(', ')}님이 친구 요청을 보냈어요 (${friendReqs.length})</button>`
-  : '<p style="margin:0;color:var(--mute);font-size:14px">새 알림이 없어요.</p>'}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
-  s => s.querySelector('#goReq')?.addEventListener('click', () => { closeSheet(); location.hash = 'friends'; })));
+
 
 /* ---------- 06 도서관 찾기 ----------
    정보나루 인증키가 있으면: 이 책을 가진 도서관(libSrchByBook) + 대출 가능 여부(bookExist).
@@ -2172,8 +2285,10 @@ async function afterCloudProfile(prof){
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   if (['login', 'signup'].includes(view)){ toast(`${profile.nick}님, 반가워요!`); location.hash = 'home'; }
   else route();
+  refreshBadges(); checkPendingAdd();
 }
 function clearCloudLocal(){
+  cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }; loans = []; market = []; sell = null;
   lib = []; reviews = []; pushed = { b: {}, r: {} };
   store.set('library', lib); store.set('reviews', reviews); store.set('cloudPushed', pushed); store.set('cloudUid', '');
 }
@@ -2218,6 +2333,477 @@ async function pushDiff(){
   try { await pushing; } finally { pushing = null; }
 }
 addEventListener('online', () => sbUser && schedulePush());
+
+/* ---------- 서버 친구 · 상호 대출 · 중고 마켓 (로그인했을 때) ---------- */
+const PC = {};   // 프로필 캐시 id → {nick, friend_code}
+let cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }, loans = [], fsId = '', fsTab = 'avail', lnTab = 'borrowed';
+let market = [], myLikes = new Set(), mk = { near: false, ship: false, wish: false }, mkPos = null, sell = null;
+const COND = { best: ['최상', '새 책 같아요'], good: ['상', '사용감 조금 있어요'], mid: ['중', '밑줄·필기 있어요'], low: ['하', '찢김·얼룩 있어요'] };
+const COND_RATE = { best: .6, good: .5, mid: .35, low: .2 };
+const photoUrl = path => `${SB_URL}/storage/v1/object/public/photos/${path}`;
+const nickOf = id => PC[id]?.nick || '알 수 없음';
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtD = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
+const dLeft = due => Math.round((new Date(due + 'T00:00:00') - today0()) / 864e5);
+const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(는) 로그인해야 쓸 수 있어요.<br><small>친구·이웃과 책을 주고받으려면 서버에 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
+function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
+async function loadProfiles(ids){
+  const need = [...new Set(ids)].filter(id => id && !PC[id]); if (!need.length) return;
+  const { data } = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
+  for (const p of data || []) PC[p.id] = p;
+}
+function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
+
+/* 친구 */
+async function loadCloudFriends(){
+  const uid = sbUser.id;
+  const { data, error } = await sb.from('friendships').select('*').or(`requester.eq.${uid},addressee.eq.${uid}`);
+  if (error) throw error;
+  const other = r => r.requester === uid ? r.addressee : r.requester;
+  await loadProfiles(data.map(other));
+  cf.friends = data.filter(r => r.status === 'accepted').map(other);
+  cf.incoming = data.filter(r => r.status === 'pending' && r.addressee === uid).map(r => r.requester);
+  cf.outgoing = data.filter(r => r.status === 'pending' && r.requester === uid).map(r => r.addressee);
+  cf.books = {};
+  if (cf.friends.length){
+    const { data: bs } = await sb.from('books').select('user_id,isbn,title:data->>title,status:data->>status,progress:data->>progress,added:data->>addedAt').in('user_id', cf.friends);
+    for (const b of bs || []) (cf.books[b.user_id] ||= []).push(b);
+    for (const k in cf.books) cf.books[k].sort((a, b) => (+b.added || 0) - (+a.added || 0));
+  }
+  cf.at = Date.now();
+}
+function cloudRecent(list){
+  const r = list.find(b => b.status === 'reading');
+  if (r) return `「${r.title}」 읽는 중${+r.progress ? ' · ' + r.progress + '%' : ''}`;
+  return list[0] ? `최근에 「${list[0].title}」${josa(list[0].title, '을', '를')} 꽂았어요` : '아직 꽂은 책이 없어요';
+}
+async function renderCloudFriends(refresh = true){
+  $('myCode').textContent = myCode;
+  document.querySelector('.codecard p').textContent = '친구 코드를 알려주거나 초대 링크를 보내세요. 친구가 링크를 열면 바로 친구 요청을 보낼 수 있어요.';
+  if (!cf.at){ $('fList').innerHTML = '<div class="mk-empty">불러오는 중…</div>'; try { await loadCloudFriends(); } catch (e){ $('fList').innerHTML = `<div class="mk-empty">친구 목록을 불러오지 못했어요<br><small>${esc(e.message || '')}</small></div>`; return; } refresh = false; }
+  else if (refresh && Date.now() - cf.at > 3000) Promise.all([loadCloudFriends(), loadLoans()]).then(() => view === 'friends' && renderCloudFriends(false)).catch(() => {});
+  if (view !== 'friends') return;
+  const mine = new Set(lib.map(b => b.isbn)), shared = id => (cf.books[id] || []).filter(b => mine.has(b.isbn)).length;
+  $('reqSec').innerHTML = (cf.incoming.length ? `<h2>받은 요청 <span>${cf.incoming.length}</span></h2>` + cf.incoming.map(id => `<div class="req">${avatarHTML(id)}
+      <span class="grow"><b>${esc(nickOf(id))}</b><small>${esc(PC[id]?.friend_code || '')}</small></span>
+      <button class="mini-btn" data-crej="${id}">거절</button><button class="mini-btn pri" data-cacc="${id}">수락</button></div>`).join('') : '')
+    + (cf.outgoing.length ? `<h2 style="margin-top:6px">보낸 요청 <span style="color:var(--mute)">${cf.outgoing.length}</span></h2>` + cf.outgoing.map(id => `<div class="req">${avatarHTML(id)}
+      <span class="grow"><b>${esc(nickOf(id))}</b><small>수락을 기다리는 중</small></span><button class="mini-btn" data-ccan="${id}">취소</button></div>`).join('') : '')
+    + '<div id="cSearch"></div>';
+  const q = $('fq').value.trim().toLowerCase();
+  const list = cf.friends.map(id => ({ id, n: shared(id) })).sort((a, b) => b.n - a.n).filter(({ id }) => !q || nickOf(id).toLowerCase().includes(q) || (PC[id]?.friend_code || '').toLowerCase().includes(q));
+  $('fCount').textContent = cf.friends.length;
+  $('fList').innerHTML = list.length ? `<div class="flist">${list.map(({ id, n }) => `<button class="frow" data-cfr="${id}">${avatarHTML(id, 40)}
+      <span class="grow" style="min-width:0"><b>${esc(nickOf(id))} <span>· 서재 ${(cf.books[id] || []).length}권</span></b><small>${esc(cloudRecent(cf.books[id] || []))}</small></span>
+      <span class="chip">같은 책 ${n}</span></button>`).join('')}</div>`
+    : `<div class="empty" style="padding:28px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `내 친구 중에 「${esc(q)}」는 없어요` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내거나, 오른쪽 위 + 로 친구 코드를 입력하세요.'}</div>`;
+  if (q.length >= 2) cloudSearch();
+  updateReqDot();
+}
+let csT = 0;
+function cloudSearch(){
+  clearTimeout(csT);
+  csT = setTimeout(async () => {
+    if (view !== 'friends') return;
+    const q = $('fq').value.trim();
+    if (!$('cSearch')) return renderCloudFriends();
+    if (q.length < 2){ $('cSearch').innerHTML = ''; return renderCloudFriends(); }
+    const code = q.toUpperCase().replace(/\s/g, '');
+    const { data } = /^BOOK-\d{4,6}$/.test(code) ? await sb.from('profiles').select('id,nick,friend_code').eq('friend_code', code)
+      : await sb.from('profiles').select('id,nick,friend_code').ilike('nick', `%${q.replace(/[%_]/g, '')}%`).limit(10);
+    const rows = (data || []).filter(p => p.id !== sbUser.id && p.nick);
+    rows.forEach(p => PC[p.id] = p);
+    $('cSearch').innerHTML = rows.length ? `<h2 style="margin-top:6px">찾은 사람</h2>` + rows.map(p => {
+      const st = cf.friends.includes(p.id) ? '친구' : cf.outgoing.includes(p.id) ? '요청 보냄' : cf.incoming.includes(p.id) ? '' : null;
+      return `<div class="req">${avatarHTML(p.id)}<span class="grow"><b>${esc(p.nick)}</b><small>${esc(p.friend_code)}</small></span>
+        ${st === null ? `<button class="mini-btn pri" data-creq="${p.id}">친구 요청</button>` : st === '' ? `<button class="mini-btn pri" data-cacc="${p.id}">수락</button>` : `<small style="color:var(--mute)">${st}</small>`}</div>`;
+    }).join('') : `<p style="margin:6px 0 0;font-size:13px;color:var(--mute)">「${esc(q)}」로 찾은 사람이 없어요. 친구 코드(BOOK-000000)로 찾으면 정확해요.</p>`;
+  }, 350);
+}
+async function friendAct(kind, id){
+  const uid = sbUser.id;
+  let r;
+  if (kind === 'req'){
+    if (cf.incoming.includes(id)) return friendAct('acc', id);
+    r = await sb.from('friendships').insert({ requester: uid, addressee: id });
+    if (!r.error) toast(`${nickOf(id)}님에게 친구 요청을 보냈어요`);
+  } else if (kind === 'acc'){
+    r = await sb.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', uid);
+    if (!r.error) toast(`${nickOf(id)}님과 친구가 되었어요`);
+  } else if (kind === 'rej' || kind === 'can' || kind === 'del'){
+    r = await sb.from('friendships').delete().or(`and(requester.eq.${uid},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${uid})`);
+    if (!r.error) toast({ rej: '요청을 거절했어요', can: '요청을 취소했어요', del: '친구를 끊었어요' }[kind]);
+  }
+  if (r?.error) toast(/duplicate/.test(r.error.message) ? '이미 요청했어요' : '실패했어요: ' + r.error.message);
+  cf.at = 0; $('fq').value = ''; if (view === 'friends') renderCloudFriends();
+}
+$('v-friends').addEventListener('click', e => {
+  if (!sbUser) return;
+  for (const k of ['req', 'acc', 'rej', 'can']){ const b = e.target.closest(`[data-c${k}]`); if (b){ b.disabled = true; return friendAct(k, b.getAttribute(`data-c${k}`)); } }
+  const fr = e.target.closest('[data-cfr]'); if (fr){ fsId = fr.dataset.cfr; fsTab = 'avail'; location.hash = 'fshelf'; }
+});
+function cloudAddSheet(prefill = ''){
+  sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구의 친구 코드를 입력하세요. 친구 화면 위쪽 파란 카드에 있어요.</p>
+    <form class="inrow" id="caForm"><input class="inp" id="caIn" value="${esc(prefill)}" placeholder="BOOK-000000" autocapitalize="characters" aria-label="친구 코드"><button class="sbtn">찾기</button></form><div id="caOut" style="margin-top:12px"></div>`, s => {
+    const go = async () => {
+      const code = s.querySelector('#caIn').value.toUpperCase().replace(/\s/g, ''), out = s.querySelector('#caOut');
+      if (code === myCode) return out.innerHTML = '<p style="margin:0;color:var(--mute)">내 코드예요 🙂</p>';
+      const { data } = await sb.from('profiles').select('id,nick,friend_code').eq('friend_code', code).maybeSingle();
+      if (!data?.nick) return out.innerHTML = '<p style="margin:0;color:#C0392B">이 코드를 쓰는 사람이 없어요</p>';
+      PC[data.id] = data;
+      const st = cf.friends.includes(data.id) ? '이미 친구예요' : cf.outgoing.includes(data.id) ? '이미 요청을 보냈어요' : '';
+      out.innerHTML = `<div class="req">${avatarHTML(data.id)}<span class="grow"><b>${esc(data.nick)}</b><small>${esc(data.friend_code)}</small></span>${st ? `<small>${st}</small>` : `<button class="mini-btn pri" id="caReq">${cf.incoming.includes(data.id) ? '수락' : '친구 요청'}</button>`}</div>`;
+      out.querySelector('#caReq')?.addEventListener('click', () => { closeSheet(); friendAct('req', data.id); });
+    };
+    s.querySelector('#caForm').addEventListener('submit', e => { e.preventDefault(); go(); });
+    if (prefill) go(); else s.querySelector('#caIn').focus();
+  });
+}
+function checkPendingAdd(){
+  const code = sessionStorage.getItem('pendingAdd'); if (!code || !sbUser || !profile) return;
+  sessionStorage.removeItem('pendingAdd');
+  if (code === myCode) return;
+  location.hash = 'friends'; setTimeout(() => cloudAddSheet(code), 400);
+}
+(() => {
+  const add = new URLSearchParams(location.search).get('add');
+  if (add && /^BOOK-\d{4,6}$/.test(add)){ sessionStorage.setItem('pendingAdd', add); history.replaceState(null, '', location.pathname + location.hash); if (!SB_URL) toast('친구 추가는 로그인 서버가 연결돼야 해요'); }
+})();
+
+/* 친구 서재 · 대출 요청 */
+async function renderFShelf(){
+  if (!sbUser) return needLogin($('fsGrid'), '친구 서재');
+  const id = fsId;
+  $('fsAv').outerHTML = avatarHTML(id, 36).replace('class="av2"', 'class="av2" id="fsAv"');
+  $('fsName').textContent = `${nickOf(id)}의 서재`; $('fsSub').textContent = '';
+  $('fsGrid').innerHTML = '<div class="mk-empty" style="grid-column:1/-1">불러오는 중…</div>';
+  const [bq, lq] = await Promise.all([sb.from('books').select('isbn,data').eq('user_id', id), sb.rpc('lent_isbns', { owner: id })]);
+  if (bq.error){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">서재를 불러오지 못했어요<br><small>${esc(bq.error.message)}</small></div>`; return; }
+  if (view !== 'fshelf' || id !== fsId) return;
+  await loadLoans();
+  const lent = new Set((lq.data || []).map(x => typeof x === 'string' ? x : x.lent_isbns));
+  const asked = new Set(loans.filter(l => l.borrower === sbUser.id && l.lender === id && l.status === 'requested').map(l => l.isbn));
+  const mine = new Set(lib.map(b => b.isbn));
+  const books = bq.data.map(x => x.data).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  $('fsSub').textContent = `${books.length}권 · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`;
+  const drawFs = () => {
+    $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
+    const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
+    $('fsGrid').innerHTML = shown.length ? shown.map(b => {
+      const st = lent.has(b.isbn) ? ['대출 중', 'tg'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];
+      return `<button class="${lent.has(b.isbn) ? 'off' : ''}" data-fsb="${esc(b.isbn)}" aria-label="${esc(b.title)} ${st[0]}">${cover(b)}<span class="${st[1]}" style="align-self:flex-start">${st[0]}</span></button>`;
+    }).join('') : '<div class="mk-empty" style="grid-column:1/-1">빌릴 수 있는 책이 없어요</div>';
+  };
+  drawFs();
+  $('fsTabs').onclick = e => { const b = e.target.closest('[data-fst]'); if (b){ fsTab = b.dataset.fst; drawFs(); } };
+  $('fsGrid').onclick = e => {
+    const t = e.target.closest('[data-fsb]'); if (!t) return;
+    const b = books.find(x => x.isbn === t.dataset.fsb); if (!b) return;
+    if (lent.has(b.isbn)) return toast('지금은 다른 친구가 빌려간 책이에요');
+    if (asked.has(b.isbn)) return toast('이미 빌려달라고 요청했어요. 대출 현황에서 볼 수 있어요');
+    loanSheet(id, b, () => { asked.add(b.isbn); drawFs(); });
+  };
+}
+function loanSheet(lender, b, done){
+  let weeks = 2;
+  const draw = s => {
+    s.querySelector('#lsSeg').innerHTML = [1, 2, 3].map(w => `<button role="radio" aria-checked="${w === weeks}" data-w="${w}">${w}주</button>`).join('');
+    s.querySelector('#lsDue').textContent = fmtD(addDays(today0(), weeks * 7));
+  };
+  sheet(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><span style="width:44px;height:64px;flex:none">${cover(b)}</span>
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><small style="color:var(--mute)">${esc(nickOf(lender))}님에게 빌려달라고 요청해요</small><b style="font-size:18px">${esc(b.title)}</b><small style="color:var(--mute)">${esc(authorsOf(b))}</small></div></div>
+    <div id="lsForm"><b style="font-size:14px">빌리는 기간</b><div class="seg" role="radiogroup" aria-label="빌리는 기간" id="lsSeg" style="margin-top:8px"></div>
+      <p style="margin:8px 0 14px;font-size:13px;color:var(--mute)">수락하면 반납 예정일 <b id="lsDue" style="color:var(--ink)"></b> (수락한 날부터 계산)</p>
+      <input class="inp" id="lsMsg" maxlength="200" placeholder="메시지 (선택) 예: 주말에 카페에서 받을게요!" aria-label="메시지" style="width:100%">
+      <button class="sbtn" id="lsGo" style="width:100%;margin-top:12px">대출 요청 보내기</button></div>`, s => {
+    draw(s);
+    s.querySelector('#lsSeg').addEventListener('click', e => { const w = e.target.closest('[data-w]'); if (w){ weeks = +w.dataset.w; draw(s); } });
+    s.querySelector('#lsGo').addEventListener('click', async () => {
+      s.querySelector('#lsGo').disabled = true;
+      const { error } = await sb.from('loans').insert({ lender, borrower: sbUser.id, isbn: b.isbn, book: { title: b.title, authors: b.authors || [], cover: b.cover || '' }, weeks, message: s.querySelector('#lsMsg').value.trim() || null });
+      if (error){ s.querySelector('#lsGo').disabled = false; return toast('요청하지 못했어요: ' + error.message); }
+      s.querySelector('#lsForm').innerHTML = `<div style="text-align:center;padding:12px 0"><div style="font-size:36px">📮</div><b style="font-size:17px">요청을 보냈어요</b><p style="margin:6px 0 0;color:var(--mute);font-size:14px">${esc(nickOf(lender))}님이 수락하면 대출 현황과 홈 알림에서 알려드려요</p></div>
+        <button class="sbtn" style="width:100%;margin-top:12px" onclick="location.hash='loans'">대출 현황 보기</button>`;
+      s.querySelector('#lsForm button').addEventListener('click', closeSheet);
+      loans = []; done?.();
+    });
+  });
+}
+
+/* 상호 대출 현황 */
+async function loadLoans(){
+  if (!sbUser) return;
+  const uid = sbUser.id;
+  const { data, error } = await sb.from('loans').select('*').or(`lender.eq.${uid},borrower.eq.${uid}`).in('status', ['requested', 'active', 'declined']).order('created_at', { ascending: false }).limit(200);
+  if (error) throw error;
+  const hidden = store.get('loanHidden', []);
+  loans = data.filter(l => !(l.status === 'declined' && (hidden.includes(l.id) || Date.now() - new Date(l.created_at) > 14 * 864e5)));
+  await loadProfiles(loans.flatMap(l => [l.lender, l.borrower]));
+  updateReqDot();
+}
+const loanReqN = () => sbUser ? loans.filter(l => l.lender === sbUser.id && (l.status === 'requested' || (l.status === 'active' && l.extend_weeks))).length : 0;
+function loanAlerts(){
+  if (!sbUser) return [];
+  const uid = sbUser.id, out = [];
+  for (const l of loans){
+    const t = l.book?.title || '책';
+    if (l.lender === uid && l.status === 'requested') out.push(`${nickOf(l.borrower)}님이 「${t}」${josa(t, '을', '를')} 빌리고 싶어해요`);
+    if (l.lender === uid && l.status === 'active' && l.extend_weeks) out.push(`${nickOf(l.borrower)}님이 「${t}」 ${l.extend_weeks}주 연장을 요청했어요`);
+    if (l.status === 'active' && l.due){ const d = dLeft(l.due);
+      if (l.borrower === uid && d <= 3) out.push(d < 0 ? `「${t}」 반납일이 ${-d}일 지났어요 (${nickOf(l.lender)}님 책)` : `「${t}」 반납까지 ${d ? d + '일' : '오늘'} 남았어요`);
+      if (l.lender === uid && d < 0) out.push(`${nickOf(l.borrower)}님에게 빌려준 「${t}」 반납일이 ${-d}일 지났어요`);
+      if (l.borrower === uid && l.nudged_at && Date.now() - new Date(l.nudged_at) < 7 * 864e5) out.push(`${nickOf(l.lender)}님이 「${t}」 반납 알림을 보냈어요`); }
+    if (l.borrower === uid && l.status === 'declined') out.push(`${nickOf(l.lender)}님이 「${t}」 대출 요청을 거절했어요`);
+  }
+  return out;
+}
+const alertsN = () => loanAlerts().length;
+async function renderLoans(){
+  if (!sbUser) return needLogin($('lnList'), '상호 대출');
+  $('lnList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+  try { await loadLoans(); } catch (e){ $('lnList').innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 02_loans_market.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  drawLoans();
+}
+function drawLoans(){
+  const uid = sbUser.id;
+  const groups = {
+    borrowed: loans.filter(l => l.borrower === uid),
+    lent: loans.filter(l => l.lender === uid && l.status === 'active'),
+    requests: loans.filter(l => l.lender === uid && l.status === 'requested')
+  };
+  $('lnTabs').innerHTML = [['borrowed', '빌린 책'], ['lent', '빌려준 책'], ['requests', '받은 요청']].map(([k, l]) => `<button role="tab" aria-checked="${lnTab === k}" data-lt="${k}">${l} <span style="color:${k === 'requests' && groups[k].length ? '#C42D45' : 'inherit'}">${groups[k].length}</span></button>`).join('');
+  const amber = ['#FBEBD3', '#7A4A0C'], blue = ['#DDE7FA', '#1D3F8F'], gray = ['#E6EBF1', '#334155'];
+  const cards = groups[lnTab].map(l => {
+    const t = l.book?.title || '책', other = l.lender === uid ? l.borrower : l.lender, nk = nickOf(other);
+    let chip = gray, chipT = '', who = '', when = '', bar = null, note = '', acts = [];
+    if (l.status === 'active'){
+      const d = dLeft(l.due), acc = new Date(l.accepted_at || l.created_at), dueT = new Date(l.due + 'T23:59:59');
+      chipT = d < 0 ? `${-d}일 지남` : d === 0 ? 'D-day' : `D-${d}`; chip = d <= 3 ? amber : l.lender === uid ? gray : blue;
+      when = d < 0 ? `${fmtD(l.due + 'T00:00:00')} 반납 예정이었어요` : `${fmtD(l.due + 'T00:00:00')}까지 반납`;
+      bar = [Math.max(3, Math.min(100, (Date.now() - acc) / (dueT - acc) * 100)), d <= 3 ? '#D98A1C' : 'var(--acc)'];
+      if (l.borrower === uid){
+        who = `${nk}에게 빌림`;
+        if (l.nudged_at && Date.now() - new Date(l.nudged_at) < 7 * 864e5) note = `🔔 ${nk}님이 반납 알림을 보냈어요`;
+        if (l.extend_weeks) note = (note ? note + '\n' : '') + `${l.extend_weeks}주 연장을 요청했어요 · ${nk}님이 수락하면 바뀌어요`;
+        acts = [[l.extend_weeks ? '연장 요청함' : '연장 요청', 'ext', !!l.extend_weeks], ['반납했어요', 'ret']];
+      } else {
+        who = `${nk}에게 빌려줌`;
+        if (l.extend_weeks){ note = `${nk}님이 ${l.extend_weeks}주 연장을 요청했어요 → ${fmtD(addDays(new Date(l.due + 'T00:00:00'), l.extend_weeks * 7))}까지`; acts = [['거절', 'extNo'], ['연장 수락', 'extOk']]; }
+        else acts = [['돌려받았어요', 'ret'], [l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5 ? '알림 보냄' : '반납 알림 보내기', 'nudge', l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5]];
+      }
+    } else if (l.status === 'requested'){
+      when = `${l.weeks}주 · 수락하면 ${fmtD(addDays(today0(), l.weeks * 7))}까지`;
+      if (l.message) note = `“${l.message}”`;
+      if (l.lender === uid){ chipT = '새 요청'; chip = blue; who = `${nk}${josa(nk, '이', '가')} 빌리고 싶어해요`; acts = [['거절', 'dec'], ['빌려주기', 'acc']]; }
+      else { chipT = '수락 대기'; who = `${nk}에게 요청함`; acts = [['요청 취소', 'can']]; }
+    } else if (l.status === 'declined'){ chipT = '거절됨'; who = `${nk}님이 요청을 거절했어요`; when = ''; acts = [['확인', 'hide']]; }
+    return `<div class="ln-card"><div class="top">${spineHTML(l.book, l.isbn)}<div class="tx"><div class="row"><b>${esc(t)}</b><span class="chip2" style="background:${chip[0]};color:${chip[1]}">${chipT}</span></div>
+        <small style="color:var(--ink)">${esc(who)}</small>${when ? `<small>${esc(when)}</small>` : ''}${bar ? `<div class="bar"><i style="width:${bar[0]}%;background:${bar[1]}"></i></div>` : ''}</div></div>
+      ${note ? `<p>${esc(note).replace(/\n/g, '<br>')}</p>` : ''}
+      <div class="acts${acts.length === 1 ? ' one' : ''}">${acts.map(([lb, k, dis], i) => `<button class="${i === acts.length - 1 && acts.length > 1 ? 'pri' : ''}" data-la="${k}" data-lid="${l.id}" ${dis ? 'disabled style="opacity:.5"' : ''}>${lb}</button>`).join('')}</div></div>`;
+  });
+  $('lnList').innerHTML = (cards.join('') || `<div class="mk-empty">${{ borrowed: '빌린 책이 없어요.<br>친구 서재에서 빌리고 싶은 책을 눌러 요청해 보세요.', lent: '빌려준 책이 없어요.', requests: '받은 대출 요청이 없어요.' }[lnTab]}</div>`)
+    + '<p class="ln-note">반납 예정일 3일 전부터 앱을 열면 홈의 알림(종)에서 알려드려요. 연장은 빌려준 친구가 수락해야 적용돼요.</p>';
+}
+$('lnTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b){ lnTab = b.dataset.lt; drawLoans(); } });
+$('lnList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-la]'); if (!b || b.disabled) return;
+  const l = loans.find(x => x.id === b.dataset.lid); if (!l) return;
+  const k = b.dataset.la, now = new Date().toISOString(), nk = nickOf(l.lender === sbUser.id ? l.borrower : l.lender);
+  if (k === 'hide'){ store.set('loanHidden', [...store.get('loanHidden', []), l.id].slice(-100)); loans = loans.filter(x => x !== l); return drawLoans(); }
+  const patch = { ext: { extend_weeks: 1 }, ret: { status: 'returned', returned_at: now }, can: { status: 'canceled' }, nudge: { nudged_at: now },
+    dec: { status: 'declined' }, acc: { status: 'active', accepted_at: now, due: isoDate(addDays(today0(), l.weeks * 7)) },
+    extOk: { due: l.due && isoDate(addDays(new Date(l.due + 'T00:00:00'), (l.extend_weeks || 1) * 7)), extend_weeks: null }, extNo: { extend_weeks: null } }[k];
+  const msg = { ext: `${nk}님에게 1주 연장을 요청했어요`, ret: '반납 처리했어요', can: '요청을 취소했어요', nudge: `${nk}님에게 반납 알림을 보냈어요`, dec: '요청을 거절했어요', acc: `빌려주기로 했어요 · 빌려준 책에 추가됐어요`, extOk: '연장을 수락했어요', extNo: '연장을 거절했어요' }[k];
+  b.disabled = true;
+  const { error } = await sb.from('loans').update(patch).eq('id', l.id);
+  if (error){ b.disabled = false; return toast('실패했어요: ' + error.message); }
+  toast(msg); Object.assign(l, patch);
+  if (['ret', 'can', 'dec'].includes(k)) loans = loans.filter(x => x !== l);
+  if (k === 'acc') lnTab = 'lent';
+  drawLoans(); updateReqDot();
+});
+
+/* 알림 */
+async function openBell(){
+  if (sbUser){ try { await Promise.all([loadLoans(), cf.at ? null : loadCloudFriends()]); } catch {} }
+  const fr = sbUser ? cf.incoming.map(nickOf) : friendReqs.map(f => f.nick);
+  const items = [...(fr.length ? [[`${fr.slice(0, 3).join(', ')}님이 친구 요청을 보냈어요${fr.length > 3 ? ` 외 ${fr.length - 3}명` : ''}`, 'friends']] : []), ...loanAlerts().map(t => [t, 'loans'])];
+  sheet(`<h3>알림</h3>${items.length ? `<div class="fbooks" style="border-top:0">${items.map(([t, h]) => `<div data-go="${h}" style="cursor:pointer"><span>${esc(t)}</span><small>›</small></div>`).join('')}</div>`
+    : '<p style="margin:0;color:var(--mute);font-size:14px">새 알림이 없어요.</p>'}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+    s => s.addEventListener('click', e => { const d = e.target.closest('[data-go]'); if (d){ closeSheet(); if (d.dataset.go === 'loans') lnTab = loanReqN() ? 'requests' : 'borrowed'; location.hash = d.dataset.go; } }));
+}
+$('bell').addEventListener('click', openBell);
+async function refreshBadges(){ if (!sbUser) return; try { await Promise.all([loadLoans(), loadCloudFriends()]); } catch {} updateReqDot(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sbUser && Date.now() - cf.at > 60000) refreshBadges(); });
+
+/* 중고 마켓 */
+async function loadMarket(){
+  const [lq, kq] = await Promise.all([
+    sb.from('listings').select('*').in('status', ['on', 'reserved']).order('created_at', { ascending: false }).limit(300),
+    sb.from('listing_likes').select('listing_id').eq('user_id', sbUser.id)]);
+  if (lq.error) throw lq.error;
+  market = lq.data; myLikes = new Set((kq.data || []).map(x => x.listing_id));
+  await loadProfiles(market.map(l => l.seller));
+}
+async function renderMarket(){
+  if (!sbUser){ $('mkChips').innerHTML = ''; return needLogin($('mkList'), '중고 마켓'); }
+  drawChips();
+  $('mkList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+  try { await loadMarket(); } catch (e){ $('mkList').innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 02_loans_market.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  const { count } = await sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller', sbUser.id).neq('status', 'sold');
+  $('mySaleN').textContent = count || 0;
+  drawMarket();
+}
+function drawChips(){ $('mkChips').innerHTML = [['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
+const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
+function drawMarket(){
+  const q = $('mkq').value.trim().toLowerCase(), wish = new Set(lib.filter(b => b.status === 'want').map(b => b.isbn));
+  const rows = market.filter(l => (!q || (l.book.title + ' ' + authorsOf(l.book)).toLowerCase().includes(q)) && (!mk.ship || l.ship) && (!mk.wish || wish.has(l.isbn)) && (!mk.near || (distTo(l) != null && distTo(l) <= 3)));
+  $('mkList').innerHTML = rows.length ? rows.map(l => {
+    const d = distTo(l), liked = myLikes.has(l.id);
+    return `<button class="mk-item" data-li="${l.id}"><span class="th">${l.photos[0] ? `<img src="${esc(photoUrl(l.photos[0]))}" alt="" loading="lazy">` : cover({ ...l.book, isbn: l.isbn })}</span>
+      <span class="tx"><span class="tags"><span class="tg ${l.cond}">${COND[l.cond][0]}</span>${wish.has(l.isbn) ? '<span class="tg wish">읽고 싶은 책</span>' : ''}${l.status === 'reserved' ? '<span class="tg res">예약 중</span>' : ''}${l.seller === sbUser.id ? '<span class="tg">내 판매</span>' : ''}</span>
+        <b class="t">${esc(l.book.title)}</b><small>${esc([authorsOf(l.book), nickOf(l.seller), d != null ? fmtKm(d) : ''].filter(Boolean).join(' · '))}</small>
+        <span class="pr"><b>${l.price.toLocaleString('ko-KR')}원</b><span>${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}</span>
+        <span class="heart" role="button" tabindex="0" aria-label="관심 목록" aria-pressed="${liked}" data-like="${l.id}">${HEART(20)}</span></span></span></button>`;
+  }).join('') : `<div class="mk-empty">${market.length ? '조건에 맞는 책이 없어요' : '아직 올라온 중고책이 없어요.<br>다 읽은 책을 첫 번째로 올려보세요!'}</div>`;
+}
+$('mkq').addEventListener('input', () => sbUser && drawMarket());
+$('mkChips').addEventListener('click', async e => {
+  const b = e.target.closest('[data-mk]'); if (!b) return;
+  const k = b.dataset.mk; mk[k] = !mk[k];
+  if (k === 'near' && mk.near && !mkPos){ toast('내 위치를 확인하는 중…'); mkPos = await getPos(); if (!mkPos){ mk.near = false; toast('위치 권한이 있어야 근처 책을 볼 수 있어요'); } }
+  drawChips(); drawMarket();
+});
+$('mkList').addEventListener('click', async e => {
+  const h = e.target.closest('[data-like]');
+  if (h){ e.stopPropagation(); const id = h.dataset.like, on = myLikes.has(id);
+    const { error } = on ? await sb.from('listing_likes').delete().eq('listing_id', id).eq('user_id', sbUser.id) : await sb.from('listing_likes').insert({ listing_id: id });
+    if (error) return toast('실패했어요'); on ? myLikes.delete(id) : myLikes.add(id); return drawMarket(); }
+  const it = e.target.closest('[data-li]'); if (it) listingSheet(market.find(l => l.id === it.dataset.li));
+});
+async function listingSheet(l){
+  if (!l) return;
+  const mineL = l.seller === sbUser.id, d = distTo(l);
+  const { data: offers } = await sb.from('listing_offers').select('*').eq('listing_id', l.id).order('created_at');
+  await loadProfiles((offers || []).map(o => o.buyer));
+  sheet(`${l.photos.length ? `<div class="mk-photos">${l.photos.map(p => `<img src="${esc(photoUrl(p))}" alt="책 상태 사진">`).join('')}</div>` : ''}
+    <h3 style="margin-bottom:4px">${esc(l.book.title)}</h3><small style="color:var(--mute)">${esc(authorsOf(l.book))}</small>
+    <div class="kv"><span>가격</span><b>${l.price.toLocaleString('ko-KR')}원${l.offer ? ' <small style="color:var(--acc)">가격 제안 가능</small>' : ''}</b>
+      <span>상태</span><span style="color:var(--ink)">${COND[l.cond][0]} · ${COND[l.cond][1]}</span>
+      <span>거래</span><span style="color:var(--ink)">${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}${d != null ? ` · ${fmtKm(d)}` : ''}</span>
+      <span>판매자</span><span style="color:var(--ink)">${esc(nickOf(l.seller))}</span></div>
+    ${l.note ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(l.note)}</p>` : ''}
+    <div id="lsOffers">${(offers || []).map(o => `<div class="req" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px"><small><b>${esc(nickOf(o.buyer))}</b>${o.price != null ? ` · 제안 ${o.price.toLocaleString('ko-KR')}원` : ''}</small><span style="font-size:14px">${esc(o.message)}</span>
+      ${o.reply ? `<small style="color:var(--acc)">판매자 답장: ${esc(o.reply)}</small>` : mineL ? `<form class="inrow" data-reply="${o.id}"><input class="inp" maxlength="300" placeholder="답장 (연락 방법 등)" aria-label="답장"><button class="sbtn">답장</button></form>` : '<small style="color:var(--mute)">답장을 기다리는 중</small>'}</div>`).join('')}</div>
+    ${mineL ? `<div class="acts" style="flex-wrap:wrap"><button class="sbtn ghostb" data-st="${l.status === 'reserved' ? 'on' : 'reserved'}">${l.status === 'reserved' ? '판매 중으로' : '예약 중으로'}</button><button class="sbtn ghostb" data-st="sold">판매 완료</button><button class="sbtn ghostb" id="lsDel" style="color:#C0392B">삭제</button></div>`
+      : `<form id="ofForm" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><textarea class="inp" id="ofMsg" maxlength="300" placeholder="판매자에게 보낼 메시지 · 연락 방법(오픈채팅 링크 등)을 함께 적어주세요" aria-label="구매 문의" style="font-family:inherit;font-size:15px;min-height:84px"></textarea>
+        ${l.offer ? '<input class="inp" id="ofPrice" inputmode="numeric" placeholder="제안 가격 (선택)" aria-label="제안 가격">' : ''}<button class="sbtn">구매 문의 보내기</button></form>`}
+    <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">꽂다는 거래를 중개하지 않아요. 직거래는 사람 많은 곳에서, 택배는 선입금 사기에 주의하세요.</p>`, s => {
+    s.querySelectorAll('[data-reply]').forEach(f => f.addEventListener('submit', async ev => { ev.preventDefault(); const v = f.querySelector('input').value.trim(); if (!v) return;
+      const { error } = await sb.from('listing_offers').update({ reply: v }).eq('id', f.dataset.reply); if (error) return toast('실패했어요'); toast('답장을 보냈어요'); listingSheet(l); }));
+    s.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', async () => { const st = b.dataset.st;
+      const { error } = await sb.from('listings').update({ status: st, updated_at: new Date().toISOString() }).eq('id', l.id); if (error) return toast('실패했어요');
+      closeSheet(); toast({ on: '다시 판매 중이에요', reserved: '예약 중으로 바꿨어요', sold: '판매 완료! 축하해요' }[st]); renderMarket(); }));
+    s.querySelector('#lsDel')?.addEventListener('click', async () => {
+      if (l.photos.length) await sb.storage.from('photos').remove(l.photos).catch(() => {});
+      const { error } = await sb.from('listings').delete().eq('id', l.id); if (error) return toast('실패했어요'); closeSheet(); toast('삭제했어요'); renderMarket(); });
+    s.querySelector('#ofForm')?.addEventListener('submit', async ev => { ev.preventDefault(); const msg = s.querySelector('#ofMsg').value.trim(); if (!msg) return toast('메시지를 적어주세요');
+      const pr = parseInt((s.querySelector('#ofPrice')?.value || '').replace(/\D/g, ''), 10);
+      const { error } = await sb.from('listing_offers').insert({ listing_id: l.id, message: msg, price: isNaN(pr) ? null : pr }); if (error) return toast('실패했어요: ' + error.message);
+      toast('판매자에게 문의를 보냈어요. 답장은 이 책을 다시 열면 보여요'); listingSheet(l); });
+  });
+}
+$('mySales').addEventListener('click', async () => {
+  const { data } = await sb.from('listings').select('*').eq('seller', sbUser.id).order('created_at', { ascending: false });
+  const { data: of } = await sb.from('listing_offers').select('listing_id,reply').in('listing_id', (data || []).map(l => l.id));
+  const cnt = id => (of || []).filter(o => o.listing_id === id && !o.reply).length;
+  sheet(`<h3>내 판매</h3>${(data || []).length ? `<div class="fbooks" style="border-top:0">${data.map(l => `<div data-my="${l.id}" style="cursor:pointer"><span>${esc(l.book.title)}<br><small>${l.price.toLocaleString('ko-KR')}원 · ${{ on: '판매 중', reserved: '예약 중', sold: '판매 완료' }[l.status]}</small></span>${cnt(l.id) ? `<span class="tg wish">새 문의 ${cnt(l.id)}</span>` : '<small>›</small>'}</div>`).join('')}</div>` : '<p style="margin:0;color:var(--mute)">아직 올린 책이 없어요.</p>'}
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='sell'">판매하기</button></div>`,
+    s => s.addEventListener('click', e => { const d = e.target.closest('[data-my]'); if (d){ const l = data.find(x => x.id === d.dataset.my); PC[sbUser.id] ||= { nick: profile.nick }; listingSheet(l); } }));
+});
+
+/* 판매 등록 */
+function newSell(){
+  const b = [...lib].filter(x => x.status === 'done').sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0] || [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
+  return { book: b, photos: [], cond: 'good', price: '', offer: true, meet: true, ship: false, note: '' };
+}
+function renderSell(){
+  if (!sbUser){ $('sellGo').classList.add('hide'); return needLogin($('sellBody'), '중고책 판매'); }
+  $('sellGo').classList.remove('hide');
+  if (!sell) sell = newSell();
+  drawSell();
+}
+function priceHint(){
+  const b = sell.book; if (!b) return '';
+  const same = market.filter(l => l.isbn === b.isbn && l.seller !== sbUser.id);
+  if (same.length) return `지금 마켓에 같은 책 ${same.length}권 · 평균 ${(Math.round(same.reduce((a, l) => a + l.price, 0) / same.length / 100) * 100).toLocaleString('ko-KR')}원`;
+  const list = parseInt(String(b.price || '').replace(/\D/g, ''), 10);
+  if (list) return `정가 ${list.toLocaleString('ko-KR')}원 · 상태 「${COND[sell.cond][0]}」이면 보통 ${(Math.round(list * COND_RATE[sell.cond] / 500) * 500).toLocaleString('ko-KR')}원 안팎이에요 (대략)`;
+  return { best: '최상은 높게 받을 수 있어요', good: '사용감이 조금 있으면 정가의 절반 정도가 보통이에요', mid: '밑줄·필기가 있으면 사진으로 꼭 보여주세요', low: '손상 부위를 사진으로 보여주면 거래가 빨라요' }[sell.cond];
+}
+function drawSell(){
+  const b = sell.book;
+  $('sellBody').innerHTML = `<button class="sell-book" id="sbBook">${b ? spineHTML(b, b.isbn) : '<span class="sp" style="background:#DCE4EE"></span>'}<span class="tx"><small>${b ? `내 서재에서 가져옴 · ${esc(badgeOf(b.status))}` : '어떤 책을 팔까요?'}</small><b>${b ? esc(b.title + (authorsOf(b) ? ' · ' + authorsOf(b) : '')) : '책을 골라주세요'}</b></span><em>${b ? '변경' : '선택'}</em></button>
+    <div><h4>책 상태 사진<small>표지 · 옆면 · 안쪽 3장 이상 권장</small></h4><div class="ph-row">${sell.photos.map((p, i) => `<div class="th"><img src="${p.url}" alt="사진 ${i + 1}"><button data-rmp="${i}" aria-label="사진 ${i + 1} 삭제">✕</button></div>`).join('')}
+      ${sell.photos.length < 10 ? '<button class="add" id="sbAddPh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>' + sell.photos.length + '/10</button>' : ''}</div></div>
+    <div><h4>책 상태</h4><div class="conds" role="radiogroup" aria-label="책 상태">${Object.entries(COND).map(([k, [lb, ds]]) => `<button role="radio" aria-checked="${sell.cond === k}" data-cond="${k}"><b>${lb}</b><small>${ds}</small></button>`).join('')}</div></div>
+    <div><div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0"><label for="sbPrice">판매 가격</label></h4>
+      <button class="sw" role="switch" aria-checked="${sell.offer}" id="sbOffer">가격 제안 받기 <i aria-hidden="true"></i></button></div>
+      <div class="price"><input id="sbPrice" inputmode="numeric" placeholder="0" value="${sell.price ? (+sell.price).toLocaleString('ko-KR') : ''}" aria-label="판매 가격"><span>원</span></div><span class="hint" id="sbHint">${esc(priceHint())}</span></div>
+    <div><h4>거래 방법<small>여러 개 선택 가능</small></h4><div class="ways"><button aria-pressed="${sell.meet}" data-way="meet">직거래</button><button aria-pressed="${sell.ship}" data-way="ship">택배 거래</button></div>
+      <span class="hint">직거래를 고르면 대략적인 위치(약 1km 단위)가 함께 올라가 근처 사람에게 보여요.</span></div>
+    <div><h4>설명<small>선택</small></h4><textarea class="inp" id="sbNote" maxlength="500" placeholder="예: 한 번 읽었어요. 띠지 있어요." style="font-family:inherit;font-size:15px;min-height:84px">${esc(sell.note)}</textarea></div>`;
+}
+$('sellBody').addEventListener('click', e => {
+  if (e.target.closest('#sbBook')){
+    const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
+    if (!opts.length) return toast('서재에 책이 없어요. 먼저 책을 스캔해 주세요');
+    return sheet(`<h3>어떤 책을 팔까요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+      s => s.querySelector('.fbooks').addEventListener('click', ev => { const d = ev.target.closest('[data-pick]'); if (!d) return; sell.book = opts[+d.dataset.pick]; closeSheet(); drawSell(); }));
+  }
+  if (e.target.closest('#sbAddPh')) return $('sellFile').click();
+  const rm = e.target.closest('[data-rmp]'); if (rm){ URL.revokeObjectURL(sell.photos[+rm.dataset.rmp].url); sell.photos.splice(+rm.dataset.rmp, 1); return drawSell(); }
+  const c = e.target.closest('[data-cond]'); if (c){ sell.cond = c.dataset.cond; return drawSell(); }
+  const w = e.target.closest('[data-way]'); if (w){ sell[w.dataset.way] = !sell[w.dataset.way]; return drawSell(); }
+  if (e.target.closest('#sbOffer')){ sell.offer = !sell.offer; $('sbOffer').setAttribute('aria-checked', sell.offer); }
+});
+$('sellBody').addEventListener('input', e => {
+  if (e.target.id === 'sbPrice'){ const n = e.target.value.replace(/\D/g, '').slice(0, 8); sell.price = n; e.target.value = n ? (+n).toLocaleString('ko-KR') : ''; }
+  if (e.target.id === 'sbNote') sell.note = e.target.value;
+});
+$('sellFile').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 10 - sell.photos.length); e.target.value = '';
+  for (const f of files){ try { const blob = await shrink(f); sell.photos.push({ blob, url: URL.createObjectURL(blob) }); } catch { toast('사진 한 장을 읽지 못했어요'); } }
+  drawSell();
+});
+$('sellGo').addEventListener('click', async () => {
+  if (!sell?.book) return toast('어떤 책을 팔지 골라주세요');
+  if (sell.price === '') return $('sbPrice').focus(), toast('판매 가격을 적어주세요');
+  if (!sell.meet && !sell.ship) return toast('거래 방법을 하나 이상 골라주세요');
+  const btn = $('sellGo'); btn.disabled = true; btn.textContent = '올리는 중…';
+  try {
+    let pos = null;
+    if (sell.meet){ pos = mkPos || await getPos(); if (pos) mkPos = pos; }
+    const id = crypto.randomUUID(), paths = [];
+    for (let i = 0; i < sell.photos.length; i++){
+      const path = `${sbUser.id}/${id}/${i + 1}.jpg`;
+      const { error } = await sb.storage.from('photos').upload(path, sell.photos[i].blob, { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error; paths.push(path);
+    }
+    const b = sell.book;
+    const { error } = await sb.from('listings').insert({ id, isbn: b.isbn, book: { title: b.title, authors: b.authors || [], publisher: b.publisher || '', cover: b.cover || '' },
+      cond: sell.cond, price: +sell.price, offer: sell.offer, meet: sell.meet, ship: sell.ship, note: sell.note.trim() || null, photos: paths,
+      lat: pos ? Math.round(pos[0] * 100) / 100 : null, lng: pos ? Math.round(pos[1] * 100) / 100 : null });
+    if (error) throw error;
+    sell.photos.forEach(p => URL.revokeObjectURL(p.url)); sell = null;
+    toast('판매 등록했어요!'); location.hash = 'market';
+  } catch (er){ toast('올리지 못했어요: ' + (er.message || er)); }
+  finally { btn.disabled = false; btn.textContent = '판매 등록하기'; }
+});
 
 /* ---------- 시트 ---------- */
 function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
