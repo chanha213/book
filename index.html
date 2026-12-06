@@ -2321,7 +2321,9 @@ $('nlForm').addEventListener('submit', async e => {
   $('nlOut').textContent = '인증키 확인 중…';
   const prev = getNl(); store.set('nlKey', k);
   try { await nlGet('libSrchByBook', { isbn: '9788936434120', region: 11, pageSize: 1 }); }
-  catch (er){ store.set('nlKey', prev); $('nlOut').textContent = '저장 안 됨 · ' + er.message; return; }
+  catch (er){
+    if (/활성화/.test(er.message)){ $('nlIn').value = ''; $('nlOut').textContent = '저장했어요 · 아직 정보나루에서 활성화되기 전이에요. 활성화되면 따로 할 일 없이 바로 동작해요.'; renderNl(); return; }
+    store.set('nlKey', prev); $('nlOut').textContent = '저장 안 됨 · ' + er.message; return; }
   $('nlIn').value = ''; $('nlOut').textContent = '✓ 정상이에요. 이제 도서관 찾기에서 대출 가능 여부를 볼 수 있어요.'; libCache = {}; store.set('libCache', libCache); renderNl();
 });
 
