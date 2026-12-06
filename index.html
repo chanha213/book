@@ -91,6 +91,9 @@ body.noTabs nav.tabs{display:none}
 .scanline{position:absolute;left:14px;right:14px;top:12px;height:2px;background:var(--mint);box-shadow:0 0 12px 3px rgba(143,211,184,.7);animation:sweep 2.4s ease-in-out infinite}
 @keyframes sweep{0%,100%{top:12px}50%{top:166px}}
 @media(prefers-reduced-motion:reduce){.scanline{animation:none;top:88px}}
+.camtools{display:flex;gap:8px}
+.camtools button{min-height:40px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,22,19,.55);color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+.camtools button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(20,22,19,.6);backdrop-filter:blur(6px);font-size:13px;color:#BFE8D7;max-width:90%;text-align:center}
 .pill i{width:8px;height:8px;border-radius:4px;background:var(--mint);flex:none}
 .pill.err{color:#FFD2CC}.pill.err i{background:#FF8A7A}
@@ -226,6 +229,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
       <div class="scanline" aria-hidden="true"></div>
     </div>
     <div class="pill" id="pill" role="status"><i></i><span id="pillText">카메라를 켜는 중…</span></div>
+    <div class="camtools"><button id="zoomBtn" class="hide" aria-pressed="false" aria-label="확대">1×</button><button id="lensBtn" class="hide">렌즈 1/1</button></div>
   </div>
   <div class="scan-sheet">
     <div class="row">
@@ -515,7 +519,7 @@ async function tick(){
 }
 function engineLabel(){
   const parts = [native ? '기본 인식기' : '', window.ZXing ? 'ZXing' : ''].filter(Boolean).join(' + ') || '없음';
-  $('engine').textContent = `인식 엔진: ${parts}` + (video.videoWidth ? ` · ${video.videoWidth}×${video.videoHeight}` : '');
+  $('engine').textContent = `인식 엔진: ${parts}` + (video.videoWidth ? ` · 화질 ${video.videoWidth}×${video.videoHeight}` : '');
 }
 async function startCam(){
   busy = false; torch = false; $('flashBtn').classList.remove('lit'); $('flashBtn').setAttribute('aria-pressed', 'false');
@@ -525,9 +529,10 @@ async function startCam(){
   await nativeReady;
   if (!native && !window.ZXing){ pill('인식기를 불러오지 못했어요. 새로고침 해주세요.', 'err'); return; }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    stream = await openCamera();
     if (view !== 'scan'){ stream.getTracks().forEach(t => t.stop()); stream = null; return; }
     track = stream.getVideoTracks()[0];
+    curCam = track.getSettings?.().deviceId || '';
     video.srcObject = stream; await video.play();
     camOn = true; tickN = 0;
     $('frame').classList.add('live'); pill('바코드를 찾는 중… 15~20cm 떨어져서 비춰주세요');
@@ -536,16 +541,65 @@ async function startCam(){
     pill(e?.name === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 브라우저 설정에서 카메라를 허용해주세요.' : '카메라를 켤 수 없어요. 앨범이나 ISBN 입력을 써주세요.', 'err');
   }
 }
-/* 가까이 대면 초점이 안 맞아서, 연속 초점을 켜고 살짝 확대해 둬요 */
+/* 렌즈 고르기: 뒷면 렌즈가 여러 개면 브라우저가 초점 고정 광각 렌즈를 고를 때가 있어서,
+   저장해 둔 렌즈 → 메인 렌즈(번호가 가장 작은 뒷면 카메라) 순서로 열어요 */
+let backs = [], curCam = '', zoomOn = false;
+const HQ = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+const open = c => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...HQ, ...c } });
+async function listBacks(){
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  const isFront = d => /front|user|전면|facetime/i.test(d.label);
+  let list = all.filter(d => /back|rear|environment|후면/i.test(d.label));
+  if (!list.length) list = all.filter(d => !isFront(d));
+  const num = d => +((d.label.match(/(\d+)/) || [0, 99])[1]);
+  return list.sort((a, b) => num(a) - num(b));
+}
+async function openCamera(){
+  const saved = store.get('camId', '');
+  if (saved){ try { const s0 = await open({ deviceId: { exact: saved } }); backs = await listBacks(); return s0; } catch { store.set('camId', ''); } }
+  let s0 = await open({ facingMode: { ideal: 'environment' } });
+  backs = await listBacks();
+  const now = s0.getVideoTracks()[0].getSettings?.().deviceId;
+  if (backs.length > 1 && backs[0].deviceId && backs[0].deviceId !== now){
+    s0.getTracks().forEach(t => t.stop());
+    try { s0 = await open({ deviceId: { exact: backs[0].deviceId } }); }
+    catch { s0 = await open({ facingMode: { ideal: 'environment' } }); }
+  }
+  return s0;
+}
+/* 연속 초점만 켜요. 확대는 디지털이라 화질이 떨어져서 사용자가 고를 때만 */
 async function tuneCamera(){
+  zoomOn = false;
   try {
     const cap = track.getCapabilities?.() || {};
-    const adv = {};
-    if (cap.focusMode?.includes('continuous')) adv.focusMode = 'continuous';
-    if (cap.zoom && cap.zoom.max >= 1.5) adv.zoom = Math.min(2, cap.zoom.max);
-    if (Object.keys(adv).length) await track.applyConstraints({ advanced: [adv] });
+    if (cap.focusMode?.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
   } catch {}
+  camTools();
 }
+function camTools(){
+  const cap = track?.getCapabilities?.() || {};
+  $('zoomBtn').classList.toggle('hide', !(cap.zoom && cap.zoom.max >= 1.5));
+  $('zoomBtn').textContent = zoomOn ? '2×' : '1×';
+  $('zoomBtn').setAttribute('aria-pressed', String(zoomOn));
+  const i = backs.findIndex(d => d.deviceId === curCam);
+  $('lensBtn').classList.toggle('hide', backs.length < 2);
+  $('lensBtn').textContent = `렌즈 ${i < 0 ? 1 : i + 1}/${backs.length}`;
+}
+$('zoomBtn').addEventListener('click', async () => {
+  if (!track) return;
+  const cap = track.getCapabilities?.() || {};
+  zoomOn = !zoomOn;
+  try { await track.applyConstraints({ advanced: [{ zoom: zoomOn ? Math.min(2, cap.zoom.max) : Math.max(1, cap.zoom.min || 1) }] }); } catch { zoomOn = false; }
+  camTools();
+});
+$('lensBtn').addEventListener('click', async () => {
+  if (backs.length < 2) return;
+  const i = backs.findIndex(d => d.deviceId === curCam);
+  const next = backs[(i + 1) % backs.length];
+  store.set('camId', next.deviceId);
+  stopCam(); await startCam();
+  toast('선명하게 보이는 렌즈로 골라주세요. 다음에도 이 렌즈로 열려요');
+});
 function stopCam(){
   camOn = false; clearTimeout(loopT);
   if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; track = null; }
