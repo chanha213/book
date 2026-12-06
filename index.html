@@ -221,7 +221,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <button class="icon-btn" id="flashBtn" aria-label="플래시" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
   </div>
   <div class="scan-mid">
-    <p>책 뒷면의 <b>ISBN 바코드</b>를<br>사각형 안에 맞춰주세요</p>
+    <p>책 뒷면의 <b>ISBN 바코드</b>를 가로로<br>사각형 가운데에 맞춰주세요</p>
     <div class="frame" id="frame"><i></i><i></i><i></i><i></i>
       <div class="ghost" aria-hidden="true"><svg width="172" height="66" viewBox="0 0 172 66"><g fill="#1C1B19"><rect x="0" width="3" height="66"/><rect x="5" width="1.5" height="66"/><rect x="10" width="4" height="58"/><rect x="17" width="2" height="58"/><rect x="22" width="1.5" height="58"/><rect x="27" width="5" height="58"/><rect x="35" width="2" height="58"/><rect x="40" width="3" height="58"/><rect x="47" width="1.5" height="58"/><rect x="52" width="4" height="58"/><rect x="59" width="2" height="58"/><rect x="64" width="3" height="58"/><rect x="70" width="1.5" height="58"/><rect x="74" width="5" height="58"/><rect x="83" width="1.5" height="66"/><rect x="87" width="1.5" height="66"/><rect x="92" width="3" height="58"/><rect x="98" width="1.5" height="58"/><rect x="103" width="4" height="58"/><rect x="110" width="2" height="58"/><rect x="115" width="5" height="58"/><rect x="123" width="1.5" height="58"/><rect x="128" width="3" height="58"/><rect x="134" width="2" height="58"/><rect x="139" width="4" height="58"/><rect x="146" width="1.5" height="58"/><rect x="151" width="3" height="58"/><rect x="157" width="2" height="58"/><rect x="165" width="1.5" height="66"/><rect x="169" width="3" height="66"/></g></svg><span>9 788936 434120</span></div>
       <div class="scanline" aria-hidden="true"></div>
@@ -447,17 +447,29 @@ async function startCam(){
   scanner ??= new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13], useBarCodeDetectorIfSupported: true, verbose: false });
   pill('카메라를 켜는 중…', 'busy');
   try {
-    await scanner.start({ facingMode: 'environment' }, { fps: 12, disableFlip: true }, code => {
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, disableFlip: true,
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } }, code => {
       if (code === lastCode || busy) return;
       lastCode = code; setTimeout(() => lastCode = '', 3000);
       handle(code);
     }, () => {});
     camOn = true;
     if (view !== 'scan'){ stopCam(); return; }
-    $('frame').classList.add('live'); pill('바코드를 찾는 중…');
+    $('frame').classList.add('live'); pill('바코드를 찾는 중… 15~20cm 떨어져서 비춰주세요');
+    tuneCamera();
   } catch {
     pill('카메라를 켤 수 없어요. 권한을 허용하거나 앨범·ISBN 입력을 써주세요.', 'err');
   }
+}
+/* 가까이 대면 초점이 안 맞아서, 살짝 확대해 두고 조금 떨어져서 찍게 해요 */
+async function tuneCamera(){
+  try {
+    const cap = scanner.getRunningTrackCapabilities?.() || {};
+    const adv = {};
+    if (cap.focusMode?.includes('continuous')) adv.focusMode = 'continuous';
+    if (cap.zoom && cap.zoom.max >= 1.5) adv.zoom = Math.min(2, cap.zoom.max);
+    if (Object.keys(adv).length) await scanner.applyVideoConstraints({ advanced: [adv] });
+  } catch {}
 }
 async function stopCam(){
   if (scanner && camOn){ camOn = false; try { await scanner.stop(); } catch {} }
@@ -483,7 +495,7 @@ $('shutter').addEventListener('click', async () => {
   pill('사진에서 바코드 읽는 중…', 'busy');
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
   try { handle(await decodeFile(new File([blob], 'shot.jpg', { type: 'image/jpeg' }))); }
-  catch { pill('바코드를 못 찾았어요. 조금 더 가까이 비춰주세요.', 'err'); }
+  catch { pill('바코드를 못 찾았어요. 사각형 가운데에 바코드 전체가 선명하게 들어오게 해주세요.', 'err'); }
 });
 $('fileIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
