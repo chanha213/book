@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6F3EE">
-<title>내 서재 · 책 바코드 스캐너</title>
+<meta name="theme-color" content="#F3F6F9">
+<title>꽂다 · 내 서재</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#F6F3EE;--card:#fff;--ink:#1C1B19;--mute:#5E5A52;--line:#E2DDD3;--soft:#ECE7DE;--acc:#2F5D50;--mint:#8FD3B8;
+:root{color-scheme:light;--bg:#F3F6F9;--card:#fff;--ink:#0E1621;--mute:#556270;--line:#DCE3EA;--soft:#EEF2F7;--acc:#2A56C6;--mint:#7CC4FF;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg)}
@@ -16,7 +16,7 @@ body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--mint);outline-offset:2px}
-.serif{font-family:"Noto Serif KR",serif}
+.serif{font-family:"Noto Sans KR",system-ui,sans-serif}
 .app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;background:var(--bg)}
 .view{display:none;min-height:100dvh}.view.on{display:block}
 .pad{padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 108px)}
@@ -43,7 +43,7 @@ h1.big{margin:12px 0 18px;font-size:28px;line-height:1.3;font-weight:700;letter-
 .bk{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;text-align:left}
 .bk .t{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk .s{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-5px}
-.cover{position:relative;aspect-ratio:2/3;width:100%;border-radius:4px 10px 10px 4px;overflow:hidden;box-shadow:0 6px 14px rgba(28,27,25,.14);padding:12px 10px 10px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.cover{position:relative;aspect-ratio:2/3;width:100%;border-radius:4px 10px 10px 4px;overflow:hidden;box-shadow:0 6px 14px rgba(14,22,33,.14);padding:12px 10px 10px 14px;display:flex;flex-direction:column;justify-content:space-between}
 .cover .ct{font-size:14px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .cover .ca{font-size:10px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -65,14 +65,14 @@ nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);min-height:44px}
 nav.tabs a.on{color:var(--acc);font-weight:700}
 nav.tabs a.fab{margin-top:-26px}
-nav.tabs .fab span{width:60px;height:60px;border-radius:30px;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,93,80,.35);border:4px solid var(--bg)}
+nav.tabs .fab span{width:60px;height:60px;border-radius:30px;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(42,86,198,.35);border:4px solid var(--bg)}
 body.noTabs nav.tabs{display:none}
 
 /* 스캔 */
-#v-scan{background:#141613;color:#fff;position:relative;overflow:hidden;height:100dvh}
+#v-scan{background:#0B1118;color:#fff;position:relative;overflow:hidden;height:100dvh}
 #reader{position:absolute;inset:0}
 #reader video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.scan-dim{position:absolute;inset:0;background:radial-gradient(ellipse 70% 30% at 50% 38%,transparent 60%,rgba(10,11,9,.55) 100%);pointer-events:none}
+.scan-dim{position:absolute;inset:0;background:radial-gradient(ellipse 70% 30% at 50% 38%,transparent 60%,rgba(7,11,16,.55) 100%);pointer-events:none}
 .scan-top{position:absolute;left:0;right:0;top:calc(var(--st) + 16px);padding:0 16px;display:flex;justify-content:space-between;align-items:center;z-index:2}
 .scan-top .icon-btn{border:0;background:rgba(255,255,255,.14);color:#fff}
 .scan-top .icon-btn.lit{background:#F4D35E;color:var(--ink)}
@@ -88,7 +88,7 @@ body.noTabs nav.tabs{display:none}
 .ghost{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:200px;height:104px;background:#fff;border-radius:4px;padding:10px 14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.9}
 .ghost span{font-size:11px;letter-spacing:2px;color:var(--ink)}
 .live .ghost{display:none}
-.scanline{position:absolute;left:14px;right:14px;top:12px;height:2px;background:var(--mint);box-shadow:0 0 12px 3px rgba(143,211,184,.7);animation:sweep 2.4s ease-in-out infinite}
+.scanline{position:absolute;left:14px;right:14px;top:12px;height:2px;background:var(--mint);box-shadow:0 0 12px 3px rgba(124,196,255,.7);animation:sweep 2.4s ease-in-out infinite}
 @keyframes sweep{0%,100%{top:12px}50%{top:166px}}
 @media(prefers-reduced-motion:reduce){.scanline{animation:none;top:88px}}
 .modes{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.14)}
@@ -102,13 +102,13 @@ body.noTabs nav.tabs{display:none}
 .cand b{display:block;font-size:15px;line-height:1.35}.cand small{display:block;color:var(--mute);font-size:13px}
 .ocr{font-size:12px;color:var(--mute);margin:8px 0 0}
 .camtools{display:flex;gap:8px}
-.camtools button{min-height:40px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,22,19,.55);color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+.camtools button{min-height:40px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(11,17,24,.55);color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
 .camtools button[aria-pressed=true]{background:#fff;color:var(--ink)}
-.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(20,22,19,.6);backdrop-filter:blur(6px);font-size:13px;color:#BFE8D7;max-width:90%;text-align:center}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(11,17,24,.6);backdrop-filter:blur(6px);font-size:13px;color:#BFE3FF;max-width:90%;text-align:center}
 .pill i{width:8px;height:8px;border-radius:4px;background:var(--mint);flex:none}
 .pill.err{color:#FFD2CC}.pill.err i{background:#FF8A7A}
 .pill.busy i{animation:blink .8s infinite alternate}@keyframes blink{to{opacity:.2}}
-.scan-sheet{position:absolute;left:0;right:0;bottom:0;padding:26px 24px calc(var(--sb) + 32px);background:#0C0D0B;border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:22px;z-index:2}
+.scan-sheet{position:absolute;left:0;right:0;bottom:0;padding:26px 24px calc(var(--sb) + 32px);background:#070B10;border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:22px;z-index:2}
 .scan-sheet .row{display:flex;justify-content:space-between;align-items:center}
 .side{width:88px;min-height:44px;border:0;background:transparent;color:rgba(255,255,255,.85);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;cursor:pointer}
 .side input{position:absolute;width:1px;height:1px;opacity:0}
@@ -123,8 +123,8 @@ body.noTabs nav.tabs{display:none}
 .plain{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;border-radius:22px}
 .res{padding:12px 24px calc(var(--sb) + 110px);display:flex;flex-direction:column;align-items:center;gap:14px}
 .tag{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700}
-.tag.new{background:#DCEBE4;color:#1F4A3E}.tag.own{background:#FBEBD3;color:#7A4A0C}
-.res .cover{width:128px;padding:18px 14px 14px 20px;box-shadow:0 14px 28px rgba(28,27,25,.22)}
+.tag.new{background:#DDE7FA;color:#1D3F8F}.tag.own{background:#FBEBD3;color:#7A4A0C}
+.res .cover{width:128px;padding:18px 14px 14px 20px;box-shadow:0 14px 28px rgba(14,22,33,.22)}
 .res .cover .ct{font-size:20px}.res .cover .ca{font-size:11px}
 .res h1{margin:0;font-size:24px;line-height:1.3;text-align:center;text-wrap:balance}
 .res .by{margin:-8px 0 0;font-size:14px;color:var(--mute);text-align:center}
@@ -136,16 +136,16 @@ body.noTabs nav.tabs{display:none}
 .field>span{font-size:14px;font-weight:700}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px}
 .seg button{min-height:44px;border:0;border-radius:10px;font-size:14px;font-weight:500;background:transparent;color:var(--mute)}
-.seg button[aria-checked=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(28,27,25,.16)}
+.seg button[aria-checked=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(14,22,33,.16)}
 .prog{display:flex;align-items:center;gap:12px}.prog input{flex:1;accent-color:var(--acc);height:44px}.prog b{width:44px;text-align:right;font-size:14px}
 .line-btn{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left}
 .line-btn .k{font-size:14px;color:var(--mute)}.line-btn .v{font-size:14px;font-weight:700;flex:1;text-align:right}
-.desc{width:100%;font-size:14px;color:#3C3A35;margin:0;white-space:pre-line}
+.desc{width:100%;font-size:14px;color:#3E4C5E;margin:0;white-space:pre-line}
 .ext{width:100%;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
 .ext a{color:var(--acc);font-weight:700;padding:8px 0}
 .res .src{width:100%;font-size:12px;color:var(--mute);margin:0}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:14px 20px calc(var(--sb) + 20px);background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr;gap:10px;z-index:10}
-.btn{min-height:54px;border-radius:14px;border:1px solid #CFC8BB;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.btn{min-height:54px;border-radius:14px;border:1px solid #C3CDD8;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 
 /* 서재 */
@@ -156,7 +156,7 @@ body.noTabs nav.tabs{display:none}
 .toggle button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px}
 .search input{flex:1;border:0;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
-.search input::placeholder{color:#7A756C}
+.search input::placeholder{color:#7B8794}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
 .chips button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;white-space:nowrap}
 .chips button span{font-weight:500;opacity:.75}
@@ -184,8 +184,48 @@ body.noTabs nav.tabs{display:none}
 .state i{width:10px;height:10px;border-radius:5px;background:#C9563C}.state.ok i{background:var(--acc)}
 textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family:ui-monospace,monospace}
 
+/* 로그인·가입 */
+.auth{padding:calc(var(--st) + 64px) 24px calc(var(--sb) + 110px)}
+.spines{display:flex;align-items:flex-end;gap:5px;height:132px;padding-left:4px}
+.spines i{display:block;border-radius:3px}
+.spines .mark{margin-left:26px;width:74px;height:74px;border-radius:22px;background:var(--acc);display:flex;align-items:center;justify-content:center;align-self:center}
+.shelfline{height:2px;background:#D3DBE4;margin-bottom:28px}
+.brand{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--acc)}
+.auth h1{margin:0;font-size:28px;line-height:1.35;font-weight:700;letter-spacing:-.5px}
+.auth .lead{margin:10px 0 0;font-size:15px;color:var(--mute)}
+.socials{display:flex;flex-direction:column;gap:10px;margin-top:32px}
+.soc{position:relative;height:52px;border-radius:12px;border:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;width:100%}
+.soc svg{position:absolute;left:18px}
+.soc.kakao{background:#FEE500;color:rgba(0,0,0,.85)}.soc.naver{background:#03C75A;color:#fff}
+.soc.google{background:#fff;border:1px solid #D5DCE4;color:#1F1F1F}.soc.apple{background:#000;color:#fff}
+.recent{position:absolute;right:12px;top:-11px;padding:3px 8px;border-radius:8px;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
+.altlinks{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:14px;font-size:14px;color:var(--mute)}
+.altlinks button{border:0;background:none;padding:12px 10px;color:inherit}
+.altlinks span{width:1px;height:12px;background:#C3CDD8}
+.legal{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 28px);width:min(432px,calc(100% - 48px));margin:0;text-align:center;font-size:12px;line-height:1.6;color:#5F6B79}
+.legal button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font-size:12px}
+.su{padding:12px 24px calc(var(--sb) + 110px);display:flex;flex-direction:column;gap:12px}
+.su h1{margin:0;font-size:26px;line-height:1.38;font-weight:700;letter-spacing:-.5px}
+.via{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px}
+.nickbox{display:flex;align-items:center;height:52px;padding:0 14px;background:#fff;border:2px solid var(--acc);border-radius:14px}
+.nickbox input{flex:1;border:0;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
+.nickbox span{font-size:12px;color:#5F6B79}
+.terms{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 16px 8px}
+.chk{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-size:14px;text-align:left;padding:0}
+.chk.all{min-height:56px;font-size:16px;font-weight:700;border-bottom:1px solid #E6EBF1}
+.chk .dot{width:24px;height:24px;border-radius:12px;border:2px solid #C3CDD8;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.chk[aria-checked=true] .dot{background:var(--acc);border-color:var(--acc)}
+.chk .tick{stroke:#C3CDD8}.chk[aria-checked=true] .tick{stroke:var(--acc)}
+.chk em{font-style:normal;font-weight:700;color:#5F6B79}.chk em.req{color:var(--acc)}
+.trow{display:flex;align-items:center}.trow .chk{flex:1}
+.trow button.more{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:flex-end}
+.btn[disabled]{background:#DCE2E9;border-color:#DCE2E9;color:#5F6B79}
+.dock.one{grid-template-columns:1fr}
+.prof{display:flex;align-items:center;gap:12px}
+.prof .av{width:48px;height:48px;border-radius:24px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+
 /* 시트·토스트 */
-.veil{position:fixed;inset:0;background:rgba(20,22,19,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.veil{position:fixed;inset:0;background:rgba(11,17,24,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
 .sheet{width:100%;max-width:480px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--sb) + 24px);color:var(--ink)}
 .sheet h3{margin:0 0 12px;font-size:18px}
@@ -200,10 +240,51 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 <body>
 <div class="app">
 
+<!-- 00 로그인 -->
+<section class="view" id="v-login"><div class="auth">
+  <div class="spines" aria-hidden="true">
+    <i style="width:26px;height:104px;background:#2A56C6"></i><i style="width:20px;height:122px;background:#4A6FA5"></i>
+    <i style="width:30px;height:92px;background:#DCE4EE;border:1px solid #C9D3DF"></i><i style="width:22px;height:116px;background:#3C4A6B"></i>
+    <i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:4px"></i>
+    <span class="mark"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg></span>
+  </div>
+  <div class="shelfline"></div>
+  <p class="brand">꽂다</p>
+  <h1>찍으면 알려주고,<br>꽂으면 기억해요</h1>
+  <p class="lead">바코드 한 번으로 내 서재를 정리해 보세요</p>
+  <div class="socials">
+    <div style="position:relative"><button class="soc kakao" data-prov="kakao"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3.5C6.8 3.5 2.6 6.8 2.6 10.9c0 2.6 1.8 4.9 4.4 6.2l-1 3.8c-.1.3.3.6.6.4l4.4-2.9c.3 0 .7.1 1 .1 5.2 0 9.4-3.3 9.4-7.4S17.2 3.5 12 3.5z" fill="#000"/></svg>카카오로 시작하기</button><span class="recent hide" data-recent="kakao">최근 로그인</span></div>
+    <div style="position:relative"><button class="soc naver" data-prov="naver"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="left:20px"><path d="M16.1 12.8 7.6 1H1v22h6.9V11.2L16.4 23H23V1h-6.9z" fill="#fff"/></svg>네이버로 시작하기</button><span class="recent hide" data-recent="naver">최근 로그인</span></div>
+    <div style="position:relative"><button class="soc google" data-prov="google"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Google로 시작하기</button><span class="recent hide" data-recent="google">최근 로그인</span></div>
+    <div style="position:relative"><button class="soc apple" data-prov="apple"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="#fff" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.28-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.67zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.68-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>Apple로 시작하기</button><span class="recent hide" data-recent="apple">최근 로그인</span></div>
+  </div>
+  <div class="altlinks"><button data-prov="email">이메일로 가입</button><span aria-hidden="true"></span><button id="browseBtn">둘러보기</button></div>
+  <p class="legal">시작하면 <button data-doc="tos">이용약관</button> 및 <button data-doc="privacy">개인정보 처리방침</button>에<br>동의하는 것으로 간주합니다.</p>
+</div></section>
+
+<!-- 00-1 가입 마무리 -->
+<section class="view" id="v-signup">
+  <div class="topbar">
+    <a class="plain" href="#login" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span style="font-size:13px;color:var(--mute)">거의 다 왔어요</span><span style="width:44px"></span>
+  </div>
+  <div class="su">
+    <h1>환영해요!<br>서재 이름표를 만들어 볼까요?</h1>
+    <div class="via" id="via"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+      <label for="nick" style="font-size:14px;font-weight:700">닉네임</label>
+      <div class="nickbox"><input id="nick" type="text" maxlength="10" autocomplete="nickname"><span id="nickLen">0/10</span></div>
+      <span style="font-size:12px;color:var(--mute)">서재와 독서 기록에 표시돼요. 나중에 바꿀 수 있어요.</span>
+    </div>
+    <div class="terms" id="terms"></div>
+  </div>
+  <div class="dock one"><button class="btn pri" id="startBtn" disabled>필수 약관에 동의해 주세요</button></div>
+</section>
+
 <!-- 01 홈 -->
 <section class="view" id="v-home"><div class="pad">
   <div class="hello">
-    <p>안녕하세요, 독서가님</p>
+    <p id="hello">안녕하세요, 독서가님</p>
     <a class="icon-btn" href="#my" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </div>
   <h1 class="big serif">오늘은 어떤 책을<br>꽂아볼까요?</h1>
@@ -235,7 +316,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div class="scan-mid">
     <p id="scanHint">책 뒷면의 <b>ISBN 바코드</b>를 가로로<br>사각형 가운데에 맞춰주세요</p>
     <div class="frame" id="frame"><i></i><i></i><i></i><i></i>
-      <div class="ghost" aria-hidden="true"><svg width="172" height="66" viewBox="0 0 172 66"><g fill="#1C1B19"><rect x="0" width="3" height="66"/><rect x="5" width="1.5" height="66"/><rect x="10" width="4" height="58"/><rect x="17" width="2" height="58"/><rect x="22" width="1.5" height="58"/><rect x="27" width="5" height="58"/><rect x="35" width="2" height="58"/><rect x="40" width="3" height="58"/><rect x="47" width="1.5" height="58"/><rect x="52" width="4" height="58"/><rect x="59" width="2" height="58"/><rect x="64" width="3" height="58"/><rect x="70" width="1.5" height="58"/><rect x="74" width="5" height="58"/><rect x="83" width="1.5" height="66"/><rect x="87" width="1.5" height="66"/><rect x="92" width="3" height="58"/><rect x="98" width="1.5" height="58"/><rect x="103" width="4" height="58"/><rect x="110" width="2" height="58"/><rect x="115" width="5" height="58"/><rect x="123" width="1.5" height="58"/><rect x="128" width="3" height="58"/><rect x="134" width="2" height="58"/><rect x="139" width="4" height="58"/><rect x="146" width="1.5" height="58"/><rect x="151" width="3" height="58"/><rect x="157" width="2" height="58"/><rect x="165" width="1.5" height="66"/><rect x="169" width="3" height="66"/></g></svg><span>9 788936 434120</span></div>
+      <div class="ghost" aria-hidden="true"><svg width="172" height="66" viewBox="0 0 172 66"><g fill="#0E1621"><rect x="0" width="3" height="66"/><rect x="5" width="1.5" height="66"/><rect x="10" width="4" height="58"/><rect x="17" width="2" height="58"/><rect x="22" width="1.5" height="58"/><rect x="27" width="5" height="58"/><rect x="35" width="2" height="58"/><rect x="40" width="3" height="58"/><rect x="47" width="1.5" height="58"/><rect x="52" width="4" height="58"/><rect x="59" width="2" height="58"/><rect x="64" width="3" height="58"/><rect x="70" width="1.5" height="58"/><rect x="74" width="5" height="58"/><rect x="83" width="1.5" height="66"/><rect x="87" width="1.5" height="66"/><rect x="92" width="3" height="58"/><rect x="98" width="1.5" height="58"/><rect x="103" width="4" height="58"/><rect x="110" width="2" height="58"/><rect x="115" width="5" height="58"/><rect x="123" width="1.5" height="58"/><rect x="128" width="3" height="58"/><rect x="134" width="2" height="58"/><rect x="139" width="4" height="58"/><rect x="146" width="1.5" height="58"/><rect x="151" width="3" height="58"/><rect x="157" width="2" height="58"/><rect x="165" width="1.5" height="66"/><rect x="169" width="3" height="66"/></g></svg><span>9 788936 434120</span></div>
       <div class="scanline" aria-hidden="true"></div>
     </div>
     <div class="pill" id="pill" role="status"><i></i><span id="pillText">카메라를 켜는 중…</span></div>
@@ -275,7 +356,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
       <button id="listBtn" aria-label="목록 보기" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
     </div>
   </div>
-  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" id="q" placeholder="제목, 저자로 내 책 찾기" aria-label="서재 검색"></label>
   <div class="chips" role="tablist" aria-label="읽기 상태 필터" id="filters"></div>
   <div class="meta"><span id="shownCount">0권</span><button id="sortBtn"><span id="sortLabel">최근 추가순</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
@@ -285,6 +366,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 <!-- 마이 -->
 <section class="view" id="v-my"><div class="pad">
   <div class="lib-head"><h1 class="serif">마이</h1></div>
+  <div class="card" id="profCard"></div>
   <div class="card">
     <h2>카카오 책 검색 API 키</h2>
     <div class="state" id="keyState"><i></i><span></span></div>
@@ -342,7 +424,7 @@ let toastT;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
 /* ---------- 표지 ---------- */
-const PAL = [['#E8DCC4','#2B2620'],['#C9563C','#FFF6EE'],['#2F5D50','#F2EEE4'],['#3C4A6B','#F2EEE4'],['#B9C7A5','#23301C'],['#1C1B19','#E9E3D6'],['#24324A','#F4D35E'],['#EBC9B8','#3A2418'],['#6B5A8E','#FFF6EE']];
+const PAL = [['#DCE4EE','#1A2533'],['#4A6FA5','#F4F7FB'],['#2A56C6','#EEF2F7'],['#3C4A6B','#EEF2F7'],['#A9C4CF','#142430'],['#0E1621','#DDE5EE'],['#24324A','#F4D35E'],['#C9D3DF','#1E2A38'],['#5B6B8C','#F4F7FB']];
 const palOf = b => { let h = 2166136261; for (const c of (b.isbn || b.title || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return PAL[(h >>> 0) % PAL.length]; };
 const authorsOf = b => (b.authors || []).join(', ');
 function cover(b, badge){
@@ -423,28 +505,88 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['home', 'scan', 'result', 'library', 'my'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'my'];
 let view = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
   if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
   if (!VIEWS.includes(h) || (h === 'result' && !current)) h = 'home';
+  if ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia)){
+    if (raw !== 'login'){ location.replace('#login'); return; }
+    h = 'login';
+  }
   if (view === 'scan' && h !== 'scan') stopCam();
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', h === 'scan' || h === 'result');
-  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#141613' : '#F6F3EE';
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup'].includes(h));
+  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : '#F3F6F9';
   const tab = raw === 'want' ? 'want' : h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ home: renderHome, scan: startCam, result: renderResult, library: renderLib, my: renderMy })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, my: renderMy })[h]();
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 document.querySelector('nav.tabs a[data-tab=library]').addEventListener('click', () => { libFilter = 'all'; });
 
+/* ---------- 00 로그인 · 가입 ----------
+   지금은 서버가 없어서 소셜 계정과 실제로 연결하지는 않아요.
+   어떤 버튼으로 시작했는지만 기억하고, 프로필(닉네임·약관 동의)은 이 기기에 저장해요. */
+let profile = store.get('profile', null), signupVia = '', agree = {};
+const PROV = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 'Apple', email: '이메일' };
+const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['age', true, '만 14세 이상입니다'], ['marketing', false, '신간·이벤트 소식 받기']];
+const DOCS = {
+  tos: ['서비스 이용약관', '꽂다는 개인이 소장한 책을 정리하는 무료 도구예요. 책 정보는 카카오·Google Books·Open Library에서 가져오며 정확하지 않을 수 있어요. 서비스는 예고 없이 바뀌거나 중단될 수 있어요.'],
+  privacy: ['개인정보 수집·이용 동의', '현재 꽂다는 서버가 없어서 닉네임, 서재 기록, 카카오 API 키를 이 기기의 브라우저에만 저장해요. 다른 곳으로 보내지 않아요. 브라우저 기록을 지우면 함께 지워지니 마이 탭에서 백업해 두세요.'],
+  age: ['만 14세 이상 확인', '만 14세 미만은 보호자 동의가 필요해요.'],
+  marketing: ['신간·이벤트 소식', '선택 항목이에요. 지금은 알림을 보내는 기능이 없어서 동의 여부만 기억해요.']
+};
+function showDoc(id){ const [t, b] = DOCS[id]; sheet(`<h3>${esc(t)}</h3><p style="margin:0;color:var(--mute);font-size:14px">${esc(b)}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
+function renderLogin(){
+  const last = store.get('lastProv', '');
+  document.querySelectorAll('[data-recent]').forEach(el => el.classList.toggle('hide', el.dataset.recent !== last));
+}
+document.querySelectorAll('[data-prov]').forEach(btn => btn.addEventListener('click', () => {
+  signupVia = btn.dataset.prov; agree = { tos: false, privacy: false, age: false, marketing: false };
+  if (signupVia !== 'email') toast(`${PROV[signupVia]} 계정 연결은 아직 준비 중이에요. 이 기기에 서재를 만들어 시작할게요`);
+  location.hash = 'signup';
+}));
+$('browseBtn').addEventListener('click', () => { store.set('browse', true); location.hash = 'home'; });
+document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => showDoc(b.dataset.doc)));
+function renderSignup(){
+  $('via').textContent = signupVia === 'email' ? '이 기기에서 시작해요' : `${PROV[signupVia]}로 시작 · 계정 연결은 준비 중이라 이 기기에 저장돼요`;
+  if (!$('nick').value) $('nick').value = profile?.nick || '책벌레';
+  renderTerms();
+}
+function renderTerms(){
+  const all = TERMS.every(([id]) => agree[id]);
+  const tick = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="tick" d="M6 12.5l4 4L18 8.5"/></svg>';
+  $('terms').innerHTML = `<button class="chk all" role="checkbox" aria-checked="${all}" data-t="all"><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>약관 전체 동의</button>` +
+    TERMS.map(([id, req, label]) => `<div class="trow"><button class="chk" role="checkbox" aria-checked="${!!agree[id]}" data-t="${id}">${tick}<span><em class="${req ? 'req' : ''}">${req ? '[필수]' : '[선택]'}</em> ${esc(label)}</span></button>
+      <button class="more" data-doc2="${id}" aria-label="${esc(label)} 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8793A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>`).join('');
+  const nick = $('nick').value.trim();
+  $('nickLen').textContent = `${$('nick').value.length}/10`;
+  const ready = TERMS.filter(t => t[1]).every(([id]) => agree[id]) && nick.length > 0;
+  $('startBtn').disabled = !ready;
+  $('startBtn').textContent = ready ? '내 서재 시작하기' : nick ? '필수 약관에 동의해 주세요' : '닉네임을 입력해 주세요';
+}
+$('terms').addEventListener('click', e => {
+  const d = e.target.closest('[data-doc2]'); if (d) return showDoc(d.dataset.doc2);
+  const c = e.target.closest('[data-t]'); if (!c) return;
+  if (c.dataset.t === 'all'){ const v = !TERMS.every(([id]) => agree[id]); TERMS.forEach(([id]) => agree[id] = v); }
+  else agree[c.dataset.t] = !agree[c.dataset.t];
+  renderTerms();
+});
+$('nick').addEventListener('input', renderTerms);
+$('startBtn').addEventListener('click', () => {
+  profile = { nick: $('nick').value.trim(), via: signupVia, marketing: !!agree.marketing, agreedAt: Date.now() };
+  store.set('profile', profile); store.set('lastProv', signupVia); store.set('browse', false);
+  toast(`${profile.nick}님, 환영해요!`); location.hash = 'home';
+});
+
 /* ---------- 01 홈 ---------- */
 function renderHome(){
+  $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   $('keyNotice').classList.toggle('hide', !!getKey());
   const n = s => lib.filter(b => b.status === s).length;
   $('stAll').innerHTML = `${lib.length}<small> 권</small>`;
@@ -847,8 +989,8 @@ function renderResult(){
     <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>
     ${b.status === 'reading' ? `<div class="field"><span>얼마나 읽었나요</span><div class="prog"><input type="range" id="prog" min="0" max="100" step="1" value="${+b.progress || 0}" aria-label="읽은 정도"><b id="progV">${+b.progress || 0}%</b></div></div>` : ''}
-    <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
-      <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
+      <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
@@ -919,6 +1061,10 @@ $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libM
 
 /* ---------- 마이 ---------- */
 function renderMy(){
+  $('profCard').innerHTML = profile
+    ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중</small></span></div>
+       <div class="inrow" style="margin-top:14px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>`
+    : `<h2>둘러보는 중이에요</h2><p>닉네임을 만들면 홈에서 이름으로 불러드려요. 서재 기록은 그대로 유지돼요.</p><button class="sbtn" id="goLogin" type="button">시작하기</button>`;
   const k = getKey();
   $('keyState').className = 'state' + (k ? ' ok' : '');
   $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : '키가 없어요 · 지금은 해외 DB로만 찾아요';
@@ -941,6 +1087,13 @@ $('testKey').addEventListener('click', async () => {
     $('testOut').textContent = d ? `✓ 정상이에요: 「${d.title}」 ${d.publisher || ''}` : '연결은 되지만 결과가 비어 있어요.';
   } catch (er){ $('testOut').textContent = '✕ ' + kakaoHelp(er); }
   const last = store.get('kakaoLast', ''); if (last) $('testOut').textContent += `\n마지막 스캔 때 카카오 결과: ${last}`;
+});
+$('profCard').addEventListener('click', e => {
+  if (e.target.closest('#goLogin')){ store.set('browse', false); location.hash = 'login'; }
+  if (e.target.closest('#logout')) sheet(`<h3>로그아웃할까요?</h3><p style="margin:0;color:var(--mute)">서재 기록은 이 기기에 그대로 남아요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doOut">로그아웃</button></div>`,
+    s => s.querySelector('#doOut').addEventListener('click', () => { profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); location.hash = 'login'; }));
+  if (e.target.closest('#editNick')) sheet(`<h3>닉네임 바꾸기</h3><form class="inrow" id="nickForm"><input class="inp" id="nick2" maxlength="10" value="${esc(profile.nick)}" aria-label="닉네임"><button class="sbtn">저장</button></form>`,
+    s => s.querySelector('#nickForm').addEventListener('submit', ev => { ev.preventDefault(); const v = s.querySelector('#nick2').value.trim(); if (!v) return; profile.nick = v; store.set('profile', profile); closeSheet(); renderMy(); toast('닉네임을 바꿨어요'); }));
 });
 $('clearKey').addEventListener('click', () => { store.set('kakaoKey', ''); renderMy(); toast('카카오 키를 지웠어요'); });
 $('copyBak').addEventListener('click', async () => {
