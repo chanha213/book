@@ -244,6 +244,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div class="scan-sheet">
     <div class="row">
       <label class="side"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>앨범에서<input type="file" id="fileIn" accept="image/*"></label>
+      <input type="file" id="camIn" accept="image/*" capture="environment" class="hide" aria-hidden="true" tabindex="-1">
       <button class="shutter" id="shutter" aria-label="촬영해서 인식하기"><span></span></button>
       <button class="side" id="isbnBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>직접 검색</button>
     </div>
@@ -638,23 +639,46 @@ async function decodeImage(img, w, h){
   }
   throw new Error('no barcode');
 }
+/* 셔터: 미리보기 영상은 브라우저가 화질을 낮춰 보내는 경우가 많아서,
+   카메라 센서 원본 해상도로 사진을 찍어요(ImageCapture). 안 되면 폰 기본 카메라 앱을 열어요. */
+async function takePhoto(){
+  const ic = new ImageCapture(track);
+  let opts = {};
+  try { const pc = await ic.getPhotoCapabilities(); if (pc.imageWidth?.max) opts = { imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max }; } catch {}
+  const blob = await Promise.race([ic.takePhoto(opts), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 6000))]);
+  return createImageBitmap(blob, { imageOrientation: 'from-image' });
+}
 $('shutter').addEventListener('click', async () => {
-  if (!camOn || !video.videoWidth) return toast('카메라가 켜지지 않았어요. 앨범에서 사진을 골라주세요');
-  if (mode === 'cover'){ busy = true; await coverFlow(prepCanvas(video, video.videoWidth, video.videoHeight, coverCrop())); busy = false; return; }
-  pill('사진에서 바코드 읽는 중…', 'busy');
-  try { handle(await decodeImage(video, video.videoWidth, video.videoHeight)); }
-  catch { pill('바코드를 못 찾았어요. 사각형 가운데에 바코드 전체가 선명하게 들어오게 해주세요.', 'err'); }
+  if (!camOn || !video.videoWidth || !track) return $('camIn').click();
+  if (!('ImageCapture' in window)) return $('camIn').click();
+  busy = true;
+  pill('사진 찍는 중… 움직이지 마세요', 'busy');
+  let bmp = null;
+  try { bmp = await takePhoto(); } catch {}
+  if (!camOn){ busy = false; return; }
+  try {
+    if (mode === 'cover'){
+      if (bmp) await coverFlow(prepCanvas(bmp, bmp.width, bmp.height), `${bmp.width}×${bmp.height}`);
+      else await coverFlow(prepCanvas(video, video.videoWidth, video.videoHeight), `${video.videoWidth}×${video.videoHeight} (영상)`);
+      busy = false; return;
+    }
+    pill('사진에서 바코드 읽는 중…', 'busy');
+    busy = false;
+    handle(bmp ? await decodeImage(bmp, bmp.width, bmp.height) : await decodeImage(video, video.videoWidth, video.videoHeight));
+  } catch { busy = false; pill('바코드를 못 찾았어요. 사각형 가운데에 바코드 전체가 선명하게 들어오게 해주세요.', 'err'); }
 });
-$('fileIn').addEventListener('change', async e => {
+$('camIn').addEventListener('change', e => photoIn(e));
+$('fileIn').addEventListener('change', e => photoIn(e));
+async function photoIn(e){
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   pill('사진에서 바코드 읽는 중…', 'busy');
   await nativeReady;
   try {
     const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
-    if (mode === 'cover'){ busy = true; await coverFlow(prepCanvas(bmp, bmp.width, bmp.height)); busy = false; return; }
+    if (mode === 'cover'){ busy = true; await coverFlow(prepCanvas(bmp, bmp.width, bmp.height), `${bmp.width}×${bmp.height}`); busy = false; return; }
     handle(await decodeImage(bmp, bmp.width, bmp.height));
   } catch { pill('사진에서 바코드를 못 찾았어요. 바코드가 크고 선명하게 나오게 찍어주세요.', 'err'); }
-});
+}
 $('isbnBtn').addEventListener('click', () => showCands('', null));
 
 /* ---------- 표지로 찾기 ----------
@@ -689,21 +713,12 @@ function loadOCR(){
 /* 그림을 회색조로, 긴 변 1600px 안팎으로 맞추고 대비를 올려요 */
 function prepCanvas(img, w, h, crop){
   const [sx, sy, sw, sh] = crop || [0, 0, w, h];
-  const k = Math.min(2, 1600 / Math.max(sw, sh));
+  const k = Math.min(2, 2000 / Math.max(sw, sh));
   const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.filter = 'grayscale(1) contrast(1.35)';
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
-}
-/* 영상에서 화면의 표지 사각형 부분(약간 넉넉하게)만 잘라요 */
-function coverCrop(){
-  const vw = video.videoWidth, vh = video.videoHeight, R = $('reader').getBoundingClientRect(), F = $('frame').getBoundingClientRect();
-  const sc = Math.max(R.width / vw, R.height / vh), ox = (R.width - vw * sc) / 2, oy = (R.height - vh * sc) / 2;
-  const pad = 24;
-  let x = (F.left - R.left - pad - ox) / sc, y = (F.top - R.top - pad - oy) / sc, w = (F.width + pad * 2) / sc, h = (F.height + pad * 2) / sc;
-  x = Math.max(0, x); y = Math.max(0, y); w = Math.min(vw - x, w); h = Math.min(vh - y, h);
-  return [x, y, w, h];
 }
 const cleanLine = t => t.replace(/[^0-9A-Za-z가-힣\s:·,'&-]/g, ' ').replace(/\s+/g, ' ').trim();
 /* 글자 크기(줄 높이)가 큰 줄부터 = 제목일 가능성이 높아요 */
@@ -716,10 +731,11 @@ async function readCover(canvas){
   lines.sort((a, b) => b.h - a.h);
   return lines.slice(0, 4).map(l => l.t);
 }
-async function coverFlow(canvas){
+async function coverFlow(canvas, size){
   try {
     const lines = await readCover(canvas);
     pill(lines.length ? '비슷한 책을 찾는 중…' : '표지 글자를 못 읽었어요', lines.length ? 'busy' : 'err');
+    lastPhoto = size || '';
     const q = lines.slice(0, 2).join(' ').slice(0, 60);
     await showCands(q, lines, coverQueries(lines));
     pill('표지를 맞추고 셔터를 눌러주세요');
@@ -763,7 +779,7 @@ async function searchMulti(qs){
   }));
   return [...book.values()].sort((a, b) => score.get(b.isbn) - score.get(a.isbn)).slice(0, 12);
 }
-let candList = [];
+let candList = [], lastPhoto = '';
 async function showCands(q, ocrLines, multi){
   const render = (list, state) => {
     candList = list;
@@ -771,6 +787,7 @@ async function showCands(q, ocrLines, multi){
       : `<div class="cands">${list.map((b, i) => `<button class="cand" data-c="${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher, (b.date || '').slice(0, 4)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`;
     sheet(`<h3>${ocrLines ? '이 책인가요?' : '책 검색'}</h3>
       <form id="qForm" class="inrow"><input class="inp" id="qIn" value="${esc(q)}" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form>
+      ${ocrLines && lastPhoto ? `<p class="ocr">사진 화질: ${esc(lastPhoto)}</p>` : ''}
       ${ocrLines?.length ? `<p class="ocr">표지에서 읽은 글자: ${esc(ocrLines.join(' / '))} · 틀렸으면 고쳐서 다시 검색하세요</p>` : ''}
       ${!getKey() ? '<p class="ocr">카카오 키가 없어서 국내 책은 잘 안 나올 수 있어요 (마이에서 설정)</p>' : ''}${body}`,
     s => {
