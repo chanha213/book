@@ -582,6 +582,42 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .hide{display:none!important}
+
+/* 독서 목표 · 출석 */
+.gcard{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}.ghead b{font-size:15px}
+.streak{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border-radius:999px;background:#FFF1E6;color:#C2410C;font-size:13px;font-weight:700;white-space:nowrap}
+.gbook{display:flex;gap:12px;align-items:center}
+.gmini{width:40px;height:58px;border-radius:2px 6px 6px 2px;overflow:hidden;flex:none;position:relative}.gmini img{width:100%;height:100%;object-fit:cover;display:block}
+.gtask{font-size:17px;font-weight:700;letter-spacing:-.3px;margin:1px 0 2px}.gsub{display:block;font-size:13px;color:var(--mute);line-height:1.5}
+.gok{color:#15803D}
+.gbar{position:relative;display:block;height:7px;border-radius:4px;background:var(--soft);overflow:hidden;margin:6px 0 4px}
+.gbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:4px}.gbar em{position:absolute;top:0;bottom:0;background:#B9CBF3}
+.gacts{display:flex;gap:8px;margin-top:12px}.gacts .sbtn{flex:1;min-height:44px;padding:0 10px;font-size:14px;white-space:nowrap}
+.sbtn.gfull{display:flex;width:100%;align-items:center;justify-content:center}
+.gnote{margin-top:10px;padding:8px 12px;border-radius:12px;background:#FBEBD3;color:#7A4A0C;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gnote button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;padding:6px 0;font-size:13px;white-space:nowrap}
+.gstreak{display:flex;gap:12px;align-items:center}.gstreak b{font-size:20px;letter-spacing:-.3px}
+.gstreak .fl{width:48px;height:48px;border-radius:16px;background:#FFF1E6;color:#EA580C;display:flex;align-items:center;justify-content:center;flex:none}.gstreak .fl svg{width:26px;height:26px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:16px}
+.wk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.wk i{width:32px;height:32px;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:#fff}
+.wk i.on{background:#FB923C}.wk i.fz{background:#DBEAFE}.wk .td{font-weight:700;color:var(--ink)}
+.rwg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.rwd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:12px;background:var(--soft);font-size:12px;color:var(--mute);text-align:center}
+.rwd small{font-size:11px;opacity:.8}.rwd.on{background:#FFF1E6;color:#9A3412;font-weight:700}
+.sched{display:flex;flex-direction:column;margin-top:14px}
+.sched div{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #EEF2F7;font-size:14px}
+.sched .d{width:62px;color:var(--mute);font-size:11px;line-height:1.35;flex:none}.sched .r{flex:1}.sched .r small{color:var(--mute)}.sched .s{font-size:12px;font-weight:700}
+.sched .today{background:#F2F6FE;margin:0 -10px;padding:9px 10px;border-radius:10px;border-top-color:transparent}
+.gform label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 8px}
+.gpick{display:flex;flex-direction:column;gap:6px;max-height:252px;overflow:auto}
+.gpick button{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.gpick button b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gpick button small{font-size:12px;color:var(--mute)}
+.gpick button[aria-pressed=true]{border-color:var(--acc);background:#F2F6FE;box-shadow:inset 0 0 0 1px var(--acc)}
+.gprev{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.55}
+.ghist{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #EEF2F7}.ghist:first-of-type{border-top:0}
+.ghist b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghist small{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -641,6 +677,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <span class="grow"><b>바코드로 책 추가</b><small>책 뒷면 ISBN 바코드를 비춰주세요</small></span>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </a>
+  <div class="gcard" id="goalCard"></div>
   <a class="notice hide" id="keyNotice" href="#set"><span>카카오 API 키를 넣으면 국내 책 정보가 정확해져요. <b>설정하기 →</b></span></a>
   <div class="stats">
     <div class="stat"><span>소장</span><b id="stAll">0<small> 권</small></b></div>
@@ -905,6 +942,11 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="trustBody"></div>
 </section>
 
+<section class="view" id="v-goal">
+  <div class="sub-top"><a class="ib" href="#home" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>독서 목표</h1></div>
+  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="goalBody"></div>
+</section>
+
 <section class="view" id="v-pay">
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>결제 · 정산</h1></div>
   <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="payBody"></div>
@@ -1062,7 +1104,7 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal'];
 let view = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
@@ -1078,11 +1120,11 @@ function route(){
   if (view !== h) closeSheet();
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const tab = h === 'friends' ? 'my' : h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal })[h]();
   updateReqDot();
   window.scrollTo(0, 0);
 }
@@ -1163,6 +1205,7 @@ function renderHome(){
   const recent = lib.filter(owns).sort((a, b) => b.addedAt - a.addedAt).slice(0, 3);
   $('recent').innerHTML = recent.length ? recent.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}">${cover(b)}<span class="t">${esc(b.title)}</span></button>`).join('')
     : `<div class="empty">아직 꽂은 책이 없어요<br><a href="#scan">첫 책 스캔하기</a></div>`;
+  $('goalCard').innerHTML = goalCardHTML();
   drawPopular(); loadPopular();
   const r = lib.filter(b => b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
   $('readingCard').innerHTML = r ? `<button class="reading" data-isbn="${esc(r.isbn)}">
@@ -2068,7 +2111,8 @@ $('rwPub').addEventListener('click', () => {
   if (plain(draft.body).length < 10) return $('rwBody').focus(), toast('본문을 조금 더 써주세요 (10자 이상)');
   draft.title = draft.title.trim();
   const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
-  toast(r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요'); location.replace('#rpost');
+  const g = goalReviewDone(r);
+  toast(g || (r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요')); location.replace('#rpost');
 });
 $('rwClose').addEventListener('click', () => {
   const leave = () => { draftDirty = false; draft = null; gcPhotos(); location.hash = 'reviews'; };
@@ -2443,6 +2487,7 @@ async function afterCloudProfile(prof){
   profile = { nick: prof.nick, via: sbUser.app_metadata?.provider || 'email', marketing: !!prof.marketing, uid: sbUser.id };
   store.set('profile', profile); store.set('browse', false); store.set('cloudUid', sbUser.id);
   PC[sbUser.id] = { ...PC[sbUser.id], ...prof }; pop.checked = 0;
+  loadGoalCloud().catch(() => {});
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   if (['login', 'signup'].includes(view)){ toast(`${profile.nick}님, 반가워요!`); location.hash = 'home'; }
   else route();
@@ -2450,7 +2495,7 @@ async function afterCloudProfile(prof){
 }
 function clearCloudLocal(){
   cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }; loans = []; market = []; sell = null;
-  lib = []; reviews = []; pushed = { b: {}, r: {} };
+  lib = []; reviews = []; pushed = { b: {}, r: {} }; gs = {}; gsFix(); store.set("goal", gs);
   store.set('library', lib); store.set('reviews', reviews); store.set('cloudPushed', pushed); store.set('cloudUid', '');
 }
 const bookData = b => { const { pgTried, ...d } = b; return d; };
@@ -3090,6 +3135,7 @@ function drawMy(){
       ['#friends', '친구', 'M16 21v-1a5 5 0 0 0-10 0v1M11 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6', reqN ? bdg(`요청 ${reqN}`, 'red') : ''],
       ['#loans', '상호 대출', 'M7 7h11l-3-3M17 17H6l3 3', loanB]]],
     ['내 활동', [
+      ['#goal', '독서 목표', 'M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.3 2-1.3 3.4-2.6 4C12.9 8 11.6 4.6 9 2c.2 3.6-1.6 5.6-3 7.5C4.8 11 5 12.7 5 15c0 4.2 3 7 7 7z', streakOf() ? bdg(`${streakOf()}일 연속`, 'amber') : ''],
       ['#pay', '결제 · 정산', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 15h2', ps ? bdg(`정산 예정 ${wonN(ps)}`, 'blue') : ''],
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
@@ -3389,6 +3435,258 @@ function closeSheet(){ $('veil').classList.remove('on'); }
 $('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-x]')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
+/* ---------- 독서 목표 · 연속 출석 ----------
+   앱을 연 날을 출석으로 세고, 7일 연속마다 '쉬는 날 책갈피'(하루 빠져도 연속 유지)를 1개 줘요(최대 2개).
+   목표: 기간(3일·1주·2주·한 달)과 책을 고르면 남은 쪽수를 (기간-1)일에 나누고, 마지막 날은 독후감 쓰기예요.
+   계정에 로그인하면 user_state 테이블(06_goals.sql)에 저장해 다른 기기와 맞춰요. 테이블이 없으면 이 기기에만 저장해요. */
+const GOAL_DAYS = [[3, '3일'], [7, '1주일'], [14, '2주일'], [30, '한 달']];
+const MILES = [[3, '새싹'], [7, '일주일'], [14, '2주'], [30, '한 달'], [50, '50일'], [100, '100일'], [200, '200일'], [365, '1년']];
+const FLAME = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.3 2-1.3 3.4-2.6 4C12.9 8 11.6 4.6 9 2c.2 3.6-1.6 5.6-3 7.5C4.8 11 5 12.7 5 15c0 4.2 3 7 7 7z"/></svg>';
+const MARK = (c = 'currentColor') => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
+let gs = store.get('goal', null) || {}, gsT = 0, gsCloud = true, gsel = null;
+function gsFix(){
+  gs.att ||= {}; const a = gs.att;
+  a.days ||= []; a.frozen ||= []; a.got ||= []; a.freezes = Math.max(0, Math.min(2, +a.freezes || 0)); a.best = +a.best || 0;
+  gs.hist ||= []; gs.pref ||= { days: 7 };
+  return gs;
+}
+gsFix();
+const todayS = () => isoDate(today0());
+const dOf = s => new Date(s + 'T00:00:00');
+const dayDiff = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
+function streakOf(a = gs.att){
+  const real = new Set(a.days), fz = new Set(a.frozen);
+  let d = today0(); if (!real.has(isoDate(d))) d = addDays(d, -1);
+  let n = 0;
+  for (;;){ const k = isoDate(d); if (real.has(k)) n++; else if (!fz.has(k)) break; d = addDays(d, -1); }
+  return n;
+}
+function saveGoal(){
+  gs.up = Date.now(); store.set('goal', gs);
+  if (!sbUser || !gsCloud) return;
+  clearTimeout(gsT);
+  gsT = setTimeout(async () => {
+    const { error } = await sb.from('user_state').upsert({ user_id: sbUser.id, data: gs, updated_at: new Date().toISOString() });
+    if (error && /user_state|42P01|PGRST20/.test(error.message + error.code)) gsCloud = false;
+  }, 1200);
+}
+async function loadGoalCloud(){
+  if (!sbUser) return;
+  const { data, error } = await sb.from('user_state').select('data').eq('user_id', sbUser.id).maybeSingle();
+  if (error){ if (/user_state|42P01|PGRST20/.test(error.message + error.code)) gsCloud = false; return; }
+  gsCloud = true;
+  const r = data?.data;
+  if (r){
+    const a = gs.att, b = { days: [], frozen: [], got: [], ...(r.att || {}) }, newer = (r.up || 0) > (gs.up || 0);
+    const uni = (x, y) => [...new Set([...x, ...y])].sort();
+    gs.att = { days: uni(a.days, b.days).slice(-400), frozen: uni(a.frozen, b.frozen).slice(-400), got: [...new Set([...a.got, ...b.got])].sort((x, y) => x - y),
+      best: Math.max(a.best, +b.best || 0), freezes: newer ? +b.freezes || 0 : a.freezes };
+    const seen = new Set(), hist = [];
+    for (const h of [...(r.hist || []), ...gs.hist]) if (!seen.has(h.id)){ seen.add(h.id); hist.push(h); }
+    gs.hist = hist.sort((x, y) => (y.end > x.end) - (y.end < x.end)).slice(0, 100);
+    if (newer){ gs.plan = r.plan || null; gs.pref = r.pref || gs.pref; }
+    if (gs.plan && gs.hist.some(h => h.id === gs.plan.id)) gs.plan = null;
+    gsFix();
+  }
+  checkin(true); saveGoal();
+  if (view === 'home') renderHome(); else if (view === 'goal') renderGoal();
+}
+function checkin(quiet){
+  if (!profile) return;
+  const a = gsFix().att, t = todayS();
+  if (a.days.includes(t)) return;
+  let msg = '';
+  const last = a.days[a.days.length - 1];
+  if (last){
+    const miss = dayDiff(last, t) - 1;
+    if (miss > 0 && miss <= a.freezes){
+      for (let i = 1; i <= miss; i++) a.frozen.push(isoDate(addDays(dOf(last), i)));
+      a.freezes -= miss; msg = `쉬는 날 책갈피 ${miss}개로 연속 기록을 지켰어요`;
+    }
+  }
+  a.days.push(t); a.days = a.days.sort().slice(-400); a.frozen = a.frozen.filter(d => dayDiff(d, t) < 400);
+  const s = streakOf(a); a.best = Math.max(a.best, s);
+  if (s % 7 === 0 && a.freezes < 2){ a.freezes++; msg = `${s}일 연속! 쉬는 날 책갈피를 1개 받았어요`; }
+  const m = MILES.find(([n]) => n === s && !a.got.includes(n));
+  if (m){ a.got.push(m[0]); msg = `${s}일 연속 출석! '${m[1]} 책갈피'를 받았어요`; }
+  saveGoal();
+  if (!quiet) toast(msg || (s > 1 ? `${s}일째 연속으로 들렀어요` : '오늘도 와줘서 반가워요'));
+}
+
+const curPlan = () => gs.plan || null;
+const makeEnds = (from, to, n) => Array.from({ length: n }, (_, i) => Math.round(from + (to - from) * (i + 1) / n));
+function planState(p){
+  const b = findBook(p.isbn), i = dayDiff(p.start, todayS()), n = p.days - 1;
+  const cur = b?.pages ? curPage(b) : 0, total = b?.pages || p.total;
+  const base = { b, i, n, cur, total, finished: cur >= total };
+  if (i < n){
+    const from = i ? p.ends[i - 1] : p.from, to = p.ends[i];
+    return { ...base, kind: 'read', from, to, behind: i > 0 && cur < from ? from - cur : 0, doneToday: cur >= to };
+  }
+  return { ...base, kind: i === n ? 'review' : 'late' };
+}
+function startPlan(b, days, from){
+  b.status = 'reading'; b.page = from; b.progress = Math.round(from / b.pages * 100); b.touched = Date.now(); saveLib();
+  gs.plan = { id: Date.now().toString(36), isbn: b.isbn, title: b.title, days, start: todayS(), from, total: b.pages, ends: makeEnds(from, b.pages, days - 1), log: {} };
+  gs.pref = { days }; saveGoal();
+}
+function rebase(p, days){   // 오늘부터 남은 쪽수를 남은 읽기 날에 다시 나눠요. 지난 날은 실제로 읽은 데까지로 맞춰요
+  const st = planState(p), i = Math.max(0, st.i), cur = st.cur, total = st.b?.pages || p.total;
+  const past = Array.from({ length: i }, (_, k) => Math.min(p.ends[k] ?? cur, cur));
+  p.days = days; p.total = total;
+  const left = days - 1 - i;
+  p.ends = [...past, ...makeEnds(cur, total, left)]; saveGoal();
+  return { left, per: Math.ceil((total - cur) / left) };
+}
+function replan(){
+  const p = curPlan(); if (!p) return;
+  const st = planState(p); if (!st.b?.pages) return;
+  if (st.n - Math.max(0, st.i) <= 0) return extendPlan(3);
+  const { left, per } = rebase(p, p.days);
+  toast(`남은 ${left}일에 다시 나눴어요 · 하루 약 ${per}쪽`);
+}
+function extendPlan(k = 3){
+  const p = curPlan(); if (!p) return;
+  const st = planState(p);
+  rebase(p, Math.max(st.i + k + 1, p.days + k));
+  toast(`${k}일 늘렸어요 · ${fmtD(addDays(dOf(p.start), p.days - 1))}까지`);
+}
+function setPlanPage(n){
+  const p = curPlan(), b = p && findBook(p.isbn); if (!b?.pages) return;
+  b.page = Math.max(0, Math.min(b.pages, n)); b.progress = Math.round(b.page / b.pages * 100); b.touched = Date.now();
+  if (b.page >= b.pages && b.status !== 'done'){ b.status = 'done'; toast('끝까지 읽었어요! 이제 독후감만 남았어요'); }
+  saveLib(); (p.log ||= {})[todayS()] = b.page; saveGoal();
+}
+function planPageSheet(){
+  const p = curPlan(), b = p && findBook(p.isbn); if (!b?.pages) return;
+  sheet(`<h3>몇 쪽까지 읽었나요?</h3><form class="inrow" id="gpForm"><input class="inp" id="gpIn" inputmode="numeric" value="${curPage(b)}" aria-label="읽은 쪽수"><button class="sbtn">확인</button></form><p style="margin:8px 0 0;color:var(--mute);font-size:13px">전체 ${b.pages}쪽</p>`, s => {
+    const i = s.querySelector('#gpIn'); i.select();
+    s.querySelector('#gpForm').addEventListener('submit', e => { e.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; setPlanPage(n); closeSheet(); goalRefresh(); });
+  });
+}
+function writeForPlan(){
+  const p = curPlan(), b = p && findBook(p.isbn); if (!p) return;
+  const d = reviews.find(r => r.isbn === p.isbn && r.status === 'draft');
+  if (d) draft = structuredClone(d);
+  else { draft = newDraft(); const bk = b || { title: p.title, isbn: p.isbn }; draft.isbn = p.isbn; draft.book = pickBook(bk); }
+  draftDirty = false; location.hash = 'rwrite';
+}
+function goalReviewDone(r){
+  const p = curPlan(); if (!p || r.isbn !== p.isbn || r.status !== 'pub') return '';
+  const i = dayDiff(p.start, todayS()), onTime = i <= p.days - 1;
+  gs.hist.unshift({ id: p.id, isbn: p.isbn, title: p.title, days: p.days, start: p.start, end: todayS(), onTime });
+  gs.plan = null; saveGoal();
+  const b = findBook(p.isbn); if (b && b.status !== 'done'){ b.status = 'done'; if (b.pages){ b.page = b.pages; b.progress = 100; } saveLib(); }
+  return onTime ? `목표 달성! ${gs.hist.length}번째 완독 스탬프를 받았어요` : '조금 늦었지만 목표를 끝냈어요! 완독 스탬프를 받았어요';
+}
+function stopPlan(){
+  sheet(`<h3>이 목표를 그만둘까요?</h3><p style="margin:0;color:var(--mute);font-size:14px">읽은 쪽수는 서재에 그대로 남아요.</p><div class="acts"><button class="sbtn ghostb" data-x>계속하기</button><button class="sbtn" id="gStop" style="background:#C0392B">그만두기</button></div>`,
+    s => s.querySelector('#gStop').addEventListener('click', () => { gs.plan = null; saveGoal(); closeSheet(); toast('목표를 내려놨어요. 언제든 다시 세워요'); goalRefresh(); }));
+}
+const goalRefresh = () => { if (view === 'home') renderHome(); else if (view === 'goal') renderGoal(); };
+const gMini = b => `<span class="gmini" style="background:${palOf(b || {})[0]}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
+const gBar = (cur, to, total) => `<span class="gbar" aria-hidden="true"><i style="width:${Math.min(100, cur / total * 100)}%"></i><em style="left:${Math.min(100, cur / total * 100)}%;width:${Math.max(0, Math.min(100, (to - cur) / total * 100))}%"></em></span>`;
+
+function goalCardHTML(){
+  const s = streakOf(), head = `<div class="ghead"><b>오늘의 독서</b><a class="streak" href="#goal">${FLAME}${s ? `${s}일 연속` : '출석'}</a></div>`;
+  const p = curPlan();
+  if (!p) return `${head}<p class="gsub" style="margin:0 0 12px">목표를 세우면 매일 읽을 쪽수를 나눠 드려요. 마지막 날엔 독후감으로 마무리해요.</p><a class="sbtn gfull" href="#goal">목표 세우기 · 1주일에 한 권</a>`;
+  const st = planState(p), b = st.b || { title: p.title, isbn: p.isbn }, dl = `D${Math.min(st.i + 1, p.days)}/${p.days}`;
+  let body = '';
+  if (st.kind === 'read' && !st.finished){
+    body = `<div class="gbook">${gMini(b)}<div style="flex:1"><span class="gsub">${dl} · ${esc(p.title)}</span>
+      <div class="gtask">${st.doneToday ? '<span class="gok">오늘 분량 끝!</span>' : `오늘 ${st.from + 1}~${st.to}쪽 읽기`}</div>
+      ${gBar(st.cur, st.to, st.total)}<span class="gsub">${st.cur} / ${st.total}쪽${st.doneToday && p.ends[st.i + 1] ? ` · 내일은 ${p.ends[st.i + 1]}쪽까지` : ''}</span></div></div>
+      ${st.behind ? `<div class="gnote"><span>어제까지 ${st.behind}쪽 밀렸어요</span><button data-g="replan">남은 날에 다시 나누기</button></div>` : ''}
+      <div class="gacts"><button class="sbtn ghostb" data-g="page">쪽수 기록</button>${st.doneToday ? '' : '<button class="sbtn" data-g="today">오늘 분량 완료</button>'}</div>`;
+  } else if (st.kind === 'late'){
+    body = `<div class="gbook">${gMini(b)}<div style="flex:1"><span class="gsub">${esc(p.title)}</span><div class="gtask">목표 기간이 ${st.i - st.n}일 지났어요</div></div></div>
+      <div class="gacts"><button class="sbtn ghostb" data-g="extend">3일 늘리기</button><button class="sbtn" data-g="write">독후감 쓰고 마치기</button></div>`;
+  } else {
+    body = `<div class="gbook">${gMini(b)}<div style="flex:1"><span class="gsub">${st.kind === 'review' ? `${dl} · 마지막 날` : `${dl} · 다 읽었어요`}</span><div class="gtask">독후감 쓰기</div><span class="gsub">${esc(p.title)}${josa(p.title, '을', '를')} 읽고 느낀 점을 남기면 목표 달성이에요</span></div></div>
+      <div class="gacts"><button class="sbtn" data-g="write">독후감 쓰러 가기</button></div>`;
+  }
+  return head + body;
+}
+function goalAct(k){
+  const p = curPlan(), st = p && planState(p);
+  if (k === 'page') return planPageSheet();
+  if (k === 'today' && st){ setPlanPage(Math.max(st.cur, st.to)); toast(st.i + 1 < st.n ? `잘했어요! 내일은 ${p.ends[st.i + 1]}쪽까지예요` : '잘했어요! 내일은 독후감을 써요'); }
+  if (k === 'replan') replan();
+  if (k === 'extend') extendPlan(3);
+  if (k === 'write') return writeForPlan();
+  if (k === 'stop') return stopPlan();
+  goalRefresh();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && (view === 'home' || view === 'goal')) goalAct(b.dataset.g); });
+
+function renderGoal(){
+  const box = $('goalBody'), a = gsFix().att, s = streakOf(), t = today0();
+  const wk = Array.from({ length: 7 }, (_, k) => addDays(t, k - 6)).map(d => { const k = isoDate(d), on = a.days.includes(k), fz = !on && a.frozen.includes(k);
+    return `<div><i class="${on ? 'on' : fz ? 'fz' : ''}">${on ? FLAME : fz ? MARK('#2563EB').replace('22', '14').replace('22', '14') : ''}</i><span class="${k === todayS() ? 'td' : ''}">${k === todayS() ? '오늘' : '일월화수목금토'[d.getDay()]}</span></div>`; }).join('');
+  const nextM = MILES.find(([n]) => n > s);
+  const streakCard = `<section class="card" style="margin:0"><div class="gstreak"><span class="fl">${FLAME}</span><div><b>${s}일 연속 출석</b><span class="gsub">최고 ${a.best}일 · 쉬는 날 책갈피 ${a.freezes}/2개${nextM ? ` · ${nextM[0] - s}일 뒤 '${nextM[1]} 책갈피'` : ''}</span></div></div>
+    <div class="wk">${wk}</div>
+    <div class="rwg">${MILES.map(([n, nm]) => `<div class="rwd${a.got.includes(n) ? ' on' : ''}">${MARK(a.got.includes(n) ? '#EA580C' : '#C3CDD8')}<span>${nm}</span>${/일$/.test(nm) ? "" : `<small>${n}일</small>`}</div>`).join('')}</div>
+    <p class="gsub" style="margin:12px 0 0">앱을 연 날마다 출석이에요. 7일 연속마다 쉬는 날 책갈피를 받아요 — 하루 빠져도 연속 기록을 지켜줘요.</p></section>`;
+  const p = curPlan();
+  let planCard;
+  if (p){
+    const st = planState(p);
+    const rows = Array.from({ length: p.days }, (_, k) => {
+      const d = addDays(dOf(p.start), k), last = k === p.days - 1, from = k ? p.ends[k - 1] : p.from, to = p.ends[k];
+      const rest = !last && to <= from, done = !last && !rest && st.cur >= to, today = k === st.i;
+      return `<div class="${today ? 'today' : ''}"><span class="d">${k + 1}일차<br>${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><span class="r">${last ? '독후감 쓰기' : rest ? '<small>쉬어간 날 · 남은 날에 나눴어요</small>' : `${from + 1}~${to}쪽 <small>(${to - from}쪽)</small>`}</span><span class="s" style="color:${done ? '#15803D' : today ? 'var(--acc)' : k < st.i ? '#B45309' : 'var(--mute)'}">${done ? '완료' : today ? '오늘' : k < st.i ? '밀림' : ''}</span></div>`;
+    }).join('');
+    planCard = `<section class="card" style="margin:0">${goalCardHTML().replace('<b>오늘의 독서</b>', `<b>${p.days}일 목표 · ${fmtD(dOf(p.start)).replace(/ \(.\)/, '')}~${fmtD(addDays(dOf(p.start), p.days - 1)).replace(/ \(.\)/, '')}</b>`).replace(/<a class="streak"[^]*?<\/a>/, '')}
+      <div class="sched">${rows}</div>
+      <div class="gacts"><button class="sbtn ghostb" data-g="replan">다시 나누기</button><button class="sbtn ghostb" data-g="stop">그만두기</button></div></section>`;
+  } else planCard = goalForm();
+  const hist = gs.hist.length ? `<section class="card" style="margin:0"><h2 style="margin:0 0 4px;font-size:16px">완독 스탬프 ${gs.hist.length}개</h2>${gs.hist.slice(0, 20).map(h => `<div class="ghist"><span>${MARK(h.onTime ? '#2A56C6' : '#93A3B8').replace(/22/g, '18')}</span><span style="flex:1;min-width:0"><b>${esc(h.title)}</b><small>${h.days}일 목표 · ${h.end.slice(5).replace('-', '/')} ${h.onTime ? '기간 안에 달성' : '늦게 달성'}</small></span></div>`).join('')}</section>` : '';
+  box.innerHTML = planCard + streakCard + hist;
+  if (!p) bindGoalForm();
+}
+function goalCands(){ return lib.filter(b => owns(b) && b.status !== 'done').sort((x, y) => (y.status === 'reading') - (x.status === 'reading') || (y.touched || y.addedAt || 0) - (x.touched || x.addedAt || 0)); }
+function goalForm(){
+  const c = goalCands();
+  if (!gsel || !c.some(b => b.isbn === gsel.isbn)) gsel = { days: gs.pref.days || 7, isbn: c[0]?.isbn || '' };
+  if (!c.length) return `<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:17px">목표 세우기</h2><p class="gsub" style="margin:0 0 12px">서재에 아직 다 읽지 않은 책이 없어요. 읽을 책을 먼저 꽂아 주세요.</p><a class="sbtn gfull" href="#scan">책 스캔하기</a></section>`;
+  return `<section class="card gform" style="margin:0"><h2 style="margin:0;font-size:17px">목표 세우기</h2>
+    <label>기간</label><div class="chips" id="gDays">${GOAL_DAYS.map(([d, l]) => `<button type="button" data-d="${d}" aria-pressed="${gsel.days === d}">${l}에 한 권</button>`).join('')}</div>
+    <label>목표 책</label><div class="gpick" id="gPick">${c.map(b => `<button type="button" data-i="${esc(b.isbn)}" aria-pressed="${gsel.isbn === b.isbn}">${gMini(b)}<span style="flex:1;min-width:0"><b>${esc(b.title)}</b><small>${esc(badgeOf(b.status))}${b.pages ? ` · ${curPage(b)}/${b.pages}쪽` : ' · 쪽수 모름'}</small></span></button>`).join('')}</div>
+    <div id="gPages"></div><div class="gprev" id="gPrev"></div>
+    <button class="sbtn gfull" id="gGo" style="margin-top:12px">이 계획으로 시작</button></section>`;
+}
+function bindGoalForm(){
+  const box = $('goalBody'); if (!box.querySelector('#gGo')) return;
+  const drawPages = () => {
+    const b = findBook(gsel.isbn); if (!b) return;
+    $('gPages').innerHTML = `<label>쪽수</label><div class="inrow"><input class="inp" id="gTot" inputmode="numeric" placeholder="전체 쪽수" aria-label="전체 쪽수" value="${b.pages || ''}"><input class="inp" id="gFrom" inputmode="numeric" placeholder="시작 쪽" aria-label="이미 읽은 쪽수" value="${b.pages ? curPage(b) : 0}"></div><p class="gsub" style="margin:6px 0 0">왼쪽은 전체 쪽수, 오른쪽은 이미 읽은 쪽수예요</p>`;
+    $('gTot').addEventListener('input', drawPrev); $('gFrom').addEventListener('input', drawPrev);
+    drawPrev();
+  };
+  const vals = () => ({ tot: parseInt($('gTot')?.value, 10) || 0, from: Math.max(0, parseInt($('gFrom')?.value, 10) || 0) });
+  function drawPrev(){
+    const { tot, from } = vals(), n = gsel.days - 1, left = tot - from;
+    $('gPrev').innerHTML = !tot ? '전체 쪽수를 넣으면 하루 분량을 계산해요 (책 뒤표지나 판권면에 있어요)'
+      : left <= 0 ? '이미 다 읽은 책이에요. 다른 책을 골라주세요'
+      : `<b>하루 약 ${Math.ceil(left / n)}쪽</b> · ${n}일 동안 ${left}쪽을 읽고, ${gsel.days}일째(${fmtD(addDays(today0(), n))})에 독후감을 써요`;
+  }
+  box.querySelector('#gDays').addEventListener('click', e => { const d = e.target.closest('[data-d]'); if (!d) return; gsel.days = +d.dataset.d; box.querySelectorAll('#gDays [data-d]').forEach(x => x.setAttribute('aria-pressed', x === d)); drawPrev(); });
+  box.querySelector('#gPick').addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; gsel.isbn = d.dataset.i; box.querySelectorAll('#gPick [data-i]').forEach(x => x.setAttribute('aria-pressed', x === d)); drawPages(); });
+  box.querySelector('#gGo').addEventListener('click', () => {
+    const b = findBook(gsel.isbn), { tot, from } = vals();
+    if (!b) return toast('목표 책을 골라주세요');
+    if (!tot || tot < 10 || tot > 5000) return $('gTot').focus(), toast('전체 쪽수를 넣어주세요');
+    if (from >= tot) return toast('이미 다 읽은 책이에요. 다른 책을 골라주세요');
+    b.pages = tot; startPlan(b, gsel.days, from); gsel = null;
+    toast(`시작! 오늘은 ${gs.plan.ends[0]}쪽까지 읽어요`); renderGoal(); window.scrollTo(0, 0);
+  });
+  drawPages();
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && profile && !gs.att.days.includes(todayS())){ checkin(); goalRefresh(); } });
+
+checkin();
 route();
 sbInit();
 }
