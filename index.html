@@ -3407,7 +3407,7 @@ const shopLine = () => SHOP.name ? `${esc(SHOP.name)} · 대표 ${esc(SHOP.ceo)}
 function shopSheet(){
   const rows = [['상호', SHOP.name], ['대표자', SHOP.ceo], ['사업자등록번호', SHOP.bizNo], ['통신판매업 신고번호', SHOP.mailOrderNo], ['주소', SHOP.addr], ['전화', SHOP.tel], ['이메일', SHOP.email]];
   sheet(`<h3>사업자 정보</h3>${SHOP.name ? `<div class="kv">${rows.filter(r => r[1]).map(([k, v]) => `<span>${k}</span><span style="color:var(--ink)">${esc(v)}</span>`).join('')}</div>` : '<p style="margin:0;color:var(--mute)">사업자 정보를 준비하고 있어요.</p>'}
-    <p class="refund">${REFUND}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+    <p class="refund">${REFUND} <a href="refund.html" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">교환·환불 정책 전문</a></p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
 }
 async function officialFor(isbn){
   if (!sbUser || !isbn) return [];
