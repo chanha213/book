@@ -329,7 +329,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .rv-act{min-height:36px;min-width:44px;display:flex;align-items:center;gap:4px;border:0;background:transparent;font-size:12px;color:var(--mute);padding:0 4px}
 .rv-act[aria-pressed=true]{color:#C42D45}.rv-act[aria-pressed=true] svg{fill:#E0445B}
 .rv-empty{padding:48px 28px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}
-.rv-draft{color:var(--mute);font-weight:500}
+.rv-draft{display:inline-flex;align-items:center;vertical-align:3px;margin-right:6px;padding:2px 8px;border-radius:6px;background:#FFF1E6;color:#C2410C;font-size:12px;font-weight:700;letter-spacing:0}
 .rv-bar{position:fixed;left:50%;transform:translateX(-50%);top:0;width:100%;max-width:480px;height:calc(var(--st) + 60px);padding:var(--st) 12px 0;display:flex;align-items:center;gap:4px;background:#fff;z-index:20}
 .rv-bar.line{border-bottom:1px solid #E6EBF1}
 .rv-bar .ib{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink);padding:0}
@@ -2003,7 +2003,7 @@ function renderReviews(){
   $('rvFeed').innerHTML = list.length ? list.map(p => {
     const [bg, ink] = avc(p), liked = !!revLikes[p.key], nc = (revCmts[p.key] || []).length;
     return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
-      <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">[임시저장]</span> ' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
+      <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
       ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}" alt=""></span>` : ''}</button>
       <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b><span>· ${shortDate(p.at)} · ${readMin(p.body)}분${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
         <span style="flex:1"></span>
