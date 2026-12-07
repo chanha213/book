@@ -2353,7 +2353,11 @@ async function sbInit(){
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
   fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(r => r.json()).then(d => sbProviders = d.external || {}).catch(() => {});
   const err = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
-  if (err) toast('로그인 실패: ' + err.replace(/\+/g, ' '));
+  if (err){
+    const m = decodeURIComponent(err.replace(/\+/g, ' '));
+    toast(/KOE205|account_email|email/i.test(m) && store.get('lastProv', '') === 'kakao' ? '카카오 로그인 설정이 아직 끝나지 않았어요(이메일 동의항목). 잠시 후 다시 해주세요'
+      : /KOE00[46]|redirect/i.test(m) ? '로그인 주소 설정이 맞지 않아요. 관리자에게 알려주세요' : '로그인 실패: ' + m);
+  }
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') setTimeout(askNewPassword, 300);
     setTimeout(() => onAuth(session), 0);
@@ -2365,6 +2369,14 @@ async function cloudLogin(prov){
   if (prov === 'email') return emailSheet();
   if (prov === 'naver') return toast('네이버 로그인은 Supabase가 기본으로 지원하지 않아 준비 중이에요. 카카오·Google·이메일을 써주세요');
   if (sbProviders[prov] === false) return toast(`${PROV[prov]} 로그인은 아직 설정 중이에요. 이메일로 먼저 시작해 주세요`);
+  // Google은 카카오톡·인스타 같은 앱 안의 브라우저에서 로그인을 막아요(403 disallowed_useragent) → 기본 브라우저로 열어요
+  const ua = navigator.userAgent, here = location.origin + location.pathname + '#login';
+  if (prov === 'google' && /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)){
+    if (/KAKAOTALK/i.test(ua)){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here); return toast('기본 브라우저에서 Google로 다시 눌러주세요'); }
+    if (/Android/i.test(ua)){ location.href = 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; return toast('Chrome에서 Google로 다시 눌러주세요'); }
+    return sheet(`<h3>Safari에서 열어주세요</h3><p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">Google은 앱 안의 브라우저에서 로그인을 막아요. 오른쪽 위 ··· 메뉴에서 <b>Safari로 열기</b>를 누르거나, 주소를 복사해 Safari에 붙여넣어 주세요.</p><button class="sbtn" id="cpUrl" style="width:100%">주소 복사</button>`,
+      s => s.querySelector('#cpUrl').addEventListener('click', () => navigator.clipboard?.writeText(here).then(() => toast('주소를 복사했어요'), () => toast(here))));
+  }
   const { error } = await sb.auth.signInWithOAuth({ provider: prov, options: { redirectTo: location.origin + location.pathname } });
   if (error) toast('로그인을 시작하지 못했어요: ' + error.message);
 }
