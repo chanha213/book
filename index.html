@@ -346,11 +346,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .stars{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
 .stars div{display:flex}.stars button{width:36px;height:36px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center}
 .stars svg{fill:none;stroke:#C3CDD8}.stars button.on svg{fill:#F2B630;stroke:#E0A21B}
-#rwTitle,#rwBody,.rp-dock input,#ulText,#invIn{font-family:inherit}
+#rwTitle,.rp-dock input,#ulText,#invIn{font-family:inherit}
 #ulText{font-size:15px}
 #rwTitle{border:0;outline:none;padding:4px 0 12px;border-bottom:1px solid #E6EBF1;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.4px;background:transparent;width:100%}
-#rwBody{border:0;outline:none;resize:none;min-height:210px;font-size:16px;line-height:1.85;color:#1E2A38;padding:0;background:transparent;width:100%}
-#rwTitle::placeholder,#rwBody::placeholder{color:#8793A0}
+#rwTitle::placeholder{color:#8793A0}
 .rw-ph{display:flex;flex-direction:column;gap:8px}.rw-ph>span{font-size:13px;color:var(--mute)}
 .rw-ph .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .rw-ph .th{position:relative;width:84px;height:84px;border-radius:12px;flex:none;overflow:hidden;background:#2B3A55}
@@ -621,6 +620,32 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gprev{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.55}
 .ghist{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #EEF2F7}.ghist:first-of-type{border-top:0}
 .ghist b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghist small{font-size:12px;color:var(--mute)}
+
+/* 독후감 에디터 */
+.rw-ed{position:relative;min-height:240px;font-size:16px;line-height:1.85;color:#1E2A38;outline:none;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.rw-ed.empty::before{content:attr(data-ph);position:absolute;left:0;top:0;color:#8793A0;pointer-events:none}
+.rw-ed p{margin:0;min-height:1.85em}
+.rw-ed .ed-q,.rp-q{font-size:20px;line-height:1.6;font-weight:700;color:var(--acc);text-align:center;padding:6px 0}
+.rw-ed .ed-ul{margin:8px 0;padding:12px 14px;border-left:3px solid var(--acc);background:#F3F6F9;border-radius:0 10px 10px 0;font-size:15px;line-height:1.75;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rw-ed .ed-ul small{display:block;margin-top:4px;color:var(--mute);font-size:12px}
+.rw-ed .ed-ul em{display:block;font-style:normal;font-size:11px;color:#8793A0;margin-top:2px}
+.ed-ul span,.rp-ul span{text-decoration:underline;text-decoration-color:#7CC4FF;text-decoration-thickness:3px;text-underline-offset:3px}
+.ed-ul.hl span,.rp-ul.hl span{text-decoration:none;background:linear-gradient(transparent 52%,#FFE16A 52%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px}
+.rw-ed .ed-fig{margin:10px 0;display:flex;flex-direction:column;gap:6px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.rw-ed .ed-fig img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;background:#2B3A55;display:block;min-height:120px}
+.rw-ed .ed-fig figcaption{font-size:12px;color:var(--mute);text-align:center}.rw-ed .ed-fig figcaption.ph{color:#A7B1BD}
+.rw-tools .aa{font-size:16px;font-weight:700;letter-spacing:-.5px}
+.rw-tools .aa[aria-pressed=true]{background:#EAF0FD;color:var(--acc);border-radius:10px}
+.rw-style{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 66px);width:calc(100% - 16px);max-width:464px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(14,22,33,.14);padding:10px 12px;z-index:21;display:flex;flex-direction:column;gap:8px}
+.rw-style.hide{display:none}
+.rw-style .row{display:flex;align-items:center;gap:8px}.rw-style .row>span{width:30px;flex:none;font-size:12px;color:var(--mute);font-weight:700}
+.rw-style .row>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.rw-style .row>div>button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink)}
+.rw-style .row>div>button[aria-pressed=true]{border-color:var(--acc);background:#EAF0FD;color:var(--acc);font-weight:700}
+.rw-style .sw button{width:32px;min-height:32px!important;height:32px;padding:0!important;border-radius:16px!important;border:2px solid #fff!important;box-shadow:0 0 0 1px var(--line)}
+.rw-style .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.ulhl{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)}.ulhl input{width:20px;height:20px;accent-color:var(--acc)}
+.ulhl .mk{background:linear-gradient(transparent 52%,#FFE16A 52%);font-weight:700}
 </style>
 </head>
 <body>
@@ -776,17 +801,18 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <button class="rw-book" id="rwBook"></button>
     <div class="stars"><span>내 별점</span><div role="radiogroup" aria-label="별점" id="rwStars"></div></div>
     <input id="rwTitle" type="text" maxlength="60" placeholder="제목을 입력하세요" aria-label="제목">
-    <textarea id="rwBody" placeholder="책을 읽고 떠오른 생각을 자유롭게 적어보세요" aria-label="본문"></textarea>
-    <p class="rw-hint">아래 도구: <b>B</b> 굵게 · 인용구는 크게 강조 · 밑줄은 책 속 문장을 쪽수와 함께 넣어요. 본문에 <b>#태그</b>를 쓰면 태그가 돼요.</p>
-    <div class="rw-ph"><span id="rwPhCount">첨부한 사진 0/10</span><div class="row" id="rwPhotos"></div></div>
+    <div id="rwBody" class="rw-ed empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문" data-ph="책을 읽고 떠오른 생각을 자유롭게 적어보세요"></div>
+    <p class="rw-hint">글자를 골라 <b>Aa</b>로 글꼴·크기·색을 바꿔요. 사진과 책 속 문장은 커서 자리에 들어가고, 누르면 고치거나 옮길 수 있어요. 본문에 <b>#태그</b>를 쓰면 태그가 돼요. <span id="rwPhCount"></span></p>
   </div>
   <div class="rw-tools">
     <button class="ib" id="rwPhotoBtn" aria-label="사진 첨부"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>
     <button class="ib" id="rwBold" aria-label="굵게">B</button>
+    <button class="ib aa" id="rwAa" aria-label="글꼴·크기·색" aria-pressed="false">Aa</button>
     <button class="ib" id="rwQuote" aria-label="인용구"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11c0-3.3 2-6 5-7l.8 1.6C8 6.6 7 8.2 7 10h3v8H4zm10 0c0-3.3 2-6 5-7l.8 1.6C18 6.6 17 8.2 17 10h3v8h-6z"/></svg></button>
     <button class="ul" id="rwUl" aria-label="밑줄 그은 문장 추가"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/></svg>밑줄</button>
     <button class="vis" id="rwVis"></button>
   </div>
+  <div class="rw-style hide" id="rwStyle" role="toolbar" aria-label="글자 꾸미기"></div>
   <input type="file" id="rwFile" accept="image/*" multiple class="hide">
 </section>
 
@@ -1961,7 +1987,6 @@ function allPosts(){
 const postBy = key => allPosts().find(p => p.key === key);
 const readMin = b => Math.max(1, Math.round((b || '').length / 500));
 const shortDate = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const plain = b => (b || '').replace(/^\[사진 \d+\].*$/gm, '').replace(/^[>|] ?/gm, '').replace(/·p\.\d+/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
 const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
 const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
@@ -2010,9 +2035,9 @@ function renderWrite(){
   $('rwHead').textContent = pub ? '독후감 고치기' : '독후감 쓰기';
   $('rwSave').classList.toggle('hide', pub);
   $('rwPub').textContent = pub ? '저장' : '발행';
-  $('rwTitle').value = draft.title; $('rwBody').value = draft.body;
+  $('rwTitle').value = draft.title; setEditor(parseBody(draft.body, draft.photos));
   drawWriteBook(); drawStars(); drawPhotos(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis);
-  growBody(); $('rwSave').textContent = '임시저장';
+  $('rwStyle').classList.add('hide'); $('rwAa').setAttribute('aria-pressed', false); $('rwSave').textContent = '임시저장';
 }
 const visIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 function spine(b){ const [bg] = palOf(b || {}); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
@@ -2023,48 +2048,8 @@ function drawWriteBook(){
 function drawStars(){
   $('rwStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button role="radio" class="${n <= draft.rating ? 'on' : ''}" aria-checked="${n === draft.rating}" aria-label="${n}점" data-star="${n}"><svg width="24" height="24" viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>`).join('');
 }
-function drawPhotos(){
-  $('rwPhCount').textContent = `첨부한 사진 ${draft.photos.length}/10`;
-  $('rwPhotos').innerHTML = draft.photos.map((id, i) => `<div class="th"><img data-pid="${esc(id)}" alt="사진 ${i + 1}"><b>사진 ${i + 1}</b><button aria-label="사진 ${i + 1} 삭제" data-rmph="${i}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
-    + (draft.photos.length < 10 ? `<button class="add" id="rwAddPh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>사진 추가</button>` : '');
-  fillPhotos($('rwPhotos'));
-}
-function growBody(){   // 높이를 다시 잴 때 화면이 위로 튀지 않게 스크롤 위치를 지켜요
-  const t = $('rwBody'), y = scrollY, keep = t.offsetHeight;
-  $('v-rwrite').style.minHeight = (document.documentElement.scrollHeight) + 'px';
-  t.style.height = 'auto'; t.style.height = Math.max(210, t.scrollHeight) + 'px';
-  $('v-rwrite').style.minHeight = '';
-  if (scrollY !== y) scrollTo(0, y);
-  return t.offsetHeight !== keep;
-}
-/* 커서가 위쪽 바나 아래 도구 막대·키보드에 가리지 않게 화면을 맞춰요 */
-const caretMirror = document.createElement('div');
-function caretPos(t){
-  const cs = getComputedStyle(t), m = caretMirror;
-  m.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;word-break:${cs.wordBreak};width:${t.clientWidth}px;padding:${cs.padding};font:${cs.font};letter-spacing:${cs.letterSpacing};line-height:${cs.lineHeight}`;
-  m.textContent = t.value.slice(0, t.selectionEnd);
-  const mk = document.createElement('span'); mk.textContent = '\u200b'; m.appendChild(mk);
-  document.body.appendChild(m); const y = mk.offsetTop; m.remove();
-  return [y, parseFloat(cs.lineHeight) || 30];
-}
-let caretRaf = 0;
-function keepCaret(){
-  cancelAnimationFrame(caretRaf);
-  caretRaf = requestAnimationFrame(() => {
-    const t = $('rwBody'); if (view !== 'rwrite' || document.activeElement !== t) return;
-    const [y, h] = caretPos(t), r = t.getBoundingClientRect(), vv = window.visualViewport;
-    const visTop = vv ? vv.offsetTop : 0, visBot = vv ? vv.offsetTop + vv.height : innerHeight;
-    const barB = $('v-rwrite').querySelector('.rv-bar').getBoundingClientRect().bottom;
-    const toolT = $('v-rwrite').querySelector('.rw-tools').getBoundingClientRect().top;
-    const top = r.top + y, bot = top + h, lo = Math.min(visBot, toolT) - 16, hi = Math.max(visTop, barB) + 12;
-    if (bot > lo) scrollBy(0, bot - lo); else if (top < hi) scrollBy(0, top - hi);
-  });
-}
-['click', 'keyup', 'focus'].forEach(ev => $('rwBody').addEventListener(ev, keepCaret));
-window.visualViewport?.addEventListener('resize', keepCaret);
 const dTouch = () => { draftDirty = true; draft.up = Date.now(); $('rwSave').textContent = '임시저장'; };
 $('rwTitle').addEventListener('input', e => { draft.title = e.target.value; dTouch(); });
-$('rwBody').addEventListener('input', e => { draft.body = e.target.value; dTouch(); growBody(); keepCaret(); });
 $('rwStars').addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (!b) return; const n = +b.dataset.star; draft.rating = draft.rating === n ? 0 : n; dTouch(); drawStars(); });
 $('rwVis').addEventListener('click', () => { const i = VIS.findIndex(x => x[0] === draft.vis); draft.vis = VIS[(i + 1) % 3][0]; dTouch(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis); toast({ all: '전체 공개: 친구와 공유 링크로 볼 수 있어요', friends: '친구만: 친구 초대 링크로만 전해져요', me: '나만 보기: 이 기기에서만 보여요' }[draft.vis]); });
 $('rwBook').addEventListener('click', () => {
@@ -2074,55 +2059,383 @@ $('rwBook').addEventListener('click', () => {
   sheet(`<h3>어떤 책에 대한 글인가요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
     s => s.querySelector('.fbooks').addEventListener('click', e => { const d = e.target.closest('[data-pick]'); if (!d) return; const b = opts[+d.dataset.pick]; draft.isbn = b.isbn; draft.book = pickBook(b); dTouch(); closeSheet(); drawWriteBook(); }));
 });
-function insertAt(text, selStart, selEnd){
-  const t = $('rwBody'), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
-  t.setRangeText(text, a, b, 'end');
-  if (selStart != null) t.setSelectionRange(a + selStart, a + selEnd);
-  draft.body = t.value; dTouch(); growBody(); t.focus(); keepCaret();
+/* ---------- 독후감 에디터 (보이는 그대로 편집) ----------
+   저장 형식은 기존과 같은 한 줄 단위 텍스트예요.
+   문단: 글자 · **굵게** · [[c:red,f:serif,s:lg|꾸민 글자]]   인용구: "> 문장"
+   책 속 문장: "| 문장 ·p.12"(형광펜) / "|~ 문장 ·p.12"(형광펜 없이)   사진: "[사진 N] 설명" */
+const STY = {
+  c: { red: ['빨강', '#D92D20'], orange: ['주황', '#E8590C'], green: ['초록', '#2F9E44'], blue: ['파랑', '#2A56C6'], purple: ['보라', '#7048E8'], gray: ['회색', '#868E96'] },
+  f: { serif: ['명조', "'Noto Serif KR',serif"], pen: ['손글씨', "'Nanum Pen Script',cursive"], round: ['둥근', "'Gowun Dodum',sans-serif"] },
+  s: { sm: ['작게', .875], lg: ['크게', 1.25], xl: ['아주 크게', 1.55] }
+};
+let fontsOn = false;
+function ensureFonts(){
+  if (fontsOn) return; fontsOn = true;
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Nanum+Pen+Script&family=Gowun+Dodum&display=swap';
+  document.head.appendChild(l);
 }
-const ownLine = s => { const t = $('rwBody'), a = t.selectionStart ?? t.value.length, v = t.value; return (a > 0 && v[a - 1] !== '\n' ? '\n' : '') + s + (v[a] && v[a] !== '\n' ? '\n' : ''); };
-$('rwBold').addEventListener('click', () => {
-  const t = $('rwBody'), sel = t.value.slice(t.selectionStart, t.selectionEnd);
-  if (sel) insertAt(`**${sel}**`); else insertAt('**굵게**', 2, 4);
+function parseInline(str){
+  const runs = [], st = []; let b = false, buf = '';
+  const push = () => { if (buf){ runs.push({ x: buf, b, ...Object.assign({}, ...st) }); buf = ''; } };
+  for (let i = 0; i < str.length;){
+    if (str.startsWith('**', i)){ push(); b = !b; i += 2; continue; }
+    if (str.startsWith('[[', i)){
+      const j = str.indexOf('|', i), spec = j > 0 ? str.slice(i + 2, j) : '';
+      if (/^[cfs]:[a-z]+(,[cfs]:[a-z]+)*$/.test(spec)){
+        push(); const o = {}; for (const kv of spec.split(',')){ const [k, v] = kv.split(':'); if (STY[k][v]) o[k] = v; }
+        st.push(o); i = j + 1; continue;
+      }
+    }
+    if (st.length && str.startsWith(']]', i)){ push(); st.pop(); i += 2; continue; }
+    buf += str[i++];
+  }
+  push(); return runs;
+}
+const sameRun = (a, b) => !!a.b === !!b.b && a.c === b.c && a.f === b.f && a.s === b.s;
+function mergeRuns(runs){
+  const out = [];
+  for (const r of runs){ if (!r.x) continue; const l = out[out.length - 1]; if (l && sameRun(l, r) && !r.pend && !l.pend) l.x += r.x; else out.push({ ...r }); }
+  return out;
+}
+function runsMarkup(runs){
+  return mergeRuns(runs).map(r => {
+    let t = r.x.replace(/​/g, ''); if (!t) return '';
+    const spec = ['c', 'f', 's'].filter(k => r[k]).map(k => `${k}:${r[k]}`).join(',');
+    if (spec) t = `[[${spec}|${t}]]`;
+    return r.b ? `**${t}**` : t;
+  }).join('');
+}
+function runStyle(r){
+  const css = [];
+  if (r.c) css.push(`color:${STY.c[r.c][1]}`);
+  if (r.f) css.push(`font-family:${STY.f[r.f][1]}`);
+  const k = (r.s ? STY.s[r.s][1] : 1) * (r.f === 'pen' ? 1.3 : 1);
+  if (k !== 1) css.push(`font-size:${k}em`);
+  return css.join(';');
+}
+function runsHTML(runs){
+  return mergeRuns(runs).map(r => {
+    let h = esc(r.x); const css = runStyle(r);
+    if (css || r.pend) h = `<span${r.c ? ` data-c="${r.c}"` : ''}${r.f ? ` data-f="${r.f}"` : ''}${r.s ? ` data-s="${r.s}"` : ''}${r.pend ? ' data-pend' : ''}${css ? ` style="${css}"` : ''}>${h}</span>`;
+    return r.b ? `<b>${h}</b>` : h;
+  }).join('');
+}
+function parseBody(body, photos = []){
+  const out = [], used = new Set();
+  for (const ln of (body || '').split('\n')){
+    let m;
+    if ((m = ln.match(/^\[사진 (\d+)\]\s*(.*)$/))){ const pid = photos[+m[1] - 1]; if (pid && !used.has(pid)){ used.add(pid); out.push({ t: 'img', pid, cap: m[2].trim() }); } continue; }
+    if ((m = ln.match(/^>\s?(.*)$/))){ out.push({ t: 'q', runs: parseInline(m[1]) }); continue; }
+    if ((m = ln.match(/^\|(~)?\s?(.*?)(?:\s*·p\.(\d+))?$/))){ out.push({ t: 'ul', x: m[2], pg: m[3] || '', hl: !m[1] }); continue; }
+    out.push({ t: 'p', runs: parseInline(ln) });
+  }
+  photos.forEach(pid => { if (!used.has(pid)) out.push({ t: 'img', pid, cap: '' }); });
+  return out;
+}
+function blocksMarkup(blocks){
+  const photos = [], lines = blocks.map(k => {
+    if (k.t === 'img'){ photos.push(k.pid); return `[사진 ${photos.length}]${k.cap ? ' ' + k.cap.replace(/\n/g, ' ') : ''}`; }
+    if (k.t === 'ul') return `|${k.hl ? '' : '~'} ${k.x}${k.pg ? ' ·p.' + k.pg : ''}`;
+    if (k.t === 'q') return '> ' + runsMarkup(k.runs);
+    return runsMarkup(k.runs);
+  });
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return { body: lines.join('\n'), photos };
+}
+const plain = b => (b || '').replace(/^\[사진 \d+\].*$/gm, '').replace(/^(>|\|~?) ?/gm, '').replace(/·p\.\d+/g, '').replace(/\[\[[cfs]:[a-z,:]+\|/g, '').replace(/\]\]/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+
+/* 보기 화면 */
+function bodyHTML(p){
+  if (/\[\[[cfs]:/.test(p.body || '')) ensureFonts();
+  const out = [], para = [];
+  const flush = () => { if (para.length) out.push(`<p class="rp-p">${para.join('<br>')}</p>`); para.length = 0; };
+  for (const k of parseBody(p.body, p.photos || [])){
+    if (k.t === 'p'){ const h = runsHTML(k.runs); if (h.trim()) para.push(h); else flush(); continue; }
+    flush();
+    if (k.t === 'q') out.push(`<p class="rp-q">${runsHTML(k.runs)}</p>`);
+    else if (k.t === 'ul') out.push(`<blockquote class="rp-ul${k.hl ? ' hl' : ''}"><span>${esc(k.x)}</span>${k.pg ? `<small>p.${k.pg}</small>` : ''}</blockquote>`);
+    else out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(k.pid)}" alt="${esc(k.cap || '첨부 사진')}">${k.cap ? `<figcaption>${esc(k.cap)}</figcaption>` : ''}</figure>`);
+  }
+  flush();
+  return out.join('');
+}
+
+/* 편집 화면 */
+const ED = () => $('rwBody');
+const isWidget = n => n?.nodeType === 1 && (n.classList.contains('ed-ul') || n.classList.contains('ed-fig'));
+function blockEl(k){
+  if (k.t === 'ul') return `<div class="ed-ul${k.hl ? ' hl' : ''}" contenteditable="false" data-x="${esc(k.x)}" data-pg="${esc(k.pg)}"><span>${esc(k.x)}</span>${k.pg ? `<small>p.${esc(k.pg)}</small>` : ''}<em>탭해서 고치기</em></div>`;
+  if (k.t === 'img') return `<figure class="ed-fig" contenteditable="false" data-pid="${esc(k.pid)}" data-cap="${esc(k.cap)}"><img data-pid="${esc(k.pid)}" alt=""><figcaption class="${k.cap ? '' : 'ph'}">${esc(k.cap || '사진 설명 쓰기 · 탭해서 고치기')}</figcaption></figure>`;
+  const h = runsHTML(k.runs);
+  return `<p${k.t === 'q' ? ' class="ed-q"' : ''}>${h || '<br>'}</p>`;
+}
+function setEditor(blocks){
+  if (!blocks.length || isWidgetBlock(blocks[blocks.length - 1])) blocks.push({ t: 'p', runs: [] });
+  ED().innerHTML = blocks.map(blockEl).join('');
+  fillPhotos(ED()); edEmpty();
+  if (blocks.some(k => k.runs?.some(r => r.f))) ensureFonts();
+}
+const isWidgetBlock = k => k.t === 'ul' || k.t === 'img';
+function collect(n, a, out){
+  if (n.nodeType === 3){ const x = n.nodeValue.replace(/​/g, ''); if (x) out.push({ x, ...a }); return out; }
+  if (n.nodeType !== 1) return out;
+  if (n.tagName === 'BR'){ out.push({ br: 1 }); return out; }
+  if (isWidget(n)) return out;
+  const b = { ...a };
+  if (/^(B|STRONG)$/.test(n.tagName)) b.b = true;
+  for (const k of ['c', 'f', 's']) if (n.dataset?.[k] && STY[k][n.dataset[k]]) b[k] = n.dataset[k];
+  const blockish = /^(P|DIV|LI|H\d|BLOCKQUOTE)$/.test(n.tagName);
+  for (const c of n.childNodes) collect(c, b, out);
+  if (blockish) out.push({ br: 1 });
+  return out;
+}
+function splitLines(items){
+  while (items.length && items[items.length - 1].br) items.pop();
+  const lines = [[]];
+  for (const it of items){ if (it.br) lines.push([]); else lines[lines.length - 1].push(it); }
+  return lines;
+}
+function readEditor(){
+  const blocks = []; let loose = null;
+  const flush = () => { if (loose){ splitLines(loose).forEach(runs => blocks.push({ t: 'p', runs })); loose = null; } };
+  for (const n of ED().childNodes){
+    if (isWidget(n)){
+      flush();
+      if (n.classList.contains('ed-ul')) blocks.push({ t: 'ul', x: n.dataset.x || '', pg: n.dataset.pg || '', hl: n.classList.contains('hl') });
+      else blocks.push({ t: 'img', pid: n.dataset.pid, cap: n.dataset.cap || '' });
+      continue;
+    }
+    if (n.nodeType === 1 && /^(P|DIV|LI|H\d|BLOCKQUOTE)$/.test(n.tagName)){
+      flush(); const q = n.classList.contains('ed-q');
+      const items = []; for (const c of n.childNodes) collect(c, {}, items);
+      splitLines(items).forEach(runs => blocks.push({ t: q ? 'q' : 'p', runs }));
+      continue;
+    }
+    collect(n, {}, (loose ||= []));
+  }
+  flush(); return blocks;
+}
+function edEmpty(){ const e = ED(); e.classList.toggle('empty', !e.textContent.replace(/​/g, '').trim() && !e.querySelector('.ed-ul,.ed-fig')); }
+function syncEditor(){
+  const { body, photos } = blocksMarkup(readEditor());
+  draft.body = body; draft.photos = photos; dTouch(); edEmpty(); drawPhotos();
+}
+/* 선택 영역 ↔ (블록 번호, 글자 위치) */
+let edRange = null;
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(); if (!s.rangeCount) return;
+  const r = s.getRangeAt(0); if (ED().contains(r.startContainer) && ED().contains(r.endContainer)) edRange = r.cloneRange();
 });
-$('rwQuote').addEventListener('click', () => {
-  const t = $('rwBody'), sel = t.value.slice(t.selectionStart, t.selectionEnd).trim();
-  const line = ownLine('> ' + (sel || '강조하고 싶은 문장'));
-  insertAt(line, sel ? null : line.indexOf('> ') + 2, sel ? null : line.indexOf('> ') + 2 + 10);
+const topBlock = n => { const ed = ED(); while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+function offIn(block, node, off){ const r = document.createRange(); r.setStart(block, 0); r.setEnd(node, off); return r.toString().replace(/​/g, '').length; }
+function edSel(){
+  const s = getSelection();
+  let r = s.rangeCount ? s.getRangeAt(0) : null;
+  if (!r || !ED().contains(r.startContainer)) r = edRange;
+  if (!r || !ED().contains(r.startContainer)) return null;
+  const kids = [...ED().childNodes];
+  let sb = topBlock(r.startContainer), eb = topBlock(r.endContainer);
+  if (r.startContainer === ED()){ sb = kids[Math.min(r.startOffset, kids.length - 1)]; }
+  if (r.endContainer === ED()){ eb = kids[Math.max(0, Math.min(r.endOffset, kids.length) - 1)]; }
+  const si = kids.indexOf(sb), ei = kids.indexOf(eb);
+  if (si < 0 || ei < 0) return null;
+  const so = r.startContainer === ED() ? 0 : offIn(sb, r.startContainer, r.startOffset);
+  const eo = r.endContainer === ED() ? (eb.textContent || '').replace(/​/g, '').length : offIn(eb, r.endContainer, r.endOffset);
+  return { si, so, ei, eo, collapsed: r.collapsed };
+}
+function placeCaret(bi, off, endOff){
+  const kids = [...ED().childNodes], b = kids[bi]; if (!b) return;
+  const find = (target) => {
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n, pos = 0, last = null;
+    while ((n = w.nextNode())){ const len = n.nodeValue.replace(/​/g, '').length; last = n;
+      if (pos + len >= target){ let k = 0, c = 0; while (c < target - pos && k < n.nodeValue.length){ if (n.nodeValue[k] !== '​') c++; k++; } return [n, k]; }
+      pos += len; }
+    return last ? [last, last.nodeValue.length] : [b, 0];
+  };
+  const r = document.createRange(), [n1, o1] = find(off); r.setStart(n1, o1);
+  if (endOff != null && endOff !== off){ const [n2, o2] = find(endOff); r.setEnd(n2, o2); } else r.collapse(true);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r); edRange = r.cloneRange();
+}
+function sliceRuns(runs, a, b, fn){
+  const out = []; let pos = 0;
+  for (const r of runs){
+    const s = pos, e = pos + r.x.length; pos = e;
+    if (e <= a || s >= b){ out.push(r); continue; }
+    if (a > s) out.push({ ...r, x: r.x.slice(0, a - s) });
+    out.push(fn({ ...r, x: r.x.slice(Math.max(a, s) - s, Math.min(b, e) - s) }));
+    if (b < e) out.push({ ...r, x: r.x.slice(b - s) });
+  }
+  return out;
+}
+const runsLen = runs => runs.reduce((n, r) => n + r.x.length, 0);
+function styleAt(){
+  const sel = edSel(); if (!sel) return {};
+  const k = readEditor()[sel.si]; if (!k?.runs) return {};
+  let pos = 0, at = Math.max(0, sel.so - (sel.collapsed ? 1 : 0));
+  for (const r of k.runs){ if (at < pos + r.x.length) return r; pos += r.x.length; }
+  return k.runs[k.runs.length - 1] || {};
+}
+function applyStyle(prop, val){
+  const sel = edSel(); if (!sel) return toast('글을 쓰는 자리를 먼저 눌러 주세요');
+  const blocks = readEditor();
+  const ranges = [];
+  for (let i = sel.si; i <= sel.ei; i++){ const k = blocks[i]; if (!k?.runs) continue; ranges.push([k, i === sel.si ? sel.so : 0, i === sel.ei ? sel.eo : runsLen(k.runs)]); }
+  if (!ranges.length) return;
+  if (prop === 'b' && val == null){   // 굵게는 전부 굵으면 풀고, 아니면 굵게
+    let all = true; for (const [k, a, b] of ranges) sliceRuns(k.runs, a, b, r => { if (!r.b) all = false; return r; });
+    val = sel.collapsed ? !styleAt().b : !all;
+  }
+  if (sel.collapsed){
+    const [k, a] = ranges[0], base = styleAt();
+    const pend = { x: '​', b: base.b, c: base.c, f: base.f, s: base.s, pend: true, [prop]: val || undefined };
+    let pos = 0, out = [], done = false;
+    for (const r of k.runs){ const s = pos, e = pos + r.x.length; pos = e;
+      if (!done && a >= s && a <= e && a < e){ out.push({ ...r, x: r.x.slice(0, a - s) }, pend, { ...r, x: r.x.slice(a - s) }); done = true; }
+      else out.push(r); }
+    if (!done) out.push(pend);
+    k.runs = out;
+  } else for (const [k, a, b] of ranges) k.runs = sliceRuns(k.runs, a, b, r => ({ ...r, [prop]: val || undefined }));
+  setEditor(blocks);
+  if (sel.collapsed){
+    const sp = ED().querySelector('[data-pend]');
+    if (sp){ const t = sp.firstChild; const r = document.createRange(); r.setStart(t, t.nodeValue.length); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); edRange = r.cloneRange(); sp.removeAttribute('data-pend'); }
+  } else if (sel.si === sel.ei) placeCaret(sel.si, sel.so, sel.eo);
+  else placeCaret(sel.ei, sel.eo);
+  ED().focus({ preventScroll: true }); syncEditor(); drawStylePanel();
+}
+function curBlockIndex(){ const sel = edSel(); return sel ? sel.ei : ED().childNodes.length - 1; }
+function insertBlocks(newBlocks){
+  const blocks = readEditor(), i = Math.min(curBlockIndex(), blocks.length - 1), cur = blocks[i];
+  const emptyCur = cur && cur.runs && !runsLen(cur.runs);
+  blocks.splice(emptyCur ? i : i + 1, emptyCur ? 1 : 0, ...newBlocks);
+  const after = (emptyCur ? i : i + 1) + newBlocks.length;
+  if (!blocks[after] || isWidgetBlock(blocks[after])) blocks.splice(after, 0, { t: 'p', runs: [] });
+  setEditor(blocks); ED().focus({ preventScroll: true }); placeCaret(after, 0); syncEditor(); keepCaret();
+}
+function toggleQuote(){
+  const sel = edSel(), blocks = readEditor();
+  const a = sel ? sel.si : blocks.length - 1, b = sel ? sel.ei : a;
+  const tgt = blocks.slice(a, b + 1).filter(k => k.runs);
+  if (!tgt.length) return;
+  const to = tgt.every(k => k.t === 'q') ? 'p' : 'q';
+  tgt.forEach(k => k.t = to);
+  setEditor(blocks); ED().focus({ preventScroll: true });
+  if (sel) placeCaret(sel.ei, sel.eo); syncEditor();
+}
+/* 커서가 위쪽 바나 아래 도구 막대·키보드에 가리지 않게 */
+let caretRaf = 0;
+function keepCaret(){
+  cancelAnimationFrame(caretRaf);
+  caretRaf = requestAnimationFrame(() => {
+    if (view !== 'rwrite' || !ED().contains(document.activeElement) && document.activeElement !== ED()) return;
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0).cloneRange(); r.collapse(false);
+    let rc = r.getClientRects()[0];
+    if (!rc || !rc.height){ const b = topBlock(r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode) || ED(); rc = b.getBoundingClientRect(); }
+    const vv = window.visualViewport, visTop = vv ? vv.offsetTop : 0, visBot = vv ? vv.offsetTop + vv.height : innerHeight;
+    const barB = $('v-rwrite').querySelector('.rv-bar').getBoundingClientRect().bottom;
+    const toolT = Math.min($('v-rwrite').querySelector('.rw-tools').getBoundingClientRect().top, $('rwStyle').classList.contains('hide') ? 1e9 : $('rwStyle').getBoundingClientRect().top);
+    const top = rc.top, bot = Math.max(rc.bottom, rc.top + 28), lo = Math.min(visBot, toolT) - 16, hi = Math.max(visTop, barB) + 12;
+    if (bot > lo) scrollBy(0, bot - lo); else if (top < hi) scrollBy(0, top - hi);
+  });
+}
+const edEl = ED();
+['click', 'keyup', 'focus'].forEach(ev => edEl.addEventListener(ev, () => { keepCaret(); drawStylePanel(); }));
+window.visualViewport?.addEventListener('resize', keepCaret);
+edEl.addEventListener('input', () => { syncEditor(); keepCaret(); });
+edEl.addEventListener('paste', e => {
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData('text/plain'); if (!t) return;
+  document.execCommand('insertText', false, t.replace(/\r/g, ''));
 });
-$('rwUl').addEventListener('click', () => sheet(`<h3>밑줄 그은 문장</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">책에서 마음에 남은 문장을 옮겨 적어주세요.</p>
-  <textarea class="inp" id="ulText" maxlength="300" placeholder="문장" aria-label="밑줄 그은 문장"></textarea>
-  <input class="inp" id="ulPage" inputmode="numeric" maxlength="5" placeholder="쪽수 (선택)" aria-label="쪽수" style="margin-top:8px">
-  <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="ulGo">넣기</button></div>`,
-  s => { s.querySelector('#ulText').focus(); s.querySelector('#ulGo').addEventListener('click', () => {
-    const tx = s.querySelector('#ulText').value.replace(/\s+/g, ' ').trim(), pg = s.querySelector('#ulPage').value.replace(/\D/g, '');
-    if (!tx) return; closeSheet(); insertAt(ownLine(`| ${tx}${pg ? ' ·p.' + pg : ''}`));
-  }); }));
-const pickPhotos = () => { if (draft.photos.length >= 10) return toast('사진은 10장까지 넣을 수 있어요'); $('rwFile').click(); };
+edEl.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return;
+  const r = s.getRangeAt(0), b = topBlock(r.startContainer); if (!b) return;
+  const atStart = offIn(b, r.startContainer, r.startOffset) === 0;
+  if (e.key === 'Backspace' && atStart && isWidget(b.previousSibling)){   // 사진·책 속 문장이 실수로 지워지지 않게
+    e.preventDefault();
+    if (!b.textContent.replace(/​/g, '').trim() && b.nextSibling){ const i = [...ED().childNodes].indexOf(b); b.remove(); placeCaret(i, 0); syncEditor(); }
+    else toast('사진·책 속 문장은 눌러서 지울 수 있어요');
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey && b.classList?.contains('ed-q')){   // 인용구 다음 줄은 보통 글로
+    const end = offIn(b, r.startContainer, r.startOffset) === (b.textContent || '').replace(/​/g, '').length;
+    if (end){ e.preventDefault(); const p = document.createElement('p'); p.innerHTML = '<br>'; b.after(p); const i = [...ED().childNodes].indexOf(p); placeCaret(i, 0); syncEditor(); keepCaret(); }
+  }
+});
+edEl.addEventListener('click', e => {
+  const w = e.target.closest('.ed-ul,.ed-fig'); if (!w) return;
+  const i = [...ED().childNodes].indexOf(w);
+  if (w.classList.contains('ed-ul')) return ulSheet(i);
+  figSheet(i);
+});
+function moveBlock(i, d){
+  const blocks = readEditor(), j = i + d; if (j < 0 || j >= blocks.length) return;
+  [blocks[i], blocks[j]] = [blocks[j], blocks[i]]; setEditor(blocks); syncEditor();
+}
+function figSheet(i){
+  const k = readEditor()[i]; if (k?.t !== 'img') return;
+  sheet(`<h3>사진</h3><input class="inp" id="capIn" maxlength="80" placeholder="사진 설명 (선택)" aria-label="사진 설명" value="${esc(k.cap)}" style="width:100%">
+    <div class="acts" style="flex-wrap:wrap"><button class="sbtn ghostb" id="figUp">위로</button><button class="sbtn ghostb" id="figDn">아래로</button><button class="sbtn ghostb" id="figDel" style="color:#C0392B">삭제</button><button class="sbtn" id="figOk">저장</button></div>`, s => {
+    s.querySelector('#figOk').addEventListener('click', () => { const blocks = readEditor(); blocks[i].cap = s.querySelector('#capIn').value.trim(); setEditor(blocks); syncEditor(); closeSheet(); });
+    s.querySelector('#figDel').addEventListener('click', () => { const blocks = readEditor(); blocks.splice(i, 1); setEditor(blocks); syncEditor(); closeSheet(); toast('사진을 뺐어요'); });
+    s.querySelector('#figUp').addEventListener('click', () => { moveBlock(i, -1); closeSheet(); });
+    s.querySelector('#figDn').addEventListener('click', () => { moveBlock(i, 1); closeSheet(); });
+  });
+}
+function ulSheet(i){
+  const k = i != null ? readEditor()[i] : null, hl = k ? k.hl : store.get('ulHl', true);
+  sheet(`<h3>책 속 문장</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">책에서 마음에 남은 문장을 옮겨 적어주세요.</p>
+    <textarea class="inp" id="ulText" maxlength="300" placeholder="문장" aria-label="책 속 문장" style="width:100%;min-height:90px;padding:12px 14px">${esc(k?.x || '')}</textarea>
+    <input class="inp" id="ulPage" inputmode="numeric" maxlength="5" placeholder="쪽수 (선택)" aria-label="쪽수" style="margin-top:8px;width:100%" value="${esc(k?.pg || '')}">
+    <label class="ulhl"><input type="checkbox" id="ulHl" ${hl ? 'checked' : ''}><span class="mk">형광펜</span> 형광펜으로 칠하기</label>
+    <div class="acts">${k ? '<button class="sbtn ghostb" id="ulDel" style="color:#C0392B">삭제</button>' : '<button class="sbtn ghostb" data-x>취소</button>'}<button class="sbtn" id="ulGo">${k ? '저장' : '넣기'}</button></div>`, s => {
+    if (!k) s.querySelector('#ulText').focus();
+    s.querySelector('#ulDel')?.addEventListener('click', () => { const blocks = readEditor(); blocks.splice(i, 1); setEditor(blocks); syncEditor(); closeSheet(); });
+    s.querySelector('#ulGo').addEventListener('click', () => {
+      const x = s.querySelector('#ulText').value.replace(/\s+/g, ' ').trim(), pg = s.querySelector('#ulPage').value.replace(/\D/g, ''), on = s.querySelector('#ulHl').checked;
+      if (!x) return; store.set('ulHl', on); closeSheet();
+      const nk = { t: 'ul', x, pg, hl: on };
+      if (k){ const blocks = readEditor(); blocks[i] = nk; setEditor(blocks); syncEditor(); }
+      else insertBlocks([nk]);
+    });
+  });
+}
+/* 글꼴 · 크기 · 색 패널 */
+function drawStylePanel(){
+  const p = $('rwStyle'); if (p.classList.contains('hide')) return;
+  const cur = styleAt();
+  p.querySelectorAll('[data-st]').forEach(b => { const [k, v] = b.dataset.st.split(':'); b.setAttribute('aria-pressed', (cur[k] || '') === v); });
+}
+$('rwStyle').innerHTML = `<div class="row"><span>글꼴</span><div>${[['', '기본'], ...Object.entries(STY.f).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button type="button" data-st="f:${k}" style="${k ? `font-family:${STY.f[k][1]}` : ''}">${l}</button>`).join('')}</div></div>
+  <div class="row"><span>크기</span><div>${[['sm', '작게'], ['', '보통'], ['lg', '크게'], ['xl', '아주 크게']].map(([k, l]) => `<button type="button" data-st="s:${k}">${l}</button>`).join('')}</div></div>
+  <div class="row"><span>색</span><div class="sw">${[['', '기본', '#1E2A38'], ...Object.entries(STY.c).map(([k, v]) => [k, v[0], v[1]])].map(([k, l, c]) => `<button type="button" data-st="c:${k}" aria-label="${l}" title="${l}" style="background:${c}"></button>`).join('')}</div></div>`;
+$('rwStyle').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('rwStyle').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; const [k, v] = b.dataset.st.split(':'); if (k === 'f' && v) ensureFonts(); applyStyle(k, v || null); });
+$('rwAa').addEventListener('pointerdown', e => e.preventDefault());
+$('rwAa').addEventListener('click', () => { const p = $('rwStyle'); p.classList.toggle('hide'); $('rwAa').setAttribute('aria-pressed', !p.classList.contains('hide')); ensureFonts(); drawStylePanel(); keepCaret(); });
+['rwBold', 'rwQuote', 'rwUl', 'rwPhotoBtn'].forEach(id => $(id).addEventListener('pointerdown', e => e.preventDefault()));
+$('rwBold').addEventListener('click', () => applyStyle('b', null));
+$('rwQuote').addEventListener('click', toggleQuote);
+$('rwUl').addEventListener('click', () => ulSheet(null));
+const photoCount = () => ED().querySelectorAll('.ed-fig').length;
+const pickPhotos = () => { if (photoCount() >= 10) return toast('사진은 10장까지 넣을 수 있어요'); $('rwFile').click(); };
 $('rwPhotoBtn').addEventListener('click', pickPhotos);
-$('rwPhotos').addEventListener('click', e => {
-  if (e.target.closest('#rwAddPh')) return pickPhotos();
-  const rm = e.target.closest('[data-rmph]'); if (!rm) return;
-  const n = +rm.dataset.rmph + 1;
-  draft.photos.splice(n - 1, 1);
-  draft.body = draft.body.replace(/^\[사진 (\d+)\](.*)$\n?/gm, (m, k, rest) => +k === n ? '' : +k > n ? `[사진 ${k - 1}]${rest}\n` : m).replace(/\n$/, draft.body.endsWith('\n') ? '\n' : '');
-  $('rwBody').value = draft.body; dTouch(); growBody(); drawPhotos();
-});
 $('rwFile').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, 10 - draft.photos.length); e.target.value = '';
+  const files = [...e.target.files].slice(0, 10 - photoCount()); e.target.value = '';
   if (!files.length) return;
   toast('사진을 넣는 중…');
-  let marks = '';
+  const add = [];
   for (const f of files){
-    try {
-      const blob = await shrink(f), id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await idb.put(id, blob); draft.photos.push(id);
-      marks += `[사진 ${draft.photos.length}] \n`;
-    } catch { toast('사진 한 장을 읽지 못했어요'); }
+    try { const blob = await shrink(f), id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await idb.put(id, blob); add.push({ t: 'img', pid: id, cap: '' }); }
+    catch { toast('사진 한 장을 읽지 못했어요'); }
   }
-  if (marks) insertAt(ownLine(marks.replace(/\n$/, '')));
-  drawPhotos(); toast('본문의 [사진 N] 자리에 사진이 들어가요. 뒤에 쓴 글은 사진 설명이 돼요');
+  if (add.length){ insertBlocks(add); toast('글 사이에 사진을 넣었어요 · 사진을 누르면 설명을 쓰거나 옮길 수 있어요'); }
 });
+function drawPhotos(){ $('rwPhCount').textContent = `사진 ${draft.photos.length}/10`; }
+
 function commit(status){
   const i = reviews.findIndex(r => r.id === draft.id), was = reviews[i];
   const r = { ...structuredClone(draft), status, up: Date.now(), at: was?.status === 'pub' ? was.at : status === 'pub' ? Date.now() : draft.at };
@@ -2143,7 +2456,7 @@ $('rwSave').addEventListener('click', () => {
 $('rwPub').addEventListener('click', () => {
   if (!draft.book) return toast('어떤 책에 대한 글인지 골라주세요');
   if (!draft.title.trim()) return $('rwTitle').focus(), toast('제목을 입력해 주세요');
-  if (plain(draft.body).length < 10) return $('rwBody').focus(), toast('본문을 조금 더 써주세요 (10자 이상)');
+  if (plain(draft.body).length < 10) return ED().focus(), toast('본문을 조금 더 써주세요 (10자 이상)');
   draft.title = draft.title.trim();
   const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
   const g = goalReviewDone(r);
@@ -2160,27 +2473,6 @@ $('rwClose').addEventListener('click', () => {
 });
 
 /* 보기 */
-function bodyHTML(p){
-  const out = [], para = [];
-  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  const flush = () => { if (para.length) out.push(`<p class="rp-p">${para.map(inline).join('<br>')}</p>`); para.length = 0; };
-  for (const ln of (p.body || '').split('\n')){
-    let m;
-    if (!ln.trim()){ flush(); continue; }
-    if ((m = ln.match(/^\[사진 (\d+)\]\s*(.*)$/))){
-      flush(); const id = (p.photos || [])[+m[1] - 1];
-      if (id) out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(id)}" alt="${esc(m[2] || '첨부 사진')}">${m[2] ? `<figcaption>${esc(m[2])}</figcaption>` : ''}</figure>`);
-      continue;
-    }
-    if ((m = ln.match(/^>\s?(.*)$/))){ flush(); out.push(`<p class="rp-q">${inline(m[1])}</p>`); continue; }
-    if ((m = ln.match(/^\|\s?(.*?)(?:\s*·p\.(\d+))?$/))){ flush(); out.push(`<blockquote class="rp-ul"><span>${esc(m[1])}</span>${m[2] ? `<small>p.${m[2]}</small>` : ''}</blockquote>`); continue; }
-    para.push(ln);
-  }
-  flush();
-  const used = new Set([...(p.body || '').matchAll(/^\[사진 (\d+)\]/gm)].map(m => +m[1] - 1));
-  (p.photos || []).forEach((id, i) => { if (!used.has(i)) out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(id)}" alt="첨부 사진"></figure>`); });
-  return out.join('');
-}
 function renderPost(){
   const p = postBy(rpKey); if (!p){ location.replace('#reviews'); return; }
   const owned = p.isbn && findBook(p.isbn), [bg, ink] = avc(p), d = new Date(p.at);
