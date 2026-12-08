@@ -132,10 +132,10 @@ body.noTabs nav.tabs{display:none}
 .res .cover .ct{font-size:20px}.res .cover .ca{font-size:11px}
 .res h1{margin:0;font-size:24px;line-height:1.3;text-align:center;text-wrap:balance}
 .res .by{margin:-8px 0 0;font-size:14px;color:var(--mute);text-align:center}
-.facts{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 0}
+.facts{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 0}
 .facts div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 6px;text-align:center}
 .facts div+div{border-left:1px solid var(--soft)}
-.facts span{font-size:12px;color:var(--mute)}.facts b{font-size:14px;overflow-wrap:anywhere}
+.facts span{font-size:12px;color:var(--mute)}.facts b{font-size:14px;overflow-wrap:anywhere;word-break:keep-all}.facts b.na{font-size:12px;font-weight:500;color:#A7B1BD}
 .field{width:100%;display:flex;flex-direction:column;gap:8px}
 .field>span{font-size:14px;font-weight:700}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px}
@@ -1624,7 +1624,7 @@ function openResult(book, owned){ current = book; isOwned = owned; if (view === 
 function renderResult(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
-  const third = b.pages ? ['쪽수', b.pages + '쪽'] : (b.cats && b.cats[0]) ? ['분야', b.cats[0]] : b.price ? ['정가', b.price] : ['쪽수', '–'];
+  const fact = (k, v) => `<div><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<b class="na">정보 없음</b>'}</div>`;
   const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
   const desc = b.desc ? (b.desc.length > 220 ? b.desc.slice(0, 220) + '…' : b.desc) : '';
   const q = encodeURIComponent(b.isbn);
@@ -1635,7 +1635,7 @@ function renderResult(){
     ${cover(b)}
     <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
-    <div class="facts"><div><span>출판사</span><b>${esc(b.publisher || '–')}</b></div><div><span>출간</span><b>${esc(year)}</b></div><div><span>${esc(third[0])}</span><b>${esc(third[1])}</b></div></div>
+    <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
     <div class="field"><span>이 책을</span><div class="seg" role="radiogroup" aria-label="소장 여부" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <button role="radio" aria-checked="${owns(b)}" data-own="1">가지고 있어요</button><button role="radio" aria-checked="${!owns(b)}" data-own="0">아직 없어요</button></div></div>
     <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
