@@ -2617,7 +2617,7 @@ $('rpArt').addEventListener('click', e => {
     if (p?.cloud && sbUser){
       const c = postCmts[p.key]?.list?.[+dc.dataset.delc]; if (!c) return;
       sb.from('review_comments').delete().eq('id', c.id).then(({ error }) => { if (error) return toast('댓글을 지우지 못했어요');
-        postCmts[p.key].list = postCmts[p.key].list.filter(x => x.id !== c.id); bumpCmts(p, -1); renderPost(); });
+        const pc2 = (postCmts[p.key] ||= { at: Date.now(), list: [] }); pc2.list = (pc2.list || []).filter(x => x.id !== c.id); bumpCmts(p, -1); renderPost(); });
       return;
     }
     revCmts[rpKey].splice(+dc.dataset.delc, 1); store.set('revCmts', revCmts); renderPost();
