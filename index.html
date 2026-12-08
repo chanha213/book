@@ -1088,9 +1088,24 @@ function kakaoHelp(e){
   return { key: '카카오 키가 올바르지 않아요. REST API 키인지 확인해주세요', perm: '카카오 앱에서 이 검색 기능이 꺼져 있거나 접근이 막혀 있어요', quota: '카카오 검색 한도를 넘었어요. 잠시 후 다시 해주세요',
     net: '카카오 서버에 연결하지 못했어요', other: '카카오 검색 중 오류가 났어요' }[e.kind || 'other'] + d;
 }
+/* 서버가 대신 조회 (09_book_lookup.sql): 기기에 키가 없어도 국립중앙도서관 · 카카오 정보를 받아요 */
+let srvLook = store.get('srvLook', { nl: false, kakao: false });
+const srvMemo = new Map();
+function srvInfo(isbn){
+  if (!sb || !/^97[89]\d{10}$/.test(isbn || '')) return Promise.resolve(null);
+  if (!srvMemo.has(isbn)) srvMemo.set(isbn, sb.rpc('book_info', { p_isbn: isbn }).then(({ data, error }) => error ? null : data).catch(() => null));
+  return srvMemo.get(isbn);
+}
+async function loadSrvLook(){
+  if (!sb) return;
+  const { data, error } = await sb.rpc('lookup_status');
+  srvLook = !error && data ? { nl: !!data.nl, kakao: !!data.kakao } : { nl: false, kakao: false };
+  store.set('srvLook', srvLook); if (view === 'home') $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
+}
 async function fromKakao(isbn){
-  const key = getKey(); if (!key) return null;
-  const d = (await kakaoSearch(key, isbn)).documents?.[0]; if (!d) return null;
+  const key = getKey();
+  const d = key ? (await kakaoSearch(key, isbn)).documents?.[0] : srvLook.kakao ? (await srvInfo(isbn))?.kakao : null;
+  if (!d) return null;
   return { src: '카카오', title: d.title, authors: d.authors, translators: d.translators, publisher: d.publisher,
     date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url };
 }
@@ -1118,9 +1133,10 @@ async function seojiDoc(isbn, key = getSeoji()){
   return d.docs?.[0] || null;
 }
 const pagesOf = s => { const m = String(s || '').replace(/,/g, '').match(/(\d{2,5})\s*(p|쪽|페이지)/i) || String(s || '').match(/^\s*(\d{2,5})\s*$/); return m ? +m[1] : 0; };
+const nlDoc = async isbn => getSeoji() ? seojiDoc(isbn) : (await srvInfo(isbn))?.nl || null;
 async function fromSeoji(isbn){
-  if (!getSeoji()) return null;
-  const v = await seojiDoc(isbn); if (!v) return null;
+  if (!getSeoji() && !srvLook.nl) return null;
+  const v = await nlDoc(isbn); if (!v) return null;
   const dt = String(v.PUBLISH_PREDATE || v.REAL_PUBLISH_DATE || '');
   return { src: '국립중앙도서관', title: v.TITLE, authors: v.AUTHOR ? [String(v.AUTHOR).replace(/\s*(지음|저|글|著).*$/, '')] : [], publisher: v.PUBLISHER,
     date: dt.length >= 8 ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : dt, pages: pagesOf(v.PAGE) || undefined, cover: v.TITLE_URL || undefined, price: v.PRE_PRICE ? won(+String(v.PRE_PRICE).replace(/\D/g, '')) : undefined };
@@ -1233,7 +1249,7 @@ $('startBtn').addEventListener('click', async () => {
 /* ---------- 01 홈 ---------- */
 function renderHome(){
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
-  $('keyNotice').classList.toggle('hide', !!getKey());
+  $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
   $('stAll').innerHTML = `${mine.length}<small> 권</small>`;
   $('stReading').innerHTML = `${n('reading')}<small> 권</small>`;
@@ -1541,8 +1557,8 @@ async function searchText(q){
   const add = b => { if (b.isbn && !seen.has(b.isbn)){ seen.add(b.isbn); out.push(b); } };
   const key = getKey();
   const jobs = [];
-  if (key) jobs.push(fetch('https://dapi.kakao.com/v3/search/book?size=10&query=' + encodeURIComponent(q), { ...T(), headers: { Authorization: 'KakaoAK ' + key } })
-    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => (j.documents || []).map(d => ({ src: '카카오', isbn: isbn13Of(d.isbn), title: d.title, authors: d.authors, translators: d.translators,
+  if (key || (sb && srvLook.kakao)) jobs.push((key ? fetch('https://dapi.kakao.com/v3/search/book?size=10&query=' + encodeURIComponent(q), { ...T(), headers: { Authorization: 'KakaoAK ' + key } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)) : sb.rpc('book_search', { q }).then(({ data, error }) => error ? Promise.reject(error) : { documents: data || [] })).then(j => (j.documents || []).map(d => ({ src: '카카오', isbn: isbn13Of(d.isbn), title: d.title, authors: d.authors, translators: d.translators,
       publisher: d.publisher, date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url, srcs: ['카카오'] }))));
   jobs.push(fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&q=' + encodeURIComponent(q), T())
     .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => (j.items || []).map(it => { const v = it.volumeInfo || {};
@@ -1661,9 +1677,16 @@ function renderResult(){
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
   $('shelfBtn').classList.toggle('hide', !owns(b));
   $('primary').textContent = isOwned ? (owns(b) ? '서재에서 보기' : '갖고 싶은 책 보기') : (owns(b) ? '내 서재에 추가' : '갖고 싶은 책에 추가');
-  if (!b.pages && getSeoji() && !b.pgTried){
+  const gap = !b.pages || !b.price || !b.publisher || !b.date;
+  if (gap && !b.pgTried && (getSeoji() || (sb && (srvLook.nl || srvLook.kakao)))){   // 비어 있는 쪽수·정가·출판사·출간일을 채워요
     b.pgTried = true;
-    seojiDoc(b.isbn).then(v => { const n = pagesOf(v?.PAGE); if (n && current === b){ b.pages = n; touch(); renderResult(); } }).catch(() => {});
+    Promise.allSettled([fromSeoji(b.isbn), fromKakao(b.isbn)]).then(rs => {
+      const hits = rs.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value); if (!hits.length || current !== b) return;
+      let ch = false;
+      for (const h of hits) for (const k of ['pages', 'price', 'publisher', 'date']) if (!b[k] && h[k]){ b[k] = h[k]; ch = true; }
+      const sj = hits.find(h => h.src === '국립중앙도서관'); if (sj?.pages && b.pages !== sj.pages){ b.pages = sj.pages; ch = true; }
+      if (ch){ if (isOwned) touch(); renderResult(); }
+    }).catch(() => {});
   }
   $('delBtn').style.visibility = isOwned ? 'visible' : 'hidden';
   $('backBtn').href = isOwned ? '#library' : '#scan';
@@ -1786,11 +1809,11 @@ function renderSet(){
     : `<h2>둘러보는 중이에요</h2><p>닉네임을 만들면 홈에서 이름으로 불러드려요. 서재 기록은 그대로 유지돼요.</p><button class="sbtn" id="goLogin" type="button">시작하기</button>`;
   const k = getKey();
   $('keyState').className = 'state' + (k ? ' ok' : '');
-  $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : '키가 없어요 · 지금은 해외 DB로만 찾아요';
+  $('keyState').lastElementChild.textContent = k ? `키 사용 중 (…${k.slice(-4)})` : srvLook.kakao ? '꽂다 서버가 대신 찾아줘요 · 따로 넣지 않아도 돼요' : '키가 없어요 · 지금은 해외 DB로만 찾아요';
   renderNl();
   const sk = getSeoji();
   $('sjState').className = 'state' + (sk ? ' ok' : '');
-  $('sjState').lastElementChild.textContent = sk ? `인증키 사용 중 (…${sk.slice(-4)})` : '인증키가 없어요 · 국내 책 쪽수가 비어 있을 수 있어요';
+  $('sjState').lastElementChild.textContent = sk ? `인증키 사용 중 (…${sk.slice(-4)})` : srvLook.nl ? '꽂다 서버가 대신 찾아줘요 · 따로 넣지 않아도 돼요' : '인증키가 없어요 · 국내 책 쪽수가 비어 있을 수 있어요';
 }
 $('sjForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -2761,6 +2784,7 @@ async function sbInit(){
   if (fromAuth) toast('로그인하는 중…');
   try { if (!window.supabase) await loadJs(SBJS); } catch { toast('로그인 서버에 연결하지 못했어요'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+  loadSrvLook().catch(() => {});
   fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(r => r.json()).then(d => sbProviders = d.external || {}).catch(() => {});
   const err = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
   if (err){
