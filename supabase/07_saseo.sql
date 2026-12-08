@@ -54,40 +54,55 @@ language sql immutable as $$
   from (select string_agg(t::text, '') as v from unnest(xpath('/*/' || name || '/node()', it)) as t) s
 $$;
 
--- 받아온 XML을 표에 넣기 (항목을 감싼 태그 이름을 몰라도 recom_title이 든 요소를 항목으로 봐요)
+-- 받아온 XML을 표에 넣기: 실제 응답은 <item> 안에 recomtitle · recomauthor · recomisbn · recomfilepath · recomcontens ·
+-- publishYear · recomYear · recomMonth 같은 이름으로 와요(안내 문서의 recom_title 표기와 달라서 둘 다 읽어요).
+-- 항목이 하나도 없으면 기존 목록을 지우지 않고 0을 돌려줘요. 최신 추천순으로 15권만 남겨요.
+create or replace function private.saseo_text(v text) returns text language sql immutable as $$
+  select nullif(trim(regexp_replace(
+    replace(replace(replace(replace(replace(replace(
+      regexp_replace(regexp_replace(coalesce(v, ''), '<br\s*/?>', ' ', 'gi'), '<[^>]+>', '', 'g'),
+      '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&#39;', ''''), '&amp;', '&'),
+    '\s+', ' ', 'g')), '')
+$$;
 create or replace function private.saseo_ingest(dr int, doc text) returns int
 language plpgsql as $$
-declare x xml; it xml; n int := 0; err text; img text; yr text;
+declare x xml; err text; n int;
 begin
   x := xmlparse(document doc);
   err := (xpath('//error/msg/text()', x))[1]::text;
   if err is not null then raise exception '국립중앙도서관 오류: %', err; end if;
+  create temp table if not exists _saseo_tmp (no int, isbn text, title text, author text, publisher text, py int, cover text, contents text, ry int, rm int) on commit drop;
+  truncate _saseo_tmp;
+  insert into _saseo_tmp
+  select nullif(substring(coalesce(private.xml_field(it, 'recomNo'), private.xml_field(it, 'recom_no'), '') from '\d+'), '')::int,
+    substring(coalesce(private.xml_field(it, 'recomisbn'), private.xml_field(it, 'recome_isbn'), private.xml_field(it, 'recom_isbn'), '') from '97[89]\d{10}'),
+    private.saseo_text(coalesce(private.xml_field(it, 'recomtitle'), private.xml_field(it, 'recom_title'))),
+    private.saseo_text(coalesce(private.xml_field(it, 'recomauthor'), private.xml_field(it, 'recom_author'))),
+    private.saseo_text(coalesce(private.xml_field(it, 'recompublisher'), private.xml_field(it, 'recom_publisher'))),
+    nullif(substring(coalesce(private.xml_field(it, 'publishYear'), private.xml_field(it, 'publish_year'), '') from '\d{4}'), '')::int,
+    nullif(coalesce(private.xml_field(it, 'recomfilepath'), private.xml_field(it, 'recom_file_path'), ''), ''),
+    left(private.saseo_text(coalesce(private.xml_field(it, 'recomcontens'), private.xml_field(it, 'recomcontents'), private.xml_field(it, 'recom_contents'))), 600),
+    nullif(substring(coalesce(private.xml_field(it, 'recomYear'), private.xml_field(it, 'recom_year'), '') from '\d{4}'), '')::int,
+    nullif(substring(coalesce(private.xml_field(it, 'recomMonth'), private.xml_field(it, 'recom_month'), '') from '\d{1,2}'), '')::int
+  from unnest(xpath('//*[recomtitle or recom_title]', x)) as it;
+  delete from _saseo_tmp where title is null;
+  if not exists (select 1 from _saseo_tmp) then return 0; end if;
   delete from public.saseo_books where dr_code = dr;
-  for it in select unnest(xpath('//*[recom_title]', x)) loop
-    n := n + 1;
-    img := private.xml_field(it, 'recom_file_path');
-    if img is not null and img !~ '^https?://' then img := 'https://www.nl.go.kr' || case when left(img, 1) = '/' then '' else '/' end || img; end if;
-    yr := substring(coalesce(private.xml_field(it, 'publish_year'), '') from '\d{4}');
-    insert into public.saseo_books (dr_code, rank, isbn, title, author, publisher, publish_year, cover, contents, recom_year, recom_month)
-    values (dr, n,
-      substring(coalesce(private.xml_field(it, 'recome_isbn'), private.xml_field(it, 'recom_isbn'), '') from '97[89]\d{10}'),
-      private.xml_field(it, 'recom_title'),
-      private.xml_field(it, 'recom_author'),
-      private.xml_field(it, 'recom_publisher'),
-      yr::int,
-      img,
-      left(regexp_replace(coalesce(private.xml_field(it, 'recom_contents'), ''), '<[^>]+>', '', 'g'), 600),
-      nullif(substring(coalesce(private.xml_field(it, 'recom_year'), '') from '\d{4}'), '')::int,
-      nullif(substring(coalesce(private.xml_field(it, 'recom_month'), '') from '\d{1,2}'), '')::int);
-    exit when n >= 15;
-  end loop;
+  insert into public.saseo_books (dr_code, rank, isbn, title, author, publisher, publish_year, cover, contents, recom_year, recom_month)
+  select dr, row_number() over (order by ry desc nulls last, rm desc nulls last, no desc nulls last), isbn, title, author, publisher, py,
+    case when cover is null then null
+         when cover ~* '^https?://' then regexp_replace(cover, '^http://', 'https://')
+         else 'https://www.nl.go.kr' || case when left(cover, 1) = '/' then '' else '/' end || cover end,
+    contents, ry, rm
+  from (select * from _saseo_tmp order by ry desc nulls last, rm desc nulls last, no desc nulls last limit 15) t;
+  get diagnostics n = row_count;
   return n;
 end $$;
 
 -- 국립중앙도서관에서 받아오기 (분야 4개 × 최근 추천 15권)
 create or replace function public.refresh_saseo() returns text
 language plpgsql security definer set search_path = public, extensions as $$
-declare k text; url text; dr int; r extensions.http_response; total int := 0; cats int := 0; got int; msg text;
+declare k text; url text; dr int; yrs int; r extensions.http_response; total int := 0; cats int := 0; got int; msg text;
 begin
   select value into k from private.app_secrets where name = 'nl_open_api_key';
   if k is null then
@@ -96,20 +111,25 @@ begin
     return '인증키가 없어요. private.app_secrets에 nl_open_api_key를 넣어주세요';
   end if;
   -- 해외에 있는 Supabase 서버에서 한국 서버로 연결하면 1초를 넘길 때가 있어서 기다리는 시간을 늘리고 한 번 더 시도해요
+  perform set_config('client_min_messages', 'warning', true);
   perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '15000');
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '30000');
   begin
     foreach dr in array array[11, 6, 5, 4] loop
-      url := 'https://www.nl.go.kr/NL/search/openApi/saseoApi.do?key=' || k ||
-        '&startRowNumApi=1&endRowNumApi=15&drCode=' || dr ||
-        '&start_date=' || to_char(now() - interval '2 years', 'YYYYMMDD') || '&end_date=' || to_char(now(), 'YYYYMMDD');
-      begin
-        select * into r from extensions.http_get(url);
-      exception when others then
-        select * into r from extensions.http_get(replace(url, 'https://www.', 'https://'));
-      end;
-      if r.status <> 200 then raise exception '국립중앙도서관 응답 오류 (HTTP %)', r.status; end if;
-      got := private.saseo_ingest(dr, r.content);
+      got := 0;
+      foreach yrs in array array[1, 3, 0] loop   -- 최근 1년 → 3년 → 날짜 없이(최대 100권 중 최신순)
+        url := 'https://www.nl.go.kr/NL/search/openApi/saseoApi.do?key=' || k || '&drCode=' || dr ||
+          case when yrs > 0 then '&startRowNumApi=1&endRowNumApi=40&start_date=' || to_char(now() - make_interval(years => yrs), 'YYYYMMDD') || '&end_date=' || to_char(now(), 'YYYYMMDD')
+               else '&startRowNumApi=1&endRowNumApi=100' end;
+        begin
+          select * into r from extensions.http_get(url);
+        exception when others then
+          select * into r from extensions.http_get(replace(url, 'https://www.', 'https://'));
+        end;
+        if r.status <> 200 then raise exception '국립중앙도서관 응답 오류 (HTTP %)', r.status; end if;
+        got := private.saseo_ingest(dr, r.content);
+        exit when got > 0;
+      end loop;
       total := total + got; if got > 0 then cats := cats + 1; end if;
     end loop;
     msg := format('분야 %s개 · 책 %s권', cats, total);
