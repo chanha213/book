@@ -1113,7 +1113,7 @@ function srvInfo(isbn){
 async function loadSrvLook(){
   if (!sb) return;
   const { data, error } = await sb.rpc('lookup_status');
-  srvLook = !error && data ? { nl: !!data.nl, kakao: !!data.kakao } : { nl: false, kakao: false };
+  srvLook = !error && data ? { nl: !!data.nl, kakao: !!data.kakao, lib: !!data.lib } : { nl: false, kakao: false, lib: false };
   store.set('srvLook', srvLook); if (view === 'home') $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
 }
 async function fromKakao(isbn){
@@ -2799,12 +2799,18 @@ async function renderLibFind(){
   }
   const warn = pos ? '' : '위치 권한이 없어 서울시청 기준으로 보여드려요. ';
   try {
-    if (getNl() && b) await findByNl(b, my, warn);
+    if ((getNl() || (sb && srvLook.lib)) && b) await findByNl(b, my, warn);
     else if (getKey()) await findByKakao(my, warn + (b ? '정보나루 인증키를 마이에 넣으면 이 책이 있는 도서관과 대출 가능 여부를 알려드려요.' : ''));
     else drawLf(warn + '도서관을 찾으려면 마이에서 도서관 정보나루 인증키(또는 카카오 키)를 넣어주세요.');
   } catch (e){ if (my === lfReq) drawLf(warn + (e.message || '도서관 정보를 가져오지 못했어요')); }
 }
 async function nlGet(path, params){
+  if (!getNl() && sb && srvLook.lib){   // 기기에 키가 없으면 꽂다 서버가 대신 물어봐요 (12_data4lib.sql)
+    const { data, error } = await sb.rpc('nl_proxy', { p_path: path, p_params: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
+    if (error) throw new Error('도서관 정보를 가져오지 못했어요');
+    if (data?.error) throw new Error('정보나루: ' + data.error);
+    return data || {};
+  }
   const u = new URL('https://data4library.kr/api/' + path);
   Object.entries({ authKey: getNl(), ...params, format: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
   let r; try { r = await fetch(u, T()); } catch { throw new Error('정보나루에 연결하지 못했어요 (네트워크)'); }
@@ -2902,7 +2908,7 @@ $('homeLib').addEventListener('click', () => { libBook = null; libFrom = 'home';
 function renderNl(){
   const k = getNl();
   $('nlState').className = 'state' + (k ? ' ok' : '');
-  $('nlState').lastElementChild.textContent = k ? `인증키 사용 중 (…${k.slice(-4)})` : '인증키가 없어요 · 근처 도서관 위치만 보여드려요';
+  $('nlState').lastElementChild.textContent = k ? `인증키 사용 중 (…${k.slice(-4)})` : srvLook.lib ? '꽂다 서버가 대신 찾아줘요 · 따로 넣지 않아도 돼요' : '인증키가 없어요 · 근처 도서관 위치만 보여드려요';
 }
 $('nlForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -3878,9 +3884,9 @@ $('coFoot').addEventListener('click', async e => {
 /* ---------- 홈: 분야별 인기 도서 (도서관 정보나루 인기 대출, 05_popular.sql) ----------
    '꽂다 공식' 계정이 정보나루 인증키를 넣은 기기에서 하루 한 번 갱신해 Supabase에 저장하고, 다른 사람은 읽기만 해요. */
 const POP_CATS = [['', '전체'], ['8', '문학'], ['3', '사회과학'], ['1', '철학'], ['9', '역사'], ['4', '자연과학'], ['5', '기술과학'], ['6', '예술']];
-let pop = store.get('popCache', { at: 0, lists: {} }), popCat = '', popLoading = null;
+let pop = store.get('popCache2', { at: 0, lists: {} }), popCat = '', popLoading = null;
 const cleanAuthors = a => String(a || '').split(/[;,]/).map(x => x.replace(/^\s*(지은이|저자|글|그림|옮긴이|역자|엮은이|편저|지음|저|역)\s*[:：]?\s*/, '').replace(/\s*(지음|옮김|엮음|그림|글|저|역)\s*$/, '').trim()).filter(Boolean).slice(0, 3);
-function popDoc(d){ d = d.doc || d; return { isbn: String(d.isbn13 || '').trim(), title: String(d.bookname || '').trim(), authors: cleanAuthors(d.authors), publisher: d.publisher || '', date: d.publication_year ? String(d.publication_year) : '', cover: d.bookImageURL || '', loans: +d.loan_count || 0 }; }
+function popDoc(d){ d = d.doc || d; return { isbn: String(d.isbn13 || '').trim(), title: String(d.bookname || '').split(/\s+:\s*|\s*:\s+/)[0].trim(), authors: cleanAuthors(d.authors), publisher: d.publisher || '', date: d.publication_year ? String(d.publication_year) : '', cover: d.bookImageURL || '', loans: +d.loan_count || 0 }; }
 async function fetchPopularNl(){
   const end = addDays(today0(), -1), start = addDays(end, -29), lists = {};
   for (const [k] of POP_CATS){
@@ -3897,7 +3903,7 @@ async function loadPopular(){
       const { data, error } = await sb.from('popular_books').select('kdc,rank,data,updated_at').order('rank').limit(400);
       if (!error && data?.length){
         const lists = {}; let at = 0;
-        for (const r of data){ (lists[r.kdc] ||= []).push(r.data); at = Math.max(at, +new Date(r.updated_at)); }
+        for (const r of data){ (lists[r.kdc] ||= []).push(r.data?.bookname != null ? popDoc(r.data) : r.data); at = Math.max(at, +new Date(r.updated_at)); }   // 서버가 받은 원본(정보나루 doc)도 읽어요
         pop = { ...pop, at, lists };
       }
       // 공식 계정 + 이 기기에 정보나루 키가 있으면 하루 한 번 서버 목록을 새로 채워요
@@ -3916,7 +3922,7 @@ async function loadPopular(){
     }
     // 서버 목록이 없고 이 기기에 키가 있으면 직접 불러와서 이 기기에서만 보여줘요
     if (!Object.keys(pop.lists).length && getNl()) pop = { ...pop, at: Date.now(), lists: await fetchPopularNl() };
-    store.set('popCache', pop);
+    store.set('popCache2', pop);
   })().catch(e => console.warn('인기 도서', e.message)).finally(() => { popLoading = null; if (view === 'home') drawPopular(); });
 }
 function drawPopular(){
