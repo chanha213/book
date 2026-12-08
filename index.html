@@ -656,6 +656,13 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .streakp i{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:5px;background:#E5484D;border:2px solid var(--bg)}
 .sheet .gpop{margin:0;border:0;padding:4px 0 0;background:transparent}
 .sheet-x{float:right;width:36px;height:36px;margin:-6px -6px 0 8px;border:0;border-radius:18px;background:var(--soft);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+.brv{width:100%;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.brv h2{margin:0 0 2px;font-size:16px;display:flex;align-items:baseline;gap:6px}.brv h2 small{font-size:12px;font-weight:500;color:var(--mute)}
+.brv-empty{margin:0;font-size:13px;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
+.brv-item .av3{flex:none}
+.brv-item{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.brv-item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.brv-item b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brv-item .tx>span{font-size:13px;color:#3E4C5E;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.brv-item small{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -1639,6 +1646,32 @@ async function handle(raw){
 
 /* ---------- 03 결과 ---------- */
 function openResult(book, owned){ current = book; isOwned = owned; if (view === 'result') renderResult(); else location.hash = 'result'; }
+/* 이 책의 독후감: 다른 사람들이 쓴 글, 좋아요 많은 순 (11_book_reviews.sql) */
+const bookRevs = {};   // isbn → { at, list: [posts] }
+async function loadBookRevs(isbn){
+  if (!sbUser || !isbn || bookRevs[isbn]?.loading) return;
+  (bookRevs[isbn] ||= {}).loading = true;
+  const { data, error } = await sb.rpc('book_reviews', { p_isbn: isbn, p_limit: 20 });
+  bookRevs[isbn] = { at: Date.now(), off: !!error, list: (data || []).filter(r => r.data).map(r => ({ ...r.data, id: r.id, key: `c:${r.author}:${r.id}`, owner: r.author, writer: r.nick || '알 수 없음', code: r.author,
+    cloud: true, friend: false, likesN: r.likes, cmtsN: r.comments, liked: r.liked, at: r.data.at || Date.parse(r.at) })) };
+  if (view === 'result' && current?.isbn === isbn) $('bookRevs').innerHTML = bookRevsHTML(current);
+}
+function bookRevsHTML(b){
+  if (!b?.isbn) return '';
+  if (!sbUser) return `<h2>이 책의 독후감</h2><p class="brv-empty">로그인하면 이 책을 읽은 사람들의 독후감을 볼 수 있어요.</p>`;
+  const c = bookRevs[b.isbn];
+  if (!c || (!c.loading && Date.now() - c.at > 60e3)) setTimeout(() => loadBookRevs(b.isbn), 0);
+  if (c?.off) return '';
+  const list = c?.list;
+  if (!list) return `<h2>이 책의 독후감</h2><p class="brv-empty">불러오는 중…</p>`;
+  if (!list.length) return `<h2>이 책의 독후감</h2><p class="brv-empty">아직 이 책의 독후감이 없어요.${findBook(b.isbn) ? ' 첫 독후감의 주인공이 되어보세요.' : ''}</p>`;
+  return `<h2>이 책의 독후감 <small>${list.length}개 · 좋아요 많은 순</small></h2>` + list.map(p => {
+    const [bg, ink] = avc(p);
+    return `<button class="brv-item" data-brv="${esc(p.key)}"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span>
+      <span class="tx"><b>${esc(p.title || '제목 없음')}</b><span>${esc(plain(p.body).slice(0, 90))}</span>
+      <small>${esc(p.writer)}${p.rating ? ` · ${'★'.repeat(p.rating)}` : ''} · ♥ ${p.likesN || 0} · 댓글 ${p.cmtsN || 0}</small></span></button>`;
+  }).join('');
+}
 function renderResult(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
@@ -1665,6 +1698,7 @@ function renderResult(){
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+    <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
       <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
@@ -1729,6 +1763,8 @@ $('res').addEventListener('click', e => {
       s.querySelector('#pgForm').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; setPage(n); if (current.page >= current.pages){ current.status = 'done'; toast('다 읽었어요! 🎉'); } touch(); closeSheet(); renderResult(); });
       s.querySelector('#pgEdit').addEventListener('click', askPages); });
   if (e.target.closest('#setPages')) askPages();
+  const br = e.target.closest('[data-brv]');
+  if (br){ rpKey = br.dataset.brv; rpFrom = 'result'; location.hash = 'rpost'; return; }
   const rv = e.target.closest('[data-rvp]');
   if (rv){
     const b = current, pub = reviews.find(r => r.isbn === b.isbn && r.status === 'pub');
@@ -2073,7 +2109,7 @@ function allPosts(){
   for (const x of sharedRevs){ const k = x.code + ':' + x.id; if (!seen.has(k) && x.code !== myCode) out.push({ ...x, key: 's:' + k, writer: x.nick }); }
   return out;
 }
-const postBy = key => allPosts().find(p => p.key === key);
+const postBy = key => allPosts().find(p => p.key === key) || Object.values(bookRevs).flatMap(c => c.list || []).find(p => p.key === key);
 const readMin = b => Math.max(1, Math.round((b || '').length / 500));
 const shortDate = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
@@ -2113,7 +2149,7 @@ $('rvFeed').addEventListener('click', e => {
 function toggleLike(k){
   const p = postBy(k);
   if (p?.cloud && sbUser){
-    const on = !p.liked, objs = p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all].filter(x => x.key === k);
+    const on = !p.liked, objs = postObjs(p);
     const set = v => objs.forEach(o => { if (o){ o.liked = v; o.likesN = Math.max(0, (o.likesN || 0) + (v ? 1 : -1)); } });
     set(on); store.set('feed', feed);
     (on ? sb.from('review_likes').insert({ author: p.owner, review_id: p.id }) : sb.from('review_likes').delete().eq('author', p.owner).eq('review_id', p.id).eq('user_id', sbUser.id))
@@ -2641,7 +2677,8 @@ $('rpForm').addEventListener('submit', e => {
   (revCmts[rpKey] ||= []).push({ t, at: Date.now() }); store.set('revCmts', revCmts); $('rpIn').value = ''; renderPost();
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 });
-function bumpCmts(p, d){ const objs = p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all].filter(x => x.key === p.key); objs.forEach(o => { if (o) o.cmtsN = Math.max(0, (o.cmtsN || 0) + d); }); store.set('feed', feed); }
+const postObjs = p => p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all, ...Object.values(bookRevs).flatMap(c => c.list || [])].filter(x => x.key === p.key);
+function bumpCmts(p, d){ const objs = postObjs(p); objs.forEach(o => { if (o) o.cmtsN = Math.max(0, (o.cmtsN || 0) + d); }); store.set('feed', feed); }
 $('rpLike').addEventListener('click', () => { toggleLike(rpKey); renderPost(); });
 async function sharePost(){
   const p = postBy(rpKey); if (!p) return;
