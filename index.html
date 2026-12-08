@@ -1170,7 +1170,7 @@ async function lookup(isbn){
 
 /* ---------- 라우팅 ---------- */
 const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal'];
-let view = '', resFrom = 'home', current = null, isOwned = false, libFilter = 'all';
+let view = '', resFrom = 'home', resChild = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
@@ -1185,7 +1185,9 @@ function route(){
   if (view === 'scan' && h !== 'scan') stopCam();
   if (view === 'rwrite' && h !== 'rwrite') autosaveDraft();
   if (view !== h) closeSheet();
-  if (h === 'result' && view && view !== 'result' && !['login', 'signup'].includes(view)) resFrom = view;   // 책 정보에서 뒤로 가면 들어오기 전 화면으로
+  // 책 정보에서 뒤로 가면 들어오기 전 화면으로. 책 정보에서 잠깐 들른 화면(독후감 보기 등)에서 돌아온 건 '들어온 곳'으로 치지 않아요
+  if (view === 'result' && h !== 'result') resChild = h;
+  if (h === 'result' && view && view !== 'result' && !['login', 'signup'].includes(view)){ if (view !== resChild) resFrom = view; resChild = ''; }
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
   document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal'].includes(h));
