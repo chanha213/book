@@ -1175,7 +1175,9 @@ function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
   if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
-  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId) || (h === 'checkout' && !coId)) h = 'home';
+  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId) || (h === 'checkout' && !coId)){
+    h = 'home'; if (raw !== 'home') history.replaceState(null, '', location.pathname + location.search + '#home');   // 주소도 홈으로 맞춰야 다음 이동이 먹혀요
+  }
   if ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia)){
     if (raw !== 'login'){ location.replace('#login'); return; }
     h = 'login';
@@ -1661,7 +1663,7 @@ async function handle(raw){
 }
 
 /* ---------- 03 결과 ---------- */
-function openResult(book, owned){ current = book; isOwned = owned; if (view === 'result') renderResult(); else location.hash = 'result'; }
+function openResult(book, owned){ current = book; isOwned = owned; if (view === 'result') renderResult(); else if (location.hash === '#result') route(); else location.hash = 'result'; }
 /* 이 책의 독후감: 다른 사람들이 쓴 글, 좋아요 많은 순 (11_book_reviews.sql) */
 const bookRevs = {};   // isbn → { at, list: [posts] }
 async function loadBookRevs(isbn){
@@ -1710,7 +1712,7 @@ function renderResult(){
     ${b.status === 'reading' ? (b.pages
       ? `<div class="field"><span>얼마나 읽었나요 · ${b.pages - curPage(b) > 0 ? `${b.pages - curPage(b)}쪽 남았어요` : '끝까지 읽었어요'}</span><div class="prog"><input type="range" id="prog" min="0" max="${b.pages}" step="1" value="${curPage(b)}" aria-label="읽은 쪽수"><button id="progV" class="pgbtn" aria-label="쪽수 직접 입력">${curPage(b)} / ${b.pages}쪽</button></div></div>`
       : `<div class="field"><span>얼마나 읽었나요</span><button id="pgNoTotal" class="pgbtn" style="width:100%;justify-content:center">${+b.page > 0 ? `${b.page}쪽까지 읽었어요 · 고치기` : '몇 쪽까지 읽었는지 기록하기'}</button><button class="pgset" id="setPages">전체 쪽수를 넣으면 남은 쪽수와 진행 막대가 보여요 · 입력</button></div>`) : ''}
-    ${b.status === 'done' ? revPrompt(b) : ''}
+    ${b.status === 'done' || reviews.some(r => isMyRevFor(r, b)) ? revPrompt(b) : ''}
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
@@ -1759,8 +1761,10 @@ $('res').addEventListener('input', e => {
   touch();
 });
 /* 다 읽은 책: 독후감 쓰기 · 이어 쓰기 · 보기 */
+const titleKey = t => String(t || '').replace(/\(.*?\)|\[.*?\]|:.*$/g, '').replace(/\s+/g, '').toLowerCase();
+const isMyRevFor = (r, b) => (b.isbn && r.isbn === b.isbn) || (!!titleKey(b.title) && titleKey(r.book?.title) === titleKey(b.title));   // 다른 판(특별판 등)도 제목으로 찾아요
 function revPrompt(b){
-  const pub = reviews.find(r => r.isbn === b.isbn && r.status === 'pub'), dr = reviews.find(r => r.isbn === b.isbn && r.status === 'draft');
+  const pub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub'), dr = reviews.find(r => isMyRevFor(r, b) && r.status === 'draft');
   const [t, sub, lbl, act] = pub ? ['독후감을 남긴 책이에요', esc(pub.title || '제목 없음'), '내 독후감 보기', 'view']
     : dr ? ['쓰던 독후감이 있어요', '임시저장한 글을 이어서 써요', '이어 쓰기', 'write']
     : ['다 읽었어요!', '느낀 점이 사라지기 전에 남겨볼까요?', '독후감 쓰기', 'write'];
@@ -1783,9 +1787,9 @@ $('res').addEventListener('click', e => {
   if (br){ rpKey = br.dataset.brv; rpFrom = 'result'; location.hash = 'rpost'; return; }
   const rv = e.target.closest('[data-rvp]');
   if (rv){
-    const b = current, pub = reviews.find(r => r.isbn === b.isbn && r.status === 'pub');
+    const b = current, pub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
     if (rv.dataset.rvp === 'view' && pub){ rpKey = 'm:' + pub.id; rpFrom = 'result'; location.hash = 'rpost'; return; }
-    const d = reviews.find(r => r.isbn === b.isbn && r.status === 'draft');
+    const d = reviews.find(r => isMyRevFor(r, b) && r.status === 'draft');
     if (d) draft = structuredClone(d); else { draft = newDraft(); draft.isbn = b.isbn; draft.book = pickBook(b); }
     draftDirty = false; location.hash = 'rwrite';
   }
