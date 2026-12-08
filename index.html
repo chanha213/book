@@ -766,6 +766,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gatabs button b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:156px}.gatabs button small{font-size:11px;color:var(--mute)}
 .gatabs button[aria-selected=true]{border:2px solid var(--acc);background:#EEF3FD}.gatabs button[aria-selected=true] b{color:var(--acc)}
 .gatabs .past{justify-content:center;color:var(--mute);font-size:12px;font-weight:700;border-style:dashed}
+.gopt.col{flex-direction:column;align-items:stretch}.gopt.col .chips{flex-wrap:wrap}
+.gtoggles{display:flex;flex-direction:column;gap:6px;margin-top:4px}.gtoggles label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px}.gtoggles input{width:20px;height:20px;accent-color:var(--acc)}.gtoggles small{color:var(--mute);font-size:12px}
+.gbookpick .gmini{flex:none}
+.gform2 .gtoggles label{margin:0;font-weight:500;color:var(--ink);font-size:14px}
 </style>
 </head>
 <body>
@@ -4282,7 +4286,7 @@ function studentHTML(g, d){
       <div class="bar"><i style="width:${Math.round(read / total * 100)}%"></i></div><small>${done ? `이번 ${g.kind === 'class' ? '숙제' : ''} 분량을 다 읽었어요!` : `분량 ${total}쪽 중 ${read}쪽 읽었어요 · ${a.to_page - Math.max(page, a.from_page - 1)}쪽 남음`}</small></div>
     <div class="gtasks">${task(`${a.from_page}~${a.to_page}쪽 읽기`, done ? '완료' : `${read}/${total}쪽`, done, 'read')}
       ${a.q_count || d.qs.length ? task(a.q_count ? `읽고 질문 ${a.q_count}개 달기` : '질문 보드', a.q_count ? `${Math.min(myQ, a.q_count)}/${a.q_count}` : `${d.qs.length}개`, a.q_count && myQ >= a.q_count, 'q') : ''}
-      ${a.log_len ? task(`독서록 쓰기 (${a.log_len}자 이상)`, logSt, my && my.status !== 'revise', 'log') : ''}</div></div>`;
+      ${a.log_len ? task(`독서록 쓰기 (${logRule(a)})`, logSt, my && my.status !== 'revise', 'log') : ''}</div></div>`;
 }
 function teacherHTML(g, d){
   const K = KINDS[g.kind], a = d.a, mem = d.members.filter(m => m.role !== 'teacher');
@@ -4414,6 +4418,8 @@ function gBookSheet(pick){   // 서재 책 + 검색으로 책 고르기
 
 /* 숙제 내기 */
 let gaDraft = null;
+const logCount = (a, t) => a?.log_space ? String(t || '').trim().length : String(t || '').replace(/\s/g, '').length;
+const logRule = a => `${a.log_len}자 이상${a.log_space ? ' · 공백 포함' : ''}`;
 function gNextFrom(d, book){   // 같은 책의 지난 숙제 다음 쪽부터 (다른 책이면 1쪽부터)
   const k = book?.isbn || book?.title; if (!k || !d) return 1;
   const prev = d.assigns.filter(x => (x.book?.isbn || x.book?.title) === k).sort((x, y) => y.to_page - x.to_page)[0];
@@ -4424,7 +4430,7 @@ function renderGAssign(){
   if (!sbUser) return gNeedLogin(box);
   if (!g || !isLead(g)){ location.replace('#groups'); return; }
   const last = d?.a;
-  gaDraft ||= (() => { const book = last?.book || g.book || null, from = gNextFrom(d, book); return { book, from, to: from + 59, due: 1, time: 1, q: g.kind === 'class' ? 2 : 1, len: g.kind === 'class' ? 300 : 0 }; })();
+  gaDraft ||= (() => { const book = last?.book || g.book || null, from = gNextFrom(d, book); return { book, from, to: from + 59, due: 1, time: 1, q: g.kind === 'class' ? 2 : 1, len: g.kind === 'class' ? 200 : 0, space: true, noPaste: g.kind === 'class' }; })();
   const k = gaDraft, span = k.to - k.from + 1, dues = [3, 7, 14], dueDate = addDays(today0(), dues[k.due]);
   const dd = x => `${x.getMonth() + 1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`;
   const K = KINDS[g.kind];
@@ -4436,8 +4442,9 @@ function renderGAssign(){
     <div class="chips" style="margin-top:8px">${['밤 9시', '밤 11시 59분'].map((l, i) => `<button type="button" data-gat="${i}" aria-pressed="${k.time === i}">${l}</button>`).join('')}</div>
     <label>함께 낼 과제</label>
     <div class="gopt"><span>읽고 질문 달기</span><div class="pm"><button type="button" data-gaq="-1">−</button><span class="v">${k.q ? k.q + '개' : '없음'}</span><button type="button" data-gaq="1">+</button></div></div>
-    <div class="gopt"><span>독서록${g.kind === 'class' ? ' · 첨삭 받기' : ''}</span><div class="chips">${[[0, '안 냄'], [300, '300자'], [500, '500자']].map(([n, l]) => `<button type="button" data-gal="${n}" aria-pressed="${k.len === n}">${l}</button>`).join('')}</div></div>
-    <div class="gsum">${dd(dueDate)} ${['밤 9시', '밤 11시 59분'][k.time]}까지 · ${k.from}~${k.to}쪽${k.q ? ' · 질문 ' + k.q + '개' : ''}${k.len ? ' · 독서록 ' + k.len + '자' : ''}</div>
+    <div class="gopt col"><span>독서록${g.kind === 'class' ? ' · 첨삭 받기' : ''}</span><div class="chips">${[[0, '안 냄'], [100, '100자'], [200, '200자'], [300, '300자'], [500, '500자']].map(([n, l]) => `<button type="button" data-gal="${n}" aria-pressed="${k.len === n}">${l}</button>`).join('')}<button type="button" data-galc aria-pressed="${![0, 100, 200, 300, 500].includes(k.len)}">${![0, 100, 200, 300, 500].includes(k.len) ? k.len + '자' : '직접'}</button></div>
+      ${k.len ? `<div class="gtoggles"><label><input type="checkbox" id="gaSpace" ${k.space ? 'checked' : ''}> 띄어쓰기(공백)도 글자 수에 세기</label><label><input type="checkbox" id="gaPaste" ${k.noPaste ? 'checked' : ''}> 붙여넣기 막기 <small>직접 써야 해요</small></label></div>` : ''}</div>
+    <div class="gsum">${dd(dueDate)} ${['밤 9시', '밤 11시 59분'][k.time]}까지 · ${k.from}~${k.to}쪽${k.q ? ' · 질문 ' + k.q + '개' : ''}${k.len ? ` · 독서록 ${k.len}자${k.space ? '(공백 포함)' : '(공백 빼고)'}${k.noPaste ? ' · 붙여넣기 막음' : ''}` : ''}</div>
     <button class="sbtn gfull" id="gaGo">${K.mem} ${Math.max(0, (d?.members.length || 1) - 1)}명에게 ${g.kind === 'class' ? '숙제 내기' : '분량 정하기'}</button></div>`;
 }
 $('gaBody').addEventListener('click', async e => {
@@ -4450,13 +4457,17 @@ $('gaBody').addEventListener('click', async e => {
   const tm = e.target.closest('[data-gat]'); if (tm){ k.time = +tm.dataset.gat; return renderGAssign(); }
   const q = e.target.closest('[data-gaq]'); if (q){ k.q = Math.max(0, Math.min(5, k.q + +q.dataset.gaq)); return renderGAssign(); }
   const l = e.target.closest('[data-gal]'); if (l){ k.len = +l.dataset.gal; return renderGAssign(); }
+  if (e.target.closest('[data-galc]')) return sheet(`<h3>독서록 글자 수</h3><form class="inrow" id="galf"><input class="inp" id="gali" inputmode="numeric" value="${k.len || ''}" placeholder="예: 150"><button class="sbtn">확인</button></form><p class="gsub" style="margin:8px 0 0">10자 ~ 5000자</p>`,
+    s => { const i = s.querySelector('#gali'); i.focus(); s.querySelector('#galf').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (!(n >= 10 && n <= 5000)) return toast('10자에서 5000자 사이로 넣어주세요'); k.len = n; closeSheet(); renderGAssign(); }); });
+  if (e.target.id === 'gaSpace'){ k.space = e.target.checked; return renderGAssign(); }
+  if (e.target.id === 'gaPaste'){ k.noPaste = e.target.checked; return renderGAssign(); }
   if (e.target.closest('#gaBook')) return gBookSheet(b => { k.book = b; k.from = gNextFrom(gData(), b); k.to = b.pages ? Math.min(b.pages, k.from + 59) : k.from + 59; renderGAssign(); });
   if (e.target.closest('#gaGo')){
     const g = gCur(), d = gData(); if (!k.book) return toast('읽을 책을 골라주세요');
     const due = addDays(today0(), [3, 7, 14][k.due]); due.setHours(k.time ? 23 : 21, k.time ? 59 : 0, 0, 0);
     const book = { isbn: k.book.isbn, title: k.book.title, authors: k.book.authors || [], cover: k.book.cover || '', pages: k.book.pages || null };
     e.target.disabled = true;
-    const { error } = await sb.from('assignments').insert({ group_id: g.id, week: (d?.assigns.length || 0) + 1, book, from_page: k.from, to_page: k.to, due: due.toISOString(), q_count: k.q, log_len: k.len });
+    const { error } = await sb.from('assignments').insert({ group_id: g.id, week: (d?.assigns.length || 0) + 1, book, from_page: k.from, to_page: k.to, due: due.toISOString(), q_count: k.q, log_len: k.len, log_space: !!k.space, no_paste: !!(k.len && k.noPaste) });
     e.target.disabled = false;
     if (error) return toast('숙제를 내지 못했어요: ' + error.message);
     if (!g.book || g.book.isbn !== book.isbn){ sb.from('groups').update({ book }).eq('id', g.id).then(() => {}); g.book = book; }
@@ -4532,6 +4543,20 @@ $('gqForm').addEventListener('submit', async e => {
 });
 
 /* 독서록 쓰기 · 제출 */
+function glNoPaste(){   // 붙여넣기·끌어다 놓기·키보드 클립보드로 한꺼번에 넣기를 막아요
+  const warn = () => toast('이 독서록은 붙여넣기를 할 수 없어요. 직접 써 주세요 ✍️');
+  for (const id of ['glText', 'glTitle']){
+    const el = $(id); let last = el.value;
+    ['paste', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); warn(); }));
+    el.addEventListener('beforeinput', e => { if (/^insertFrom(Paste|Drop|YankPaste)/.test(e.inputType || '')){ e.preventDefault(); warn(); } });
+    el.addEventListener('input', e => {
+      if (el.dataset.allow){ delete el.dataset.allow; last = el.value; return; }   // 앱이 넣은 글(내 질문 넣기)은 허용
+      // 모바일 키보드의 '클립보드' 버튼처럼 이벤트 없이 한 번에 긴 글이 들어오면 되돌려요 (한글 조합은 한 번에 몇 글자뿐이에요)
+      if (el.value.length - last.length > 40 && !e.isComposing){ const pos = Math.max(0, (el.selectionStart || 0) - (el.value.length - last.length)); el.value = last; el.setSelectionRange(pos, pos); el.dispatchEvent(new Event('input')); warn(); return; }
+      last = el.value;
+    });
+  }
+}
 let glDraftBody = null;
 function renderGLog(){
   const g = gCur(), d = gData(), box = $('glBody');
@@ -4548,21 +4573,23 @@ function renderGLog(){
     <input class="inp" id="glTitle" maxlength="80" placeholder="제목" value="${esc(title)}" style="width:100%">
     <textarea class="inp gltext" id="glText" maxlength="6000" placeholder="읽고 느낀 점, 질문 보드에서 나눈 이야기, 내 생각이 바뀐 점을 적어 보세요">${esc(body)}</textarea>
     <div class="glcnt"><span id="glCnt"></span>${d.qs.some(q => q.user_id === sbUser.id) ? '<button type="button" class="lk2 strong" id="glQ">내 질문 넣기</button>' : ''}</div>
+    ${(a.no_paste ?? g.kind === 'class') ? `<p class="gsub" style="margin:0 0 10px">✍️ 이 ${g.kind === 'class' ? '숙제' : '모임'}는 붙여넣기를 할 수 없어요. 직접 써 주세요.</p>` : ''}
     <button class="sbtn gfull" id="glGo">${my ? '다시 제출하기' : '제출하기'}</button>
     <p class="gsub" style="margin:8px 0 0;text-align:center">${g.kind === 'class' ? `${esc(g.owner_nick || '선생님')} 선생님만 볼 수 있어요.` : `${esc(g.owner_nick || '모임장')}님만 볼 수 있어요.`}</p></div>`;
-  const cnt = () => { const n = $('glText').value.replace(/\s/g, '').length; $('glCnt').innerHTML = need ? `<b style="color:${n >= need ? 'var(--acc)' : '#B45309'}">${n}</b> / ${need}자 (공백 빼고)` : `${n}자`; };
+  const cnt = () => { const n = logCount(a, $('glText').value); $('glCnt').innerHTML = need ? `<b style="color:${n >= need ? 'var(--acc)' : '#B45309'}">${n}</b> / ${need}자 (${a.log_space ? '공백 포함' : '공백 빼고'})` : `${n}자`; };
   cnt();
+  if (a.no_paste ?? g.kind === 'class') glNoPaste();
   const save = () => store.set(key, { title: $('glTitle').value, body: $('glText').value });
   $('glText').addEventListener('input', () => { cnt(); save(); }); $('glTitle').addEventListener('input', save);
 }
 $('glBody').addEventListener('click', async e => {
   const d = gData(), a = d?.a; if (!a) return;
   if (e.target.closest('#glQ')){ const t = $('glText'); const qs = d.qs.filter(q => q.user_id === sbUser.id).map(q => `${q.page ? `(p.${q.page}) ` : ''}${q.body}`).join('\n');
-    t.setRangeText(`\n[내가 남긴 질문]\n${qs}\n`, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); t.focus(); return; }
+    t.setRangeText(`\n[내가 남긴 질문]\n${qs}\n`, t.selectionStart, t.selectionEnd, 'end'); t.dataset.allow = 1; t.dispatchEvent(new Event('input')); t.focus(); return; }
   if (e.target.closest('#glGo')){
-    const title = $('glTitle').value.trim(), body = $('glText').value.trim(), n = body.replace(/\s/g, '').length;
+    const title = $('glTitle').value.trim(), body = $('glText').value.trim(), n = logCount(a, body);
     if (!body) return toast('본문을 써 주세요');
-    if (a.log_len && n < a.log_len) return toast(`${a.log_len}자 이상 써 주세요 (지금 ${n}자)`);
+    if (a.log_len && n < a.log_len) return toast(`${a.log_len}자 이상 써 주세요 (${a.log_space ? '공백 포함' : '공백 빼고'} 지금 ${n}자)`);
     const my = gMyLog(d), btn = e.target.closest('#glGo'); btn.disabled = true;
     const r = my ? await sb.from('reading_logs').update({ title: title || null, body, status: 'wait' }).eq('id', my.id).select('*').single()
       : await sb.from('reading_logs').insert({ assignment_id: a.id, group_id: a.group_id, title: title || null, body }).select('*').single();
