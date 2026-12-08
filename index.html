@@ -309,7 +309,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 
 /* 독후감 */
 #v-reviews,#v-rwrite,#v-rpost{background:#fff;min-height:100dvh}
-.rv-head{padding:calc(var(--st) + 20px) 20px 0;display:flex;justify-content:space-between;align-items:center}
+.rv-head{padding:14px 20px 0;display:flex;justify-content:space-between;align-items:center}
 .rv-head h1{margin:0;font-size:28px;letter-spacing:-.5px}
 .rv-write{height:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--acc);color:#fff;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
 .rv-tabs{display:flex;gap:22px;padding:0 20px;margin-top:14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
@@ -672,6 +672,95 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .ext .lk2{border:0;background:none;padding:8px 0;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline}
 .ext .lk2.strong,.steps .lk2.strong{color:var(--acc);font-weight:700;text-decoration:none}
 .steps{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.7}.steps .lk2{border:0;background:none;padding:0;font:inherit}
+
+/* 커뮤니티 · 모임 · 수업 */
+.cm-top{padding:calc(var(--st) + 14px) 20px 0}
+.cm-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#E6EBF1;border-radius:14px}
+.cm-seg a{min-height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:#556270}
+.cm-seg a[aria-current=page]{background:#fff;box-shadow:0 1px 3px rgba(14,22,33,.16);font-weight:700;color:var(--ink)}
+.gpad{display:flex;flex-direction:column;gap:14px}
+.gchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.gchips>*{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
+.gchips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.gchips .rb{padding:1px 6px;border-radius:6px;background:#DDE7FA;color:#1D3F8F;font-size:11px}
+.gchips .gadd{border:1.5px dashed #C3CDD8;background:transparent;color:#334155}
+.gempty{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center}.gempty b{font-size:17px}.gempty p{color:var(--mute);font-size:14px;line-height:1.7;margin:8px 0 0}
+.ghead2{display:flex;align-items:center;gap:12px}.ghead2>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ghead2 h1{margin:0;font-size:22px;letter-spacing:-.4px;display:flex;align-items:center;gap:8px}.ghead2>div>span{font-size:13px;color:var(--mute)}
+.rolebdg{flex:none;padding:4px 10px;border-radius:999px;background:#E6EBF1;color:#334155;font-size:12px;font-weight:700}.rolebdg.t{background:var(--acc);color:#fff}
+.codebtn{border:0;background:#EEF3FD;color:var(--acc);font:inherit;font-weight:700;padding:2px 8px;border-radius:8px}
+.gban{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;border:0;width:100%;text-align:left;font:inherit;font-size:14px}.gban>span{flex:1}
+.gban.warm{background:#FFF1E6;color:#9A3412}
+.gcard2{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}.gcard2.rows{gap:0;padding:4px 16px}
+.ghw{display:flex;justify-content:space-between;align-items:center;gap:8px}.ghw b{font-size:13px;color:var(--acc)}
+.dl{padding:3px 8px;border-radius:8px;background:#FBEBD3;color:#7A4A0C;font-size:12px;font-weight:700}.dl.over{background:#FADBD8;color:#B42318}
+.gbook2{display:flex;gap:12px;align-items:center}.gbook2>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gbook2 b{font-size:17px}.gbook2 span{font-size:13px;color:var(--mute)}
+.gstep{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#F3F6F9}.gstep .r{display:flex;justify-content:space-between;align-items:center;gap:8px}.gstep .r>span{font-size:13px;color:#334155}
+.pm{display:flex;align-items:center;gap:4px}.pm button{width:36px;height:36px;border-radius:10px;border:1px solid #C3CDD8;background:#fff;font:inherit;font-size:18px;color:var(--ink);padding:0}
+.pm .v{width:auto;min-width:64px;border:0;background:transparent;font-size:16px;font-weight:700;text-align:center}.pm .plus{border:0;background:var(--acc);color:#fff}
+.gstep .bar{height:8px;border-radius:4px;background:#DCE3EA;overflow:hidden}.gstep .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}.gstep small{font-size:12px;color:var(--mute)}
+.gtasks{display:flex;flex-direction:column}
+.gtask{display:flex;align-items:center;gap:12px;min-height:52px;border:0;border-top:1px solid #E6EBF1;background:none;padding:0;width:100%;text-align:left;font:inherit;color:var(--ink)}
+.gtask .dot{width:24px;height:24px;border-radius:12px;border:2px solid #C3CDD8;flex:none;display:flex;align-items:center;justify-content:center}.gtask .dot.on{background:var(--acc);border-color:var(--acc)}
+.gtask .l{flex:1;font-size:15px;font-weight:500}.gtask .s{font-size:13px;font-weight:700;color:var(--mute)}.gtask .s.on{color:var(--acc)}
+.gstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gstats>*{border:0;background:#F3F6F9;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:var(--ink)}
+.gstats span{font-size:12px;color:var(--mute)}.gstats b{font-size:20px}.gstats small{font-size:12px;color:var(--mute);font-weight:500}
+.seg2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:#E6EBF1;border-radius:12px}
+.seg2 button{min-height:38px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;color:#556270}.seg2 button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(14,22,33,.16)}
+.trow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #E6EBF1}.trow:first-child{border-top:0}
+.trow .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.trow b{font-size:14px}.trow small{font-size:12px;color:var(--mute)}
+.trow .bar{height:6px;border-radius:3px;background:#E6EBF1;overflow:hidden}.trow .bar i{display:block;height:100%;border-radius:3px}
+.nud{flex:none;min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:700;color:#334155}.nud:disabled{color:#8793A0;background:#F3F6F9}
+.chip2{flex:none;padding:4px 10px;border-radius:999px;background:#DDE7FA;color:#1D3F8F;font-size:12px;font-weight:700;border:0;font-family:inherit}.chip2.gray{background:#E6EBF1;color:#334155}
+.sbtn.sm{min-height:34px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center}
+.gform2 label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 8px}.gform2 label:first-child{margin-top:4px}
+.gkinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gkinds button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:4px;color:var(--ink)}
+.gkinds button[aria-pressed=true]{border:2px solid var(--acc);background:#EEF3FD;color:var(--acc)}.gkinds b{font-size:16px}.gkinds small{font-size:12px;color:var(--mute)}
+.gform2 .inp{width:100%}
+.gbookpick{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#F3F6F9;text-align:left;font:inherit;color:var(--ink)}
+.gbookpick span{flex:1;min-width:0;display:flex;flex-direction:column}.gbookpick b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gbookpick small{font-size:12px;color:var(--mute)}.gbookpick em{font-style:normal;color:var(--acc);font-weight:700;font-size:13px}
+.gbookpick.slim{margin-top:4px;background:#fff}
+.grole{margin-top:16px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line)}.grole b{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--acc);color:#fff;font-size:12px;margin-right:6px}
+.grole span{font-size:13px;color:#334155}.grole ul{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--mute);line-height:1.8}
+.garow{display:flex;align-items:flex-end;gap:10px}.garow>div{flex:1;min-width:0}.garow small{font-size:12px;color:var(--mute)}
+.gpgs{display:flex;align-items:flex-end;gap:8px}.gpgs>div{flex:1;display:flex;flex-direction:column;gap:4px}.gpgs small{font-size:12px;color:var(--mute)}.gpgs .tilde{padding-bottom:8px;color:var(--mute)}
+.gdues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gdues button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font:inherit;display:flex;flex-direction:column;gap:2px;align-items:center;color:var(--ink)}
+.gdues button[aria-pressed=true]{border:2px solid var(--acc);background:#EEF3FD;color:var(--acc)}.gdues b{font-size:14px}.gdues small{font-size:11px;color:var(--mute)}
+.gopt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #E6EBF1}.gopt>span{font-size:14px;font-weight:500}.gopt .chips{margin:0}
+.gsum{margin:16px 0 10px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+.ttl2{flex:1;min-width:0;display:flex;flex-direction:column}.ttl2 h1{margin:0;font-size:20px}.ttl2 small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gqi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}.gqi.pin{border:2px solid var(--acc)}
+.gqi .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.gqi .pg{padding:2px 7px;border-radius:6px;background:#E6EBF1;font-size:12px;font-weight:700}.gqi .pinb{padding:2px 7px;border-radius:6px;background:var(--acc);color:#fff;font-size:11px;font-weight:700}.gqi .h small{font-size:12px;color:var(--mute)}
+.gqi p{margin:8px 0;font-size:15px;line-height:1.65}
+.gqi .ans{display:flex;gap:8px;padding:10px;border-radius:12px;background:#F1F5FD;font-size:14px;line-height:1.6;margin-bottom:8px}
+.gqi .f{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gqi .f button{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:700;color:#334155}
+.gqi .f button[aria-pressed=true]{border-color:var(--acc);background:#EEF3FD;color:var(--acc)}.gqi .f .lnk{border:0;padding:0 4px;color:var(--acc)}.gqi .f .del{color:#C0392B}
+.gq-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;gap:6px;padding:10px 12px calc(var(--sb) + 12px);background:#fff;border-top:1px solid var(--line);z-index:20}
+.gq-pg{display:flex;align-items:center;gap:2px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:13px;color:var(--mute)}.gq-pg input{width:42px;border:0;background:transparent;font:inherit;font-size:15px;outline:none;color:var(--ink)}
+#gqIn{flex:1;min-width:0;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:15px}
+#gqSend{border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:700;padding:0 14px}
+.gqr{padding:8px 0;border-top:1px solid #EEF2F7;font-size:14px}.gqr small{display:block;font-size:11px;color:var(--mute)}
+.gltext{width:100%;min-height:46vh;margin-top:10px;padding:14px;line-height:1.8;resize:vertical}
+.glcnt{display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px;font-size:13px;color:var(--mute)}
+.gc-doc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}.gc-doc h2{margin:0;font-size:20px}.gc-doc>small{display:block;margin-top:4px;font-size:12px;color:var(--mute)}
+.gc-legend{display:flex;gap:12px;margin:12px 0 0;font-size:12px;color:var(--mute)}.gc-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}.gc-legend i.ed{background:linear-gradient(transparent 45%,#C0392B 45%,#C0392B 60%,transparent 60%)}
+.gc-body{margin-top:14px;font-size:16px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.gc-mark,.gc-edit{display:inline;padding:0 1px;border-radius:3px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.gc-mark sup{font-size:10px;font-weight:700;margin-left:1px;color:#556270}.gc-edit{background:none}.gc-edit s{color:#C0392B;text-decoration-thickness:2px}.gc-edit ins{color:#15803D;text-decoration:none;font-weight:700;margin-left:2px}
+.gc-ok{color:#15803D;font-weight:700}
+.gc-note{margin-top:12px;padding:12px 14px;border-radius:12px;border-left:4px solid}.gc-note b{font-size:13px}.gc-note p{margin:6px 0 0;font-size:14px;line-height:1.65}.gc-note s{color:#C0392B}.gc-note ins{color:#15803D;text-decoration:none;font-weight:700}
+.gc-note .lnk{border:0;background:none;padding:6px 0 0;font:inherit;font-size:12px}.gc-note .del{color:#C0392B}
+.gc-sum{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}.gc-sum .h{display:flex;justify-content:space-between;align-items:center}.gc-sum p{margin:8px 0 0;font-size:14px;line-height:1.7}
+.gc-sum textarea{width:100%;min-height:90px;margin-top:8px;padding:12px 14px}
+.stamp{padding:4px 10px;border:2px solid #C0392B;color:#C0392B;border-radius:10px;font-weight:700;font-size:13px;transform:rotate(-6deg);display:inline-block}
+.gc-grades{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}.gc-grades span{font-size:12px;color:var(--mute);margin-right:2px}
+.gc-grades button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #C3CDD8;background:#fff;font:inherit;font-size:13px;font-weight:700}.gc-grades button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.gc-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:10px 12px calc(var(--sb) + 12px);background:#fff;border-top:1px solid var(--line);z-index:20;display:flex;flex-direction:column;gap:8px}
+.gc-dock:empty{display:none}.gc-tip{margin:0;font-size:12px;color:var(--mute);text-align:center}
+.gc-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gc-tools button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:700}
+.gc-tools button[data-gck=good]{background:#FFF8E1;border-color:#F0D78C}.gc-tools button[data-gck=think]{background:#F1F5FD;border-color:#BFD0F5}.gc-tools button[data-gck=edit]{background:#FDF1F0;border-color:#F2B8B5;color:#B42318}
+.gc-acts{display:flex;gap:8px}.gc-acts .sbtn{flex:1}#gcRev[aria-pressed=true]{background:#FBEBD3;color:#7A4A0C}
+.gcodebig{margin:6px 0 0;text-align:center;font-size:36px;font-weight:700;letter-spacing:3px;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -807,11 +896,41 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 
 <!-- 07 독후감 -->
 <section class="view" id="v-reviews">
+  <div class="cm-top"><nav class="cm-seg" aria-label="커뮤니티 메뉴"><a href="#reviews" aria-current="page">독후감</a><a href="#groups">모임 · 수업</a></nav></div>
   <div class="rv-head"><h1>독후감</h1>
     <a class="rv-write" href="#rwrite" id="rvNew"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>글쓰기</a></div>
   <div class="rv-tabs" role="tablist" aria-label="독후감 보기">
     <button role="tab" data-rt="rec">추천</button><button role="tab" data-rt="friends">친구</button><button role="tab" data-rt="mine">내 글</button></div>
   <div class="rv-feed" id="rvFeed"></div>
+</section>
+
+
+<!-- 08 모임 · 수업 -->
+<section class="view" id="v-groups"><div class="pad gpad">
+  <nav class="cm-seg" aria-label="커뮤니티 메뉴"><a href="#reviews">독후감</a><a href="#groups" aria-current="page">모임 · 수업</a></nav>
+  <div id="grpBody"></div>
+</div></section>
+<section class="view" id="v-gcreate">
+  <div class="sub-top"><a class="ib" href="#groups" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>모임 · 수업 개설</h1></div>
+  <div class="pad" style="padding-top:8px" id="gcBody"></div>
+</section>
+<section class="view" id="v-gassign">
+  <div class="sub-top"><a class="ib" href="#groups" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>숙제 내기</h1><span class="rolebdg t">교사</span></div>
+  <div class="pad" style="padding-top:8px" id="gaBody"></div>
+</section>
+<section class="view" id="v-gq">
+  <div class="sub-top"><a class="ib" href="#groups" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><div class="ttl2"><h1>질문 보드</h1><small id="gqSub"></small></div></div>
+  <div class="pad" style="padding-top:8px;padding-bottom:calc(var(--sb) + 150px)" id="gqBody"></div>
+  <form class="gq-dock" id="gqForm"><div class="gq-pg"><span>p.</span><input id="gqPage" inputmode="numeric" maxlength="5" aria-label="쪽수"></div><input id="gqIn" maxlength="500" placeholder="읽다가 생긴 질문을 남겨요" aria-label="질문"><button id="gqSend">등록</button></form>
+</section>
+<section class="view" id="v-glog">
+  <div class="sub-top"><a class="ib" href="#groups" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><div class="ttl2"><h1 id="glHead">독서록 쓰기</h1><small id="glSub"></small></div></div>
+  <div class="pad" style="padding-top:8px" id="glBody"></div>
+</section>
+<section class="view" id="v-gcorr">
+  <div class="sub-top"><a class="ib" href="#groups" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><div class="ttl2"><h1 id="gcHead">독서록 첨삭</h1><small id="gcSub"></small></div><span class="rolebdg" id="gcRole"></span></div>
+  <div class="pad" style="padding-top:8px;padding-bottom:calc(var(--sb) + 170px)" id="gcBody2"></div>
+  <div class="gc-dock" id="gcDock"></div>
 </section>
 
 <!-- 07-1 독후감 쓰기 -->
@@ -1015,7 +1134,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
   <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
   <a href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>서재</a>
   <a href="#scan" class="fab" aria-label="바코드 스캔"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg></span></a>
-  <a href="#reviews" data-tab="reviews"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>독후감</a>
+  <a href="#reviews" data-tab="reviews"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>커뮤니티</a>
   <a href="#my" data-tab="my"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이<span id="reqDot" class="hide" style="position:absolute;top:2px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:#E5484D"></span></a>
 </nav>
 
@@ -1173,7 +1292,7 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr'];
 let view = '', resFrom = 'home', resChild = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
@@ -1194,11 +1313,11 @@ function route(){
   if (h === 'result' && view && view !== 'result' && !['login', 'signup'].includes(view)){ if (view !== resChild) resFrom = view; resChild = ''; }
   view = h;
   for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === h);
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
-  const tab = h === 'friends' ? 'my' : h;
+  const tab = h === 'friends' ? 'my' : h === 'groups' ? 'reviews' : h;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr })[h]();
   updateReqDot();
   window.scrollTo(0, 0);
 }
@@ -4024,6 +4143,480 @@ $('saseoRows').addEventListener('click', async e => {
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   openResult(book, false);
   try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'desc', 'title', 'authors'].includes(k)) book[k] = v; if (!book.desc && full.desc) book.desc = full.desc; renderResult(); } } catch {}
+});
+
+/* ---------- 모임 · 수업 (13_groups.sql) ----------
+   수업: 교사가 숙제(읽을 쪽수·기한·질문 수·독서록)를 내고, 독서록을 첨삭해 돌려줘요.
+   모임: 같은 구조로 모임장이 함께 읽을 분량을 정해요. 질문 보드에서 질문하고 답해요. */
+const KINDS = { class: { name: '수업', lead: '교사', mem: '학생', desc: '숙제를 내고 독서록을 첨삭해요' }, club: { name: '독서 모임', lead: '모임장', mem: '멤버', desc: '같은 분량을 읽고 이야기 나눠요' } };
+let grp = { list: [], at: 0, loading: null, off: false, sel: store.get('grpSel', ''), d: {} };
+const gCur = () => grp.list.find(g => g.id === grp.sel) || null;
+const gData = () => grp.d[grp.sel] || null;
+const isLead = g => g?.role === 'teacher';
+const gNeedLogin = box => { box.innerHTML = `<div class="need">모임·수업은 로그인해야 쓸 수 있어요.<br><small>숙제, 질문, 독서록 첨삭을 함께하려면 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
+async function loadGroups(force){
+  if (!sbUser) return;
+  if (grp.loading) return grp.loading;
+  if (!force && Date.now() - grp.at < 30e3) return;
+  grp.loading = (async () => {
+    const { data, error } = await sb.rpc('my_groups');
+    if (error){ grp.off = /my_groups|PGRST20|42883/.test(error.message + error.code); return; }
+    grp.off = false; grp.list = data || []; grp.at = Date.now();
+    if (!grp.list.some(g => g.id === grp.sel)) grp.sel = grp.list[0]?.id || '';
+    store.set('grpSel', grp.sel);
+  })().finally(() => { grp.loading = null; });
+  return grp.loading;
+}
+async function loadGroup(gid, force){
+  const g = grp.list.find(x => x.id === gid); if (!g) return;
+  const cur = grp.d[gid];
+  if (cur?.loading || (!force && cur && Date.now() - cur.at < 20e3)) return;
+  (grp.d[gid] ||= {}).loading = true;
+  const lead = isLead(g);
+  const [as, mem, nud] = await Promise.all([
+    sb.from('assignments').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(20),
+    sb.from('group_members').select('user_id,role,joined_at').eq('group_id', gid),
+    sb.from('group_nudges').select('*').eq('group_id', gid).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false })]);
+  const assigns = as.data || [], a = assigns[0] || null, members = mem.data || [];
+  await loadProfiles([...members.map(m => m.user_id), g.owner]).catch(() => {});
+  let prog = [], qs = [], logs = [], votes = [], reps = [];
+  if (a){
+    const r = await Promise.all([
+      sb.from('assign_progress').select('user_id,page').eq('assignment_id', a.id),
+      sb.from('group_questions').select('*').eq('assignment_id', a.id).order('created_at'),
+      sb.from('reading_logs').select('*').eq('group_id', gid).order('submitted_at', { ascending: false })]);
+    prog = r[0].data || []; qs = r[1].data || []; logs = r[2].data || [];
+    if (qs.length){
+      const ids = qs.map(q => q.id);
+      const [v, rp] = await Promise.all([sb.from('question_votes').select('question_id,user_id').in('question_id', ids), sb.from('question_replies').select('*').in('question_id', ids).order('created_at')]);
+      votes = v.data || []; reps = rp.data || [];
+      await loadProfiles([...qs.map(q => q.user_id), ...reps.map(x => x.user_id)]).catch(() => {});
+    }
+  } else {
+    const r = await sb.from('reading_logs').select('*').eq('group_id', gid).order('submitted_at', { ascending: false });
+    logs = r.data || [];
+  }
+  grp.d[gid] = { at: Date.now(), assigns, a, members, prog, qs, votes, reps, logs, nudges: nud.data || [], lead };
+  if (grp.sel === gid && ['groups', 'gq', 'gcorr', 'glog', 'gassign'].includes(view)) route();
+}
+const gPageOf = (d, uid) => d?.prog.find(p => p.user_id === uid)?.page ?? 0;
+const gDue = a => { const d = new Date(a.due), n = dLeft(isoDate(d)); return { text: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) ${d.getHours() >= 23 ? '밤 11시 59분' : d.getHours() >= 12 ? `${d.getHours() === 12 ? '낮 12' : (d.getHours() >= 18 ? '밤 ' : '오후 ') + (d.getHours() - 12)}시` : `오전 ${d.getHours()}시`}까지`, dl: n < 0 ? '마감' : n === 0 ? '오늘 마감' : `D-${n}`, over: n < 0 }; };
+const gBookTitle = a => a?.book?.title ? String(a.book.title).split(/\s*[:(]/)[0].trim() : '책';
+function gMyLog(d){ return d?.a ? d.logs.find(l => l.assignment_id === d.a.id && l.user_id === sbUser.id) : null; }
+
+function renderGroups(){
+  const box = $('grpBody');
+  if (!sbUser) return gNeedLogin(box);
+  if (!grp.at){ box.innerHTML = '<div class="mk-empty">불러오는 중…</div>'; loadGroups().then(() => view === 'groups' && renderGroups()); return; }
+  if (grp.off) { box.innerHTML = '<div class="mk-empty">모임·수업 기능을 준비하고 있어요.<br><small>Supabase에서 13_groups.sql을 실행하면 켜져요.</small></div>'; return; }
+  loadGroups().then(() => view === 'groups' && grp.at && drawGroups());
+  drawGroups();
+}
+function drawGroups(){
+  const box = $('grpBody'), g = gCur();
+  const chips = `<div class="gchips">${grp.list.map(x => `<button type="button" data-gsel="${esc(x.id)}" aria-pressed="${x.id === grp.sel}">${esc(x.name)}${isLead(x) ? `<span class="rb">${KINDS[x.kind].lead}</span>` : ''}</button>`).join('')}
+    <a class="gadd" href="#gcreate">+ 개설하기</a><button type="button" class="gadd" data-gjoin>코드로 참여</button></div>`;
+  if (!g){
+    box.innerHTML = chips + `<div class="gempty"><b>함께 읽을 사람들과 모여 보세요</b><p>수업은 선생님이 숙제를 내고 독서록을 첨삭해 줘요.<br>독서 모임은 같은 분량을 읽고 질문으로 이야기 나눠요.</p>
+      <div class="acts"><a class="sbtn" href="#gcreate" style="display:flex;align-items:center;justify-content:center">개설하기</a><button class="sbtn ghostb" data-gjoin>초대 코드로 참여</button></div></div>`;
+    return;
+  }
+  const d = gData();
+  if (!d || Date.now() - d.at > 20e3) loadGroup(g.id);
+  if (!d?.at){ box.innerHTML = chips + '<div class="mk-empty">불러오는 중…</div>'; return; }
+  box.innerHTML = chips + (isLead(g) ? teacherHTML(g, d) : studentHTML(g, d));
+}
+function studentHTML(g, d){
+  const K = KINDS[g.kind], a = d.a, my = gMyLog(d);
+  const head = `<div class="ghead2"><div><h1>${esc(g.name)}</h1><span>${esc(g.owner_nick || '')} ${K.lead} · ${K.mem} ${Math.max(0, g.members - 1)}명${d.assigns.length ? ` · 숙제 ${d.assigns.length}개` : ''}</span></div><span class="rolebdg">${K.mem}</span></div>`;
+  const banners = [];
+  const back = d.logs.find(l => l.user_id === sbUser.id && (l.status === 'done' || l.status === 'revise') && l.returned_at);
+  if (back){ const wk = d.assigns.find(x => x.id === back.assignment_id)?.week; banners.push(`<button type="button" class="gban" data-glog-view="${esc(back.id)}">${ICON_PEN}<span><b>${wk ? wk + '주차 ' : ''}독서록</b>에 ${back.status === 'revise' ? '고쳐 오기 요청이' : '첨삭이'} 도착했어요</span>${CHEV}</button>`); }
+  const nd = d.nudges.find(n => n.to_user === sbUser.id);
+  if (nd) banners.push(`<div class="gban warm">${FLAME}<span>${esc(g.owner_nick || K.lead)}님이 ${nd.kind === 'log' ? '독서록 제출' : '읽기'}를 응원했어요</span></div>`);
+  if (!a) return head + banners.join('') + `<div class="gcard2"><p class="gsub" style="margin:0">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. ${K.lead}이 정하면 여기에 떠요.</p></div>`;
+  const due = gDue(a), page = Math.max(gPageOf(d, sbUser.id), a.from_page - 1), total = a.to_page - a.from_page + 1, read = Math.max(0, Math.min(a.to_page, page) - a.from_page + 1), done = page >= a.to_page;
+  const myQ = d.qs.filter(q => q.user_id === sbUser.id).length;
+  const task = (label, status, ok, act) => `<button type="button" class="gtask" data-gtask="${act}"><span class="dot${ok ? ' on' : ''}">${ok ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</span><span class="l">${label}</span><span class="s${ok ? ' on' : ''}">${status}</span>${CHEV}</button>`;
+  const logSt = !my ? '작성 전' : my.status === 'wait' ? '제출 · 첨삭 대기' : my.status === 'revise' ? '고쳐 오기' : '첨삭 완료';
+  return head + banners.join('') + `<div class="gcard2">
+    <div class="ghw"><b>${a.week}주차 ${g.kind === 'class' ? '숙제' : '함께 읽기'}</b><span class="dl${due.over ? ' over' : ''}">${due.dl}</span></div>
+    <div class="gbook2">${gMini(a.book)}<div><b>『${esc(gBookTitle(a))}』 ${a.from_page}~${a.to_page}쪽</b><span>${due.text}</span></div></div>
+    <div class="gstep"><div class="r"><span>지금 몇 쪽까지 읽었나요?</span><div class="pm"><button type="button" data-gpg="-1" aria-label="한 쪽 빼기">−</button><button type="button" class="v" data-gpg="set">${page}쪽</button><button type="button" class="plus" data-gpg="1" aria-label="한 쪽 더하기">+</button></div></div>
+      <div class="bar"><i style="width:${Math.round(read / total * 100)}%"></i></div><small>${done ? `이번 ${g.kind === 'class' ? '숙제' : ''} 분량을 다 읽었어요!` : `분량 ${total}쪽 중 ${read}쪽 읽었어요 · ${a.to_page - Math.max(page, a.from_page - 1)}쪽 남음`}</small></div>
+    <div class="gtasks">${task(`${a.from_page}~${a.to_page}쪽 읽기`, done ? '완료' : `${read}/${total}쪽`, done, 'read')}
+      ${a.q_count || d.qs.length ? task(a.q_count ? `읽고 질문 ${a.q_count}개 달기` : '질문 보드', a.q_count ? `${Math.min(myQ, a.q_count)}/${a.q_count}` : `${d.qs.length}개`, a.q_count && myQ >= a.q_count, 'q') : ''}
+      ${a.log_len ? task(`독서록 쓰기 (${a.log_len}자 이상)`, logSt, my && my.status !== 'revise', 'log') : ''}</div></div>`;
+}
+function teacherHTML(g, d){
+  const K = KINDS[g.kind], a = d.a, mem = d.members.filter(m => m.role !== 'teacher');
+  const head = `<div class="ghead2"><div><h1>${esc(g.name)} <span class="rolebdg t">${K.lead}</span></h1><span>${K.mem} ${mem.length}명 · 초대 코드 <button type="button" class="codebtn" data-gcode>${esc(g.code)}</button></span></div></div>`;
+  if (!a) return head + `<div class="gcard2"><p class="gsub" style="margin:0 0 12px">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. 첫 ${g.kind === 'class' ? '숙제를' : '분량을'} 내 보세요.</p><a class="sbtn gfull" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
+    <div class="gcard2"><b style="font-size:15px">${K.mem}을 초대하세요</b><p class="gsub" style="margin:4px 0 10px">초대 코드 <b>${esc(g.code)}</b>를 알려주면 커뮤니티 → 모임·수업 → 코드로 참여에서 들어올 수 있어요.</p><button class="sbtn ghostb gfull" data-gcode>초대 코드 공유하기</button></div>`;
+  const due = gDue(a), span = a.to_page;
+  const doneN = mem.filter(m => gPageOf(d, m.user_id) >= a.to_page).length;
+  const logsA = d.logs.filter(l => l.assignment_id === a.id), waitN = logsA.filter(l => l.status === 'wait').length;
+  const tab = store.get('gtTab', 'read');
+  const rows = mem.map(m => {
+    const uid = m.user_id, pg = gPageOf(d, uid), nm = nickOf(uid), lg = logsA.find(l => l.user_id === uid), qn = d.qs.filter(q => q.user_id === uid).length;
+    const nudged = d.nudges.some(n => n.to_user === uid && n.kind === (tab === 'read' ? 'read' : 'log') && n.assignment_id === a.id);
+    if (tab === 'read'){
+      const ok = pg >= span, pct = Math.round(Math.max(0, Math.min(span, pg) - a.from_page + 1) / (span - a.from_page + 1) * 100);
+      return `<div class="trow">${avatarHTML(uid, 36)}<div class="m"><b>${esc(nm)}</b><small>${pg}/${span}쪽 · 질문 ${qn}</small><span class="bar"><i style="width:${ok ? 100 : Math.max(0, pct)}%;background:${ok ? 'var(--acc)' : pct < 50 ? '#D98A1C' : '#6FB4F6'}"></i></span></div>${ok ? '<span class="chip2">완료</span>' : `<button type="button" class="nud" data-gnudge="${esc(uid)}" data-k="read" ${nudged ? 'disabled' : ''}>${nudged ? '보냄' : '독려 알림'}</button>`}</div>`;
+    }
+    const st = !lg ? '미제출' : lg.status === 'wait' ? `제출${lg.revision > 1 ? `(${lg.revision}차)` : ''} · 첨삭 대기` : lg.status === 'revise' ? '고쳐 오기 요청함' : '첨삭 완료';
+    return `<div class="trow">${avatarHTML(uid, 36)}<div class="m"><b>${esc(nm)}</b><small>${st}</small></div>${lg?.status === 'wait' ? `<button type="button" class="sbtn sm" data-glog-view="${esc(lg.id)}">첨삭하기</button>` : lg ? `<button type="button" class="chip2 gray" data-glog-view="${esc(lg.id)}">${lg.status === 'done' ? '돌려줌' : '요청함'}</button>` : a.log_len ? `<button type="button" class="nud" data-gnudge="${esc(uid)}" data-k="log" ${nudged ? 'disabled' : ''}>${nudged ? '보냄' : '제출 알림'}</button>` : ''}</div>`;
+  }).join('') || `<p class="gsub" style="padding:14px 0;margin:0">아직 ${K.mem}이 없어요. 초대 코드 <b>${esc(g.code)}</b>를 알려주세요.</p>`;
+  return head + `<div class="gcard2">
+    <div class="ghw"><b>${a.week}주차 ${g.kind === 'class' ? '숙제' : '함께 읽기'} · <span class="dl${due.over ? ' over' : ''}">${due.dl}</span></b><a class="sbtn sm" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
+    <div class="gbook2">${gMini(a.book)}<div><b>『${esc(gBookTitle(a))}』 ${a.from_page}~${a.to_page}쪽</b><span>${due.text}</span></div></div>
+    <div class="gstats"><div><span>다 읽음</span><b>${doneN}<small> /${mem.length}</small></b></div><button type="button" data-gtask="q"><span>질문</span><b>${d.qs.length}<small> 개</small></b></button><button type="button" data-gtab="log"><span>첨삭 대기</span><b>${waitN}<small> 편</small></b></button></div></div>
+    <div class="seg2" role="tablist"><button role="tab" data-gtab="read" aria-selected="${tab === 'read'}">읽기 진도</button><button role="tab" data-gtab="log" aria-selected="${tab === 'log'}">독서록</button></div>
+    <div class="gcard2 rows">${rows}</div>`;
+}
+const ICON_PEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+async function gSetPage(n){
+  const d = gData(), a = d?.a; if (!a) return;
+  n = Math.max(0, Math.min(20000, n));
+  const i = d.prog.findIndex(p => p.user_id === sbUser.id); if (i >= 0) d.prog[i].page = n; else d.prog.push({ user_id: sbUser.id, page: n });
+  drawGroups();
+  clearTimeout(gSetPage.t);
+  gSetPage.t = setTimeout(async () => { const { error } = await sb.from('assign_progress').upsert({ assignment_id: a.id, user_id: sbUser.id, page: n, updated_at: new Date().toISOString() }); if (error) toast('진도를 저장하지 못했어요'); else if (n >= a.to_page) toast('이번 분량을 다 읽었어요! 👏'); }, 500);
+}
+function gJoinSheet(){
+  sheet(`<h3>모임·수업 참여하기</h3><form class="inrow" id="gjForm"><input class="inp" id="gjIn" placeholder="초대 코드 (예: KK-1234)" aria-label="초대 코드" autocomplete="off" style="text-transform:uppercase"><button class="sbtn">참여</button></form>
+    <p class="gsub" style="margin:14px 0 6px"><b>누구나 찾아서 들어올 수 있는 모임</b></p><form class="inrow" id="goForm"><input class="inp" id="goIn" placeholder="모임 이름으로 찾기" aria-label="공개 모임 찾기"><button class="sbtn ghostb">찾기</button></form><div id="goOut"></div>`, s => {
+    s.querySelector('#gjIn').focus();
+    const joined = async gid => { closeSheet(); grp.sel = gid; store.set('grpSel', gid); await loadGroups(true); toast('참여했어요!'); if (view === 'groups') renderGroups(); else location.hash = 'groups'; };
+    s.querySelector('#gjForm').addEventListener('submit', async e => { e.preventDefault(); const c = s.querySelector('#gjIn').value.trim(); if (!c) return;
+      const { data, error } = await sb.rpc('join_group', { p_code: c, p_id: null }); if (error) return toast(error.message.replace(/^.*?: /, '')); joined(data); });
+    s.querySelector('#goForm').addEventListener('submit', async e => { e.preventDefault(); const q = s.querySelector('#goIn').value.trim();
+      let rq = sb.from('groups').select('id,name,kind').eq('join_mode', 'open').limit(20); if (q) rq = rq.ilike('name', `%${q}%`);
+      const { data } = await rq; const out = s.querySelector('#goOut');
+      out.innerHTML = (data || []).length ? `<div class="fbooks">${data.map(x => `<div data-gopen="${esc(x.id)}" style="cursor:pointer"><span>${esc(x.name)}<br><small>${KINDS[x.kind].name}</small></span><small>참여 →</small></div>`).join('')}</div>` : '<p class="gsub" style="margin:8px 0 0">찾는 공개 모임이 없어요.</p>';
+    });
+    s.querySelector('#goOut').addEventListener('click', async e => { const t = e.target.closest('[data-gopen]'); if (!t) return;
+      const { data, error } = await sb.rpc('join_group', { p_code: '', p_id: t.dataset.gopen }); if (error) return toast(error.message.replace(/^.*?: /, '')); joined(data); });
+  });
+}
+function gCodeSheet(g){
+  const url = location.origin + location.pathname + '#groups';
+  sheet(`<h3>초대 코드</h3><div class="gcodebig">${esc(g.code)}</div><p class="gsub" style="margin:8px 0 0;text-align:center">꽂다 → 커뮤니티 → 모임·수업 → <b>코드로 참여</b>에 입력하면 들어와요.</p>
+    <div class="acts"><button class="sbtn ghostb" id="gcCopy">코드 복사</button><button class="sbtn" id="gcShare">공유하기</button></div>`, s => {
+    s.querySelector('#gcCopy').addEventListener('click', () => navigator.clipboard?.writeText(g.code).then(() => toast('복사했어요'), () => toast(g.code)));
+    s.querySelector('#gcShare').addEventListener('click', async () => { const text = `꽂다 「${g.name}」에 초대해요! 초대 코드: ${g.code}`;
+      if (navigator.share){ try { await navigator.share({ title: g.name, text, url }); return; } catch {} } navigator.clipboard?.writeText(text + ' ' + url).then(() => toast('초대 문구를 복사했어요')); });
+  });
+}
+$('grpBody').addEventListener('click', async e => {
+  const t = e.target;
+  const sel = t.closest('[data-gsel]'); if (sel){ grp.sel = sel.dataset.gsel; store.set('grpSel', grp.sel); drawGroups(); return; }
+  if (t.closest('[data-gjoin]')) return gJoinSheet();
+  if (t.closest('[data-gcode]')) return gCodeSheet(gCur());
+  const tb = t.closest('[data-gtab]'); if (tb){ store.set('gtTab', tb.dataset.gtab); drawGroups(); return; }
+  const pg = t.closest('[data-gpg]');
+  if (pg){ const d = gData(), a = d.a, cur = Math.max(gPageOf(d, sbUser.id), a.from_page - 1);
+    if (pg.dataset.gpg === 'set') return sheet(`<h3>몇 쪽까지 읽었나요?</h3><form class="inrow" id="gpf"><input class="inp" id="gpi" inputmode="numeric" value="${cur}" aria-label="쪽수"><button class="sbtn">확인</button></form><p class="gsub" style="margin:8px 0 0">이번 분량: ${a.from_page}~${a.to_page}쪽</p>`,
+      s => { const i = s.querySelector('#gpi'); i.select(); s.querySelector('#gpf').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; closeSheet(); gSetPage(n); }); });
+    return gSetPage(cur + +pg.dataset.gpg); }
+  const tk = t.closest('[data-gtask]');
+  if (tk){ const k = tk.dataset.gtask; if (k === 'q') location.hash = 'gq'; else if (k === 'log'){ const my = gMyLog(gData()); if (my && my.status !== 'revise'){ gcLog = my.id; location.hash = 'gcorr'; } else location.hash = 'glog'; } else $('grpBody').querySelector('[data-gpg="set"]')?.click(); return; }
+  const lv = t.closest('[data-glog-view]'); if (lv){ gcLog = lv.dataset.glogView; location.hash = 'gcorr'; return; }
+  const nu = t.closest('[data-gnudge]');
+  if (nu){ const g = gCur(), d = gData(); nu.disabled = true;
+    const { error } = await sb.from('group_nudges').insert({ group_id: g.id, assignment_id: d.a?.id, to_user: nu.dataset.gnudge, kind: nu.dataset.k });
+    if (error){ nu.disabled = false; return toast('알림을 보내지 못했어요'); }
+    d.nudges.unshift({ to_user: nu.dataset.gnudge, kind: nu.dataset.k, assignment_id: d.a?.id, created_at: new Date().toISOString() }); toast(`${nickOf(nu.dataset.gnudge)}님에게 알림을 보냈어요`); drawGroups(); }
+});
+
+/* 개설 */
+let gcDraft = null;
+function renderGCreate(){
+  const box = $('gcBody'); if (!sbUser) return gNeedLogin(box);
+  gcDraft ||= { kind: 'class', name: '', join: 'code', book: lib.filter(b => b.status === 'reading')[0] || null };
+  const k = gcDraft;
+  box.innerHTML = `<div class="gform2">
+    <label>어떤 모임인가요?</label><div class="gkinds">${Object.entries(KINDS).map(([id, K]) => `<button type="button" data-gk="${id}" aria-pressed="${k.kind === id}"><b>${K.name}</b><small>${K.desc}</small></button>`).join('')}</div>
+    <label for="gcName">이름</label><input class="inp" id="gcName" maxlength="40" placeholder="${k.kind === 'class' ? '예: 겨울방학 독서 교실' : '예: 목요 북클럽'}" value="${esc(k.name)}">
+    <label>함께 읽을 첫 책</label><button type="button" class="gbookpick" id="gcBook">${k.book ? `${gMini(k.book)}<span><b>${esc(k.book.title)}</b><small>${esc(authorsOf(k.book))}</small></span><em>변경</em>` : '<span><b>책 고르기</b><small>나중에 숙제를 낼 때 정해도 돼요</small></span><em>선택</em>'}</button>
+    <div class="grole"><b>${KINDS[k.kind].lead}</b><span>${k.kind === 'class' ? '개설하면 내가 교사가 돼요' : '개설하면 내가 모임장(교사 권한)이 돼요'}</span>
+      <ul><li>숙제 분량(쪽수)과 기한 정하기</li><li>${k.kind === 'class' ? '독서록 첨삭하고 돌려주기' : '모임원 독서록 읽고 의견 남기기'}</li><li>질문 고정하고 답변 달기</li><li>참여자 초대 · 내보내기</li></ul></div>
+    <label>참여 방법</label><div class="seg2">${[['code', '초대 코드로만'], ['open', '누구나 찾아서']].map(([id, l]) => `<button type="button" data-gj="${id}" aria-selected="${k.join === id}">${l}</button>`).join('')}</div>
+    <button class="sbtn gfull" id="gcGo" style="margin-top:18px">개설하고 초대 코드 받기</button></div>`;
+}
+$('gcBody').addEventListener('input', e => { if (e.target.id === 'gcName') gcDraft.name = e.target.value; });
+$('gcBody').addEventListener('click', async e => {
+  const k = e.target.closest('[data-gk]'); if (k){ gcDraft.kind = k.dataset.gk; return renderGCreate(); }
+  const j = e.target.closest('[data-gj]'); if (j){ gcDraft.join = j.dataset.gj; return renderGCreate(); }
+  if (e.target.closest('#gcBook')) return gBookSheet(b => { gcDraft.book = b; renderGCreate(); });
+  if (e.target.closest('#gcGo')){
+    const name = gcDraft.name.trim(); if (!name) return $('gcName').focus(), toast('이름을 적어주세요');
+    const b = gcDraft.book, book = b ? { isbn: b.isbn, title: b.title, authors: b.authors || [], cover: b.cover || '', pages: b.pages || null } : null;
+    e.target.disabled = true;
+    const { data, error } = await sb.rpc('create_group', { p_kind: gcDraft.kind, p_name: name, p_join: gcDraft.join, p_book: book });
+    e.target.disabled = false;
+    if (error) return toast(/create_group|PGRST20/.test(error.message + error.code) ? 'Supabase에서 13_groups.sql을 먼저 실행해 주세요' : error.message);
+    gcDraft = null; grp.sel = data; store.set('grpSel', data); await loadGroups(true);
+    location.hash = 'groups'; setTimeout(() => { const g = gCur(); if (g) gCodeSheet(g); }, 300);
+  }
+});
+function gBookSheet(pick){   // 서재 책 + 검색으로 책 고르기
+  const mine = lib.filter(b => b.status !== 'done').slice(0, 30);
+  sheet(`<h3>책 고르기</h3><form id="gbsF" class="inrow"><input class="inp" id="gbsI" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gbsO">${mine.length ? `<p class="gsub" style="margin:10px 0 4px">내 서재</p><div class="cands">${mine.map((b, i) => `<button class="cand" data-gb="m${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}</small></span></button>`).join('')}</div>` : ''}</div>`, s => {
+    let list = [];
+    s.querySelector('#gbsF').addEventListener('submit', async e => { e.preventDefault(); const q = s.querySelector('#gbsI').value.trim(); if (!q) return;
+      s.querySelector('#gbsO').innerHTML = '<p class="gsub" style="margin:10px 0 0">찾는 중…</p>';
+      const isbn = normalize(q); list = isbn ? [(await lookup(isbn).catch(() => ({}))).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q);
+      s.querySelector('#gbsO').innerHTML = list.length ? `<div class="cands">${list.map((b, i) => `<button class="cand" data-gb="s${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>` : '<p class="gsub" style="margin:10px 0 0">검색 결과가 없어요.</p>'; });
+    s.querySelector('#gbsO').addEventListener('click', e => { const t = e.target.closest('[data-gb]'); if (!t) return; const id = t.dataset.gb; const b = id[0] === 'm' ? mine[+id.slice(1)] : list[+id.slice(1)]; closeSheet(); pick(b);
+      if (b && !b.pages) fromSeoji(b.isbn).then(r => { if (r?.pages){ b.pages = r.pages; } }).catch(() => {}); });
+  });
+}
+
+/* 숙제 내기 */
+let gaDraft = null;
+function renderGAssign(){
+  const box = $('gaBody'), g = gCur(), d = gData();
+  if (!sbUser) return gNeedLogin(box);
+  if (!g || !isLead(g)){ location.replace('#groups'); return; }
+  const last = d?.a;
+  gaDraft ||= (() => { const from = last && (!g.book || last.book?.isbn === g.book?.isbn) ? last.to_page + 1 : 1; return { book: last?.book || g.book || null, from, to: from + 59, due: 1, time: 1, q: g.kind === 'class' ? 2 : 1, len: g.kind === 'class' ? 300 : 0 }; })();
+  const k = gaDraft, span = k.to - k.from + 1, dues = [3, 7, 14], dueDate = addDays(today0(), dues[k.due]);
+  const dd = x => `${x.getMonth() + 1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`;
+  const K = KINDS[g.kind];
+  box.innerHTML = `<div class="gform2">
+    <div class="garow"><div><small>${esc(g.name)} · ${(d?.assigns.length || 0) + 1}주차</small><button type="button" class="gbookpick slim" id="gaBook">${k.book ? `${gMini(k.book)}<span><b>${esc(gBookTitle({ book: k.book }))}</b><small>${esc(authorsOf(k.book))}${k.book.pages ? ` · ${k.book.pages}쪽` : ''}</small></span><em>변경</em>` : '<span><b>책 고르기</b></span><em>선택</em>'}</button></div>${last ? `<span class="chip2 gray">지난 분량 ~${last.to_page}쪽</span>` : ''}</div>
+    <label>읽을 쪽수</label><div class="gpgs">${[['from', '시작 쪽'], ['to', '끝 쪽']].map(([id, l]) => `<div><small>${l}</small><div class="pm"><button type="button" data-ga="${id}:-5">−</button><button type="button" class="v" data-gaset="${id}">${k[id]}</button><button type="button" data-ga="${id}:5">+</button></div></div>`).join('<span class="tilde">~</span>')}</div>
+    <p class="gsub" style="margin:6px 0 0">총 ${span}쪽 · 기한까지 하루 약 ${Math.ceil(span / dues[k.due])}쪽</p>
+    <label>기한</label><div class="gdues">${dues.map((n, i) => `<button type="button" data-gad="${i}" aria-pressed="${k.due === i}"><b>${n === 7 ? '1주' : n === 14 ? '2주' : n + '일'} 뒤</b><small>${dd(addDays(today0(), n))}</small></button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px">${['밤 9시', '밤 11시 59분'].map((l, i) => `<button type="button" data-gat="${i}" aria-pressed="${k.time === i}">${l}</button>`).join('')}</div>
+    <label>함께 낼 과제</label>
+    <div class="gopt"><span>읽고 질문 달기</span><div class="pm"><button type="button" data-gaq="-1">−</button><span class="v">${k.q ? k.q + '개' : '없음'}</span><button type="button" data-gaq="1">+</button></div></div>
+    <div class="gopt"><span>독서록${g.kind === 'class' ? ' · 첨삭 받기' : ''}</span><div class="chips">${[[0, '안 냄'], [300, '300자'], [500, '500자']].map(([n, l]) => `<button type="button" data-gal="${n}" aria-pressed="${k.len === n}">${l}</button>`).join('')}</div></div>
+    <div class="gsum">${dd(dueDate)} ${['밤 9시', '밤 11시 59분'][k.time]}까지 · ${k.from}~${k.to}쪽${k.q ? ' · 질문 ' + k.q + '개' : ''}${k.len ? ' · 독서록 ' + k.len + '자' : ''}</div>
+    <button class="sbtn gfull" id="gaGo">${K.mem} ${Math.max(0, (d?.members.length || 1) - 1)}명에게 ${g.kind === 'class' ? '숙제 내기' : '분량 정하기'}</button></div>`;
+}
+$('gaBody').addEventListener('click', async e => {
+  const k = gaDraft; if (!k) return;
+  const pm = e.target.closest('[data-ga]'); if (pm){ const [f, dlt] = pm.dataset.ga.split(':'); k[f] = Math.max(f === 'from' ? 1 : k.from, k[f] + +dlt); if (f === 'from' && k.to < k.from) k.to = k.from; if (k.book?.pages) k.to = Math.min(k.to, k.book.pages); return renderGAssign(); }
+  const st = e.target.closest('[data-gaset]');
+  if (st){ const f = st.dataset.gaset; return sheet(`<h3>${f === 'from' ? '시작' : '끝'} 쪽</h3><form class="inrow" id="gaf"><input class="inp" id="gai" inputmode="numeric" value="${k[f]}"><button class="sbtn">확인</button></form>`,
+    s => { const i = s.querySelector('#gai'); i.select(); s.querySelector('#gaf').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (!(n > 0)) return; k[f] = n; if (k.to < k.from) k.to = k.from; closeSheet(); renderGAssign(); }); }); }
+  const du = e.target.closest('[data-gad]'); if (du){ k.due = +du.dataset.gad; return renderGAssign(); }
+  const tm = e.target.closest('[data-gat]'); if (tm){ k.time = +tm.dataset.gat; return renderGAssign(); }
+  const q = e.target.closest('[data-gaq]'); if (q){ k.q = Math.max(0, Math.min(5, k.q + +q.dataset.gaq)); return renderGAssign(); }
+  const l = e.target.closest('[data-gal]'); if (l){ k.len = +l.dataset.gal; return renderGAssign(); }
+  if (e.target.closest('#gaBook')) return gBookSheet(b => { k.book = b; k.from = 1; k.to = Math.min(60, b.pages || 60); renderGAssign(); });
+  if (e.target.closest('#gaGo')){
+    const g = gCur(), d = gData(); if (!k.book) return toast('읽을 책을 골라주세요');
+    const due = addDays(today0(), [3, 7, 14][k.due]); due.setHours(k.time ? 23 : 21, k.time ? 59 : 0, 0, 0);
+    const book = { isbn: k.book.isbn, title: k.book.title, authors: k.book.authors || [], cover: k.book.cover || '', pages: k.book.pages || null };
+    e.target.disabled = true;
+    const { error } = await sb.from('assignments').insert({ group_id: g.id, week: (d?.assigns.length || 0) + 1, book, from_page: k.from, to_page: k.to, due: due.toISOString(), q_count: k.q, log_len: k.len });
+    e.target.disabled = false;
+    if (error) return toast('숙제를 내지 못했어요: ' + error.message);
+    if (!g.book || g.book.isbn !== book.isbn){ sb.from('groups').update({ book }).eq('id', g.id).then(() => {}); g.book = book; }
+    gaDraft = null; toast(g.kind === 'class' ? '숙제를 냈어요' : '함께 읽을 분량을 정했어요'); await loadGroup(g.id, true); location.hash = 'groups';
+  }
+});
+
+/* 질문 보드 */
+let gqFilter = 'all';
+function renderGQ(){
+  const g = gCur(), d = gData(), box = $('gqBody');
+  if (!sbUser) return gNeedLogin(box);
+  if (!g || !d?.a){ location.replace('#groups'); return; }
+  const a = d.a, lead = isLead(g);
+  $('gqSub').textContent = `『${gBookTitle(a)}』 ${a.week}주차 · ${a.from_page}~${a.to_page}쪽`;
+  const leadIds = new Set(d.members.filter(m => m.role === 'teacher').map(m => m.user_id));
+  const qs = d.qs.filter(q => gqFilter === 'all' || (gqFilter === 'mine' ? q.user_id === sbUser.id : leadIds.has(q.user_id) || q.answer)).sort((x, y) => (y.pinned - x.pinned) || (new Date(x.created_at) - new Date(y.created_at)));
+  box.innerHTML = `<div class="chips" style="margin:0 0 12px">${[['all', '전체'], ['mine', '내 질문'], ['teacher', KINDS[g.kind].lead]].map(([id, l]) => `<button type="button" data-gqf="${id}" aria-pressed="${gqFilter === id}">${l}</button>`).join('')}</div>` +
+    (qs.length ? qs.map(q => {
+      const vs = d.votes.filter(v => v.question_id === q.id), me = vs.some(v => v.user_id === sbUser.id), rn = d.reps.filter(r => r.question_id === q.id).length, isT = leadIds.has(q.user_id);
+      return `<article class="gqi${q.pinned ? ' pin' : ''}"><div class="h">${q.page ? `<span class="pg">p.${q.page}</span>` : ''}${q.pinned ? `<span class="pinb">${KINDS[g.kind].lead} 질문 · 고정</span>` : ''}<small>${esc(q.user_id === sbUser.id ? '나' : nickOf(q.user_id))}${isT && !q.pinned ? ` · ${KINDS[g.kind].lead}` : ''} · ${shortDate(q.created_at)}</small></div>
+        <p>${esc(q.body)}</p>
+        ${q.answer ? `<div class="ans"><span class="av3" style="background:#DDE7FA;color:#1D3F8F">${esc((g.owner_nick || '선').slice(0, 1))}</span><div><b>${esc(g.owner_nick || KINDS[g.kind].lead)}</b> ${esc(q.answer)}</div></div>` : ''}
+        <div class="f"><button type="button" data-gqv="${q.id}" aria-pressed="${me}">나도 궁금해요 ${vs.length}</button><button type="button" data-gqr="${q.id}">답글 ${rn}</button>
+          ${lead ? `<button type="button" class="lnk" data-gqa="${q.id}">${q.answer ? '답변 고치기' : '답변 달기'}</button><button type="button" class="lnk" data-gqp="${q.id}">${q.pinned ? '고정 해제' : '고정'}</button>` : ''}
+          ${q.user_id === sbUser.id || lead ? `<button type="button" class="lnk del" data-gqd="${q.id}">삭제</button>` : ''}</div></article>`;
+    }).join('') : `<div class="mk-empty">${gqFilter === 'all' ? '아직 질문이 없어요.<br>읽다가 궁금한 점을 쪽수와 함께 남겨 보세요.' : '해당하는 질문이 없어요.'}</div>`);
+  const myQ = d.qs.filter(q => q.user_id === sbUser.id).length;
+  $('gqIn').placeholder = lead ? '모두에게 던질 질문 (고정돼요)' : a.q_count && myQ < a.q_count ? `질문 ${a.q_count - myQ}개 더 남겨 주세요` : '읽다가 생긴 질문을 남겨요';
+}
+$('gqBody').addEventListener('click', async e => {
+  const g = gCur(), d = gData(); if (!d) return;
+  const f = e.target.closest('[data-gqf]'); if (f){ gqFilter = f.dataset.gqf; return renderGQ(); }
+  const v = e.target.closest('[data-gqv]');
+  if (v){ const id = +v.dataset.gqv, me = d.votes.some(x => x.question_id === id && x.user_id === sbUser.id);
+    if (me){ d.votes = d.votes.filter(x => !(x.question_id === id && x.user_id === sbUser.id)); renderGQ(); await sb.from('question_votes').delete().eq('question_id', id).eq('user_id', sbUser.id); }
+    else { d.votes.push({ question_id: id, user_id: sbUser.id }); renderGQ(); await sb.from('question_votes').insert({ question_id: id }); }
+    return; }
+  const r = e.target.closest('[data-gqr]'); if (r) return gqReplies(+r.dataset.gqr);
+  const an = e.target.closest('[data-gqa]');
+  if (an){ const q = d.qs.find(x => x.id === +an.dataset.gqa);
+    return sheet(`<h3>답변</h3><p class="gsub" style="margin:0 0 8px">${esc(q.body)}</p><textarea class="inp" id="gqAns" maxlength="500" style="width:100%;min-height:110px;padding:12px 14px">${esc(q.answer || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gqAnsGo">저장</button></div>`,
+      s => s.querySelector('#gqAnsGo').addEventListener('click', async () => { const t = s.querySelector('#gqAns').value.trim() || null;
+        const { error } = await sb.from('group_questions').update({ answer: t }).eq('id', q.id); if (error) return toast('저장하지 못했어요'); q.answer = t; closeSheet(); renderGQ(); })); }
+  const p = e.target.closest('[data-gqp]');
+  if (p){ const q = d.qs.find(x => x.id === +p.dataset.gqp); const { error } = await sb.from('group_questions').update({ pinned: !q.pinned }).eq('id', q.id); if (!error){ q.pinned = !q.pinned; renderGQ(); } return; }
+  const dl = e.target.closest('[data-gqd]');
+  if (dl){ const id = +dl.dataset.gqd; const { error } = await sb.from('group_questions').delete().eq('id', id); if (error) return toast('지우지 못했어요'); d.qs = d.qs.filter(x => x.id !== id); renderGQ(); }
+});
+function gqReplies(id){
+  const d = gData(), q = d.qs.find(x => x.id === id); if (!q) return;
+  const draw = s => { const list = d.reps.filter(r => r.question_id === id);
+    s.querySelector('#gqrL').innerHTML = list.length ? list.map(r => `<div class="gqr"><b>${esc(r.user_id === sbUser.id ? '나' : nickOf(r.user_id))}</b> <span>${esc(r.body)}</span><small>${shortDate(r.created_at)}</small></div>`).join('') : '<p class="gsub" style="margin:0">첫 답글을 남겨 보세요.</p>'; };
+  sheet(`<h3>답글</h3><p class="gsub" style="margin:0 0 10px">${q.page ? `p.${q.page} · ` : ''}${esc(q.body)}</p><div id="gqrL" style="max-height:40vh;overflow:auto"></div><form class="inrow" id="gqrF" style="margin-top:10px"><input class="inp" id="gqrI" maxlength="300" placeholder="생각을 남겨요" aria-label="답글"><button class="sbtn">등록</button></form>`, s => {
+    draw(s);
+    s.querySelector('#gqrF').addEventListener('submit', async e => { e.preventDefault(); const t = s.querySelector('#gqrI').value.trim(); if (!t) return;
+      const { data, error } = await sb.from('question_replies').insert({ question_id: id, body: t }).select('*').single(); if (error) return toast('남기지 못했어요');
+      d.reps.push(data); s.querySelector('#gqrI').value = ''; draw(s); if (view === 'gq') renderGQ(); });
+  });
+}
+$('gqForm').addEventListener('submit', async e => {
+  e.preventDefault(); const g = gCur(), d = gData(); if (!d?.a) return;
+  const t = $('gqIn').value.trim(); if (!t) return;
+  const page = parseInt($('gqPage').value, 10) || null, lead = isLead(g);
+  $('gqSend').disabled = true;
+  const { data, error } = await sb.from('group_questions').insert({ group_id: g.id, assignment_id: d.a.id, page, body: t, pinned: lead }).select('*').single();
+  $('gqSend').disabled = false;
+  if (error) return toast('질문을 남기지 못했어요');
+  d.qs.push(data); $('gqIn').value = ''; $('gqPage').value = ''; renderGQ();
+  const my = d.qs.filter(q => q.user_id === sbUser.id).length;
+  if (!lead && d.a.q_count && my === d.a.q_count) toast('질문 과제를 다 했어요! 👏');
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+});
+
+/* 독서록 쓰기 · 제출 */
+let glDraftBody = null;
+function renderGLog(){
+  const g = gCur(), d = gData(), box = $('glBody');
+  if (!sbUser) return gNeedLogin(box);
+  if (!g || !d?.a){ location.replace('#groups'); return; }
+  const a = d.a, my = gMyLog(d), need = a.log_len || 0;
+  $('glHead').textContent = my?.status === 'revise' ? '독서록 고쳐 쓰기' : my ? '독서록 고치기' : '독서록 쓰기';
+  $('glSub').textContent = `『${gBookTitle(a)}』 ${a.week}주차 · ${a.from_page}~${a.to_page}쪽`;
+  const key = 'glDraft:' + a.id, saved = store.get(key, null);
+  const body = glDraftBody ?? saved?.body ?? my?.body ?? '', title = saved?.title ?? my?.title ?? '';
+  glDraftBody = null;
+  box.innerHTML = `<div class="gform2">
+    ${my?.status === 'revise' && my.summary ? `<div class="gban warm" style="margin-bottom:10px"><span><b>${esc(g.owner_nick || KINDS[g.kind].lead)}</b> ${esc(my.summary)}</span></div>` : ''}
+    <input class="inp" id="glTitle" maxlength="80" placeholder="제목" value="${esc(title)}" style="width:100%">
+    <textarea class="inp gltext" id="glText" maxlength="6000" placeholder="읽고 느낀 점, 질문 보드에서 나눈 이야기, 내 생각이 바뀐 점을 적어 보세요">${esc(body)}</textarea>
+    <div class="glcnt"><span id="glCnt"></span>${d.qs.some(q => q.user_id === sbUser.id) ? '<button type="button" class="lk2 strong" id="glQ">내 질문 넣기</button>' : ''}</div>
+    <button class="sbtn gfull" id="glGo">${my ? '다시 제출하기' : '제출하기'}</button>
+    <p class="gsub" style="margin:8px 0 0;text-align:center">${g.kind === 'class' ? `${esc(g.owner_nick || '선생님')} 선생님만 볼 수 있어요.` : `${esc(g.owner_nick || '모임장')}님만 볼 수 있어요.`}</p></div>`;
+  const cnt = () => { const n = $('glText').value.replace(/\s/g, '').length; $('glCnt').innerHTML = need ? `<b style="color:${n >= need ? 'var(--acc)' : '#B45309'}">${n}</b> / ${need}자 (공백 빼고)` : `${n}자`; };
+  cnt();
+  const save = () => store.set(key, { title: $('glTitle').value, body: $('glText').value });
+  $('glText').addEventListener('input', () => { cnt(); save(); }); $('glTitle').addEventListener('input', save);
+}
+$('glBody').addEventListener('click', async e => {
+  const d = gData(), a = d?.a; if (!a) return;
+  if (e.target.closest('#glQ')){ const t = $('glText'); const qs = d.qs.filter(q => q.user_id === sbUser.id).map(q => `${q.page ? `(p.${q.page}) ` : ''}${q.body}`).join('\n');
+    t.setRangeText(`\n[내가 남긴 질문]\n${qs}\n`, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); t.focus(); return; }
+  if (e.target.closest('#glGo')){
+    const title = $('glTitle').value.trim(), body = $('glText').value.trim(), n = body.replace(/\s/g, '').length;
+    if (!body) return toast('본문을 써 주세요');
+    if (a.log_len && n < a.log_len) return toast(`${a.log_len}자 이상 써 주세요 (지금 ${n}자)`);
+    const my = gMyLog(d), btn = e.target.closest('#glGo'); btn.disabled = true;
+    const r = my ? await sb.from('reading_logs').update({ title: title || null, body, status: 'wait' }).eq('id', my.id).select('*').single()
+      : await sb.from('reading_logs').insert({ assignment_id: a.id, group_id: a.group_id, title: title || null, body }).select('*').single();
+    btn.disabled = false;
+    if (r.error) return toast('제출하지 못했어요: ' + r.error.message);
+    d.logs = [r.data, ...d.logs.filter(l => l.id !== r.data.id)]; store.set('glDraft:' + a.id, null);
+    toast('제출했어요! 첨삭이 오면 알려드려요'); location.hash = 'groups';
+  }
+});
+
+/* 첨삭 (교사) · 돌아온 독서록 (학생) */
+let gcLog = '', gcActive = -1, gcApplied = false, gcEdit = null;
+const NOTE_K = { good: ['칭찬', '#FDE9A8', '#B07A06', '#FFF8E1'], think: ['생각 더하기', '#DDE7FA', '#2A56C6', '#F1F5FD'], edit: ['고침 → 제안', '#FADBD8', '#C0392B', '#FDF1F0'] };
+function gcFind(){ for (const d of Object.values(grp.d)) { const l = d?.logs?.find(x => x.id === gcLog); if (l) return { d, l }; } return {}; }
+function renderGCorr(){
+  const box = $('gcBody2'); if (!sbUser) return gNeedLogin(box);
+  const { d, l } = gcFind(); if (!l){ location.replace('#groups'); return; }
+  const g = grp.list.find(x => x.id === l.group_id), a = d.assigns.find(x => x.id === l.assignment_id), teach = isLead(g) && l.user_id !== sbUser.id;
+  if (!gcEdit || gcEdit.id !== l.id) gcEdit = { id: l.id, notes: structuredClone(l.notes || []), grade: l.grade || '', summary: l.summary || '', revise: l.status === 'revise' };
+  const E = gcEdit, K = KINDS[g.kind];
+  $('gcHead').textContent = teach ? '독서록 첨삭' : '돌아온 독서록';
+  const waitN = d.logs.filter(x => x.assignment_id === l.assignment_id && x.status === 'wait').length;
+  $('gcSub').textContent = teach ? `${g.name} · ${a?.week || ''}주차 · 첨삭 대기 ${waitN}편` : l.returned_at ? `${g.owner_nick || K.lead}님이 ${shortDate(l.returned_at)} 첨삭했어요` : '첨삭을 기다리고 있어요';
+  $('gcRole').textContent = teach ? K.lead : K.mem; $('gcRole').className = 'rolebdg' + (teach ? ' t' : '');
+  const showNotes = teach || l.status !== 'wait';
+  const notes = (showNotes ? E.notes : []).map((n, i) => ({ ...n, i })).sort((x, y) => x.s - y.s);
+  const body = l.body; let html = '', pos = 0;
+  for (const n of notes){
+    if (n.s < pos || n.e > body.length || n.e <= n.s) continue;
+    html += esc(body.slice(pos, n.s));
+    const seg = esc(body.slice(n.s, n.e)), k = NOTE_K[n.k] || NOTE_K.good;
+    if (n.k === 'edit') html += gcApplied && !teach ? `<span class="gc-ok">${esc(n.ins || '')}</span>` : `<span role="button" tabindex="0" class="gc-edit" data-gn="${n.i}"><s>${seg}</s><ins data-ins>${esc(n.ins || '')}</ins></span>`;
+    else html += `<span role="button" tabindex="0" class="gc-mark" data-gn="${n.i}" style="background:${k[1]};border-bottom:2px solid ${gcActive === n.i ? k[2] : k[2] + '66'}">${seg}<sup data-ins>${notes.indexOf(n) + 1}</sup></span>`;
+    pos = n.e;
+  }
+  html += esc(body.slice(pos));
+  const act = E.notes[gcActive], ak = act && NOTE_K[act.k];
+  box.innerHTML = `<article class="gc-doc"><h2>${esc(l.title || '제목 없음')}</h2><small>『${esc(gBookTitle(a))}』 ${a ? `${a.from_page}~${a.to_page}쪽 · ` : ''}${esc(l.user_id === sbUser.id ? '나' : nickOf(l.user_id))} · ${shortDate(l.submitted_at)} 제출 · ${body.replace(/\s/g, '').length}자${l.revision > 1 ? ` · ${l.revision}차` : ''}</small>
+    ${showNotes ? `<div class="gc-legend"><span><i style="background:${NOTE_K.good[1]}"></i>칭찬</span><span><i style="background:${NOTE_K.think[1]}"></i>생각 더하기</span><span><i class="ed"></i>고침 → 제안</span></div>` : ''}
+    <div class="gc-body" id="gcText">${html}</div></article>
+    ${act ? `<div class="gc-note" style="border-left-color:${ak[2]};background:${ak[3]}"><b>${ak[0]}</b>${act.k === 'edit' ? `<p><s>${esc(body.slice(act.s, act.e))}</s> → <ins>${esc(act.ins || '')}</ins></p>` : ''}${act.t ? `<p>${esc(act.t)}</p>` : ''}${teach ? `<button type="button" class="lnk del" data-gcdel="${gcActive}">이 표시 지우기</button>` : ''}</div>` : ''}
+    ${showNotes || teach ? `<div class="gc-sum"><div class="h"><b>총평</b>${E.grade ? `<span class="stamp">${esc(E.grade)}</span>` : ''}</div>
+      ${teach ? `<textarea class="inp" id="gcSum" maxlength="1000" placeholder="잘한 점과 다음에 더 해볼 점을 적어 주세요">${esc(E.summary)}</textarea>
+        <div class="gc-grades"><span>도장</span>${['참 잘했어요', '잘했어요', '다시 써요'].map(x => `<button type="button" data-gcg="${x}" aria-pressed="${E.grade === x}">${x}</button>`).join('')}</div>` : `<p>${esc(E.summary || '총평이 아직 없어요.')}</p>`}</div>` : ''}
+    ${!teach && l.status === 'wait' ? `<p class="gsub" style="text-align:center">제출했어요. ${esc(g.owner_nick || K.lead)}님이 첨삭하면 알려드려요.</p>` : ''}`;
+  const dock = $('gcDock');
+  if (teach) dock.innerHTML = `<p class="gc-tip">본문을 길게 눌러 고른 뒤, 아래에서 표시를 골라요</p><div class="gc-tools"><button type="button" data-gck="good">칭찬</button><button type="button" data-gck="think">생각 더하기</button><button type="button" data-gck="edit">고침</button></div>
+    <div class="gc-acts"><button type="button" class="sbtn ghostb" id="gcRev" aria-pressed="${E.revise}">${E.revise ? '고쳐 오기 ✓' : '고쳐 오기 요청'}</button><button type="button" class="sbtn" id="gcSend">${E.revise ? '돌려주기 (재제출)' : '첨삭 완료 · 돌려주기'}</button></div>`;
+  else if (l.status !== 'wait') dock.innerHTML = `${notes.some(n => n.k === 'edit') ? `<p class="gc-tip">빨간 줄은 ${esc(g.owner_nick || K.lead)}님이 제안한 고침이에요. <b>제안 반영</b>을 누르면 초록 글자로 바뀌어요.</p>` : ''}<div class="gc-acts">${notes.some(n => n.k === 'edit') ? `<button type="button" class="sbtn ghostb" id="gcApply">${gcApplied ? '원래대로' : '제안 반영'}</button>` : ''}${l.status === 'revise' ? '<button type="button" class="sbtn" id="gcRedo">고쳐서 다시 내기</button>' : '<a class="sbtn ghostb" href="#groups" style="display:flex;align-items:center;justify-content:center;flex:1">모임·수업으로</a>'}</div>`;
+  else dock.innerHTML = `<div class="gc-acts"><button type="button" class="sbtn ghostb" id="gcRedo">고치기</button></div>`;
+}
+function gcSelection(){   // 본문에서 고른 글자 범위 (제안 글자 등 표시는 빼고 셈)
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return null;
+  const r = s.getRangeAt(0), root = $('gcText'); if (!root || !root.contains(r.startContainer) || !root.contains(r.endContainer)) return null;
+  const off = (node, o) => { let n = 0; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let t; while ((t = w.nextNode())){ if (t.parentElement.closest('[data-ins]')) { if (t === node) return n; continue; } if (t === node) return n + o; n += t.nodeValue.length; } return n; };
+  let a = off(r.startContainer, r.startOffset), b = off(r.endContainer, r.endOffset); if (a > b) [a, b] = [b, a];
+  return b > a ? { s: a, e: b } : null;
+}
+let gcSel = null;
+document.addEventListener('selectionchange', () => { if (view === 'gcorr'){ const x = gcSelection(); if (x) gcSel = x; } });
+$('gcBody2').addEventListener('click', e => {
+  const m = e.target.closest('[data-gn]'); if (m){ gcActive = gcActive === +m.dataset.gn ? -1 : +m.dataset.gn; renderGCorr(); return; }
+  const g = e.target.closest('[data-gcg]'); if (g){ gcEdit.grade = gcEdit.grade === g.dataset.gcg ? '' : g.dataset.gcg; renderGCorr(); return; }
+  const dl = e.target.closest('[data-gcdel]'); if (dl){ gcEdit.notes.splice(+dl.dataset.gcdel, 1); gcActive = -1; renderGCorr(); }
+});
+$('gcBody2').addEventListener('input', e => { if (e.target.id === 'gcSum') gcEdit.summary = e.target.value; });
+$('gcDock').addEventListener('pointerdown', e => { if (e.target.closest('[data-gck]')) e.preventDefault(); });
+$('gcDock').addEventListener('click', async e => {
+  const { d, l } = gcFind(); if (!l) return;
+  const kb = e.target.closest('[data-gck]');
+  if (kb){ const sel = gcSelection() || gcSel; if (!sel) return toast('먼저 본문에서 표시할 부분을 길게 눌러 골라주세요');
+    if (gcEdit.notes.some(n => sel.s < n.e && sel.e > n.s)) return toast('이미 표시한 부분과 겹쳐요. 다른 부분을 골라주세요');
+    const k = kb.dataset.gck, picked = l.body.slice(sel.s, sel.e);
+    return sheet(`<h3>${NOTE_K[k][0]}</h3><p class="gsub" style="margin:0 0 8px">“${esc(picked.slice(0, 80))}${picked.length > 80 ? '…' : ''}”</p>
+      ${k === 'edit' ? `<input class="inp" id="gnIns" placeholder="이렇게 고쳐 보면 어때요?" value="${esc(picked)}" style="width:100%;margin-bottom:8px">` : ''}
+      <textarea class="inp" id="gnT" maxlength="400" placeholder="${k === 'good' ? '어떤 점이 좋았는지' : k === 'think' ? '더 생각해 볼 점' : '왜 고치면 좋은지 (선택)'}" style="width:100%;min-height:90px;padding:12px 14px"></textarea>
+      <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gnGo">달기</button></div>`, s => {
+      (s.querySelector('#gnIns') || s.querySelector('#gnT')).focus();
+      s.querySelector('#gnGo').addEventListener('click', () => { const t = s.querySelector('#gnT').value.trim(), ins = s.querySelector('#gnIns')?.value ?? undefined;
+        if (k !== 'edit' && !t) return toast('내용을 적어주세요');
+        gcEdit.notes.push({ s: sel.s, e: sel.e, k, t, ...(k === 'edit' ? { ins } : {}) }); gcActive = gcEdit.notes.length - 1; gcSel = null; getSelection().removeAllRanges(); closeSheet(); renderGCorr(); });
+    }); }
+  if (e.target.closest('#gcRev')){ gcEdit.revise = !gcEdit.revise; renderGCorr(); return; }
+  if (e.target.closest('#gcSend')){
+    const E = gcEdit, btn = e.target.closest('#gcSend'); btn.disabled = true;
+    const { data, error } = await sb.from('reading_logs').update({ notes: E.notes, grade: E.grade || null, summary: E.summary.trim() || null, status: E.revise ? 'revise' : 'done', returned_at: new Date().toISOString() }).eq('id', l.id).select('*').single();
+    btn.disabled = false;
+    if (error) return toast('돌려주지 못했어요: ' + error.message);
+    Object.assign(l, data); gcEdit = null; gcActive = -1;
+    const next = d.logs.find(x => x.assignment_id === l.assignment_id && x.status === 'wait' && x.id !== l.id);
+    toast(next ? '돌려줬어요 · 다음 글을 열었어요' : '돌려줬어요'); if (next){ gcLog = next.id; renderGCorr(); window.scrollTo(0, 0); } else location.hash = 'groups';
+    return; }
+  if (e.target.closest('#gcApply')){ gcApplied = !gcApplied; renderGCorr(); return; }
+  if (e.target.closest('#gcRedo')){
+    let body = l.body; if (l.status === 'revise' || gcApplied){ const ed = (l.notes || []).filter(n => n.k === 'edit').sort((x, y) => y.s - x.s); for (const n of ed) body = body.slice(0, n.s) + (n.ins ?? '') + body.slice(n.e); }
+    glDraftBody = body; store.set('glDraft:' + l.assignment_id, null); grp.sel = l.group_id; location.hash = 'glog';
+  }
 });
 
 /* ---------- 이 책 사기: 새 책(서점 · 제휴 링크) + 꽂다 공식 중고 ---------- */
