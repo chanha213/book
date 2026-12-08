@@ -53,7 +53,7 @@ begin
     '모임 종류: ' || case when g.kind = 'class' then '수업' else '독서 모임' end || E'\n' ||
     '<독서록>' || E'\n' || '제목: ' || coalesce(l.title, '(없음)') || E'\n' || l.body || E'\n' || '</독서록>';
   body := jsonb_build_object(
-    'model', 'claude-opus-5-5',
+    'model', 'claude-sonnet-5-5',
     'max_tokens', 16000,
     'fallbacks', 'default',
     'output_config', jsonb_build_object('effort', 'medium', 'format', jsonb_build_object('type', 'json_schema', 'schema', jsonb_build_object(
