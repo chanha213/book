@@ -1680,7 +1680,8 @@ function renderResult(){
   const gap = !b.pages || !b.price || !b.publisher || !b.date;
   if (gap && !b.pgTried && (getSeoji() || (sb && (srvLook.nl || srvLook.kakao)))){   // 비어 있는 쪽수·정가·출판사·출간일을 채워요
     b.pgTried = true;
-    Promise.allSettled([fromSeoji(b.isbn), fromKakao(b.isbn)]).then(rs => {
+    Promise.allSettled([fromKakao(b.isbn), fromSeoji(b.isbn)])   // 정가는 카카오(현재 가격) 먼저, 쪽수는 국립중앙도서관
+   .then(rs => {
       const hits = rs.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value); if (!hits.length || current !== b) return;
       let ch = false;
       for (const h of hits) for (const k of ['pages', 'price', 'publisher', 'date']) if (!b[k] && h[k]){ b[k] = h[k]; ch = true; }
