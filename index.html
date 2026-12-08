@@ -1191,7 +1191,7 @@ const PROV = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 
 const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['age', true, '만 14세 이상입니다'], ['marketing', false, '신간·이벤트 소식 받기']];
 const DOCS = {
   tos: ['서비스 이용약관', '꽂다는 개인이 소장한 책을 정리하는 무료 도구예요. 책 정보는 카카오·Google Books·Open Library에서 가져오며 정확하지 않을 수 있어요. 서비스는 예고 없이 바뀌거나 중단될 수 있어요.'],
-  privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 친구가 된 사람에게는 서재와 공개 범위에 맞는 독후감이 보여요. 둘러보기로 쓰면 이 기기에만 저장돼요. API 키와 사진은 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
+  privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 독후감은 공개 범위에 맞게 보여요: 전체 공개는 로그인한 모든 사용자, 친구 공개는 친구, 나만 보기는 나만. 독후감 사진도 서버에 올라가요(주소를 아는 사람은 볼 수 있으니 민감한 사진은 올리지 마세요). 좋아요와 댓글은 그 글을 볼 수 있는 사람에게 보여요. 둘러보기로 쓰면 이 기기에만 저장돼요. 기기에 넣은 API 키는 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
   age: ['만 14세 이상 확인', '만 14세 미만은 보호자 동의가 필요해요.'],
   marketing: ['신간·이벤트 소식', '선택 항목이에요. 지금은 알림을 보내는 기능이 없어서 동의 여부만 기억해요.']
 };
@@ -2011,7 +2011,14 @@ const idb = (() => {
 })();
 const urlCache = {};
 async function photoURL(id){ if (urlCache[id]) return urlCache[id]; const b = await idb.get(id).catch(() => null); return b ? (urlCache[id] = URL.createObjectURL(b)) : ''; }
-function fillPhotos(root){ root.querySelectorAll('img[data-pid]').forEach(async im => { const u = await photoURL(im.dataset.pid); if (u) im.src = u; else im.closest('[data-phw]')?.remove(); }); }
+function fillPhotos(root){   // 이 기기에 있으면 그대로, 없으면 서버에 올라간 사진을 불러와요
+  root.querySelectorAll('img[data-pid]').forEach(async im => {
+    const pid = im.dataset.pid, own = im.dataset.own || (sbUser && im.closest('#rwBody') ? sbUser.id : '');
+    const u = await photoURL(pid) || (own && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${own}/rv/${pid}.jpg` : '');
+    if (!u){ im.closest('[data-phw]')?.remove(); return; }
+    im.onerror = () => im.closest('[data-phw]')?.remove(); im.src = u;
+  });
+}
 async function gcPhotos(){
   const used = new Set([...reviews.flatMap(r => r.photos || []), ...(draft?.photos || [])]);
   try { for (const k of await idb.keys()) if (!used.has(k)) idb.del(k); } catch {}
@@ -2040,8 +2047,26 @@ async function decTok(tok){
   const bytes = unb64u(tok.slice(1));
   return JSON.parse(new TextDecoder().decode(tok[0] === 'z' ? await pipeBytes(bytes, new DecompressionStream('deflate-raw')) : bytes));
 }
+/* 서버 피드: 친구 글 · 전체 공개 글 · 내 글의 좋아요·댓글 수 (10_reviews_cloud.sql) */
+let feed = store.get('feed', { friends: [], all: [], mine: {}, at: 0 }), feedLoading = null, postCmts = {};
+function loadFeed(force){
+  if (!sbUser || feedLoading || (!force && Date.now() - (feed.at || 0) < 60e3)) return feedLoading;
+  feedLoading = (async () => {
+    const [fr, al, mi] = await Promise.all(['friends', 'all', 'mine'].map(k => sb.rpc('review_feed', { p_kind: k, p_limit: k === 'mine' ? 200 : 60 })));
+    if (fr.error || al.error) return;
+    const mapP = (rows, friend) => (rows || []).filter(r => r.data).map(r => ({ ...r.data, id: r.id, key: `c:${r.author}:${r.id}`, owner: r.author, writer: r.nick || '알 수 없음', code: r.author,
+      cloud: true, friend, likesN: r.likes, cmtsN: r.comments, liked: r.liked, at: r.data.at || Date.parse(r.at) }));
+    feed = { friends: mapP(fr.data, true), all: mapP(al.data, false), mine: Object.fromEntries((mi.data || []).map(r => [r.id, { likesN: r.likes, cmtsN: r.comments, liked: r.liked }])), at: Date.now() };
+    store.set('feed', feed);
+    if (view === 'reviews') renderReviews(); else if (view === 'rpost') renderPost();
+  })().catch(() => {}).finally(() => { feedLoading = null; });
+  return feedLoading;
+}
+const cloudFeedPosts = () => { const m = new Map(); for (const p of [...feed.friends, ...feed.all]) if (!m.has(p.key)) m.set(p.key, p); return [...m.values()]; };
 function allPosts(){
-  const out = reviews.map(r => ({ ...r, key: 'm:' + r.id, mine: true, writer: profile?.nick || '나', code: myCode }));
+  const out = reviews.map(r => ({ ...r, key: 'm:' + r.id, mine: true, writer: profile?.nick || '나', code: myCode, owner: sbUser?.id,
+    ...(sbUser && feed.mine?.[r.id] && r.status === 'pub' ? { cloud: true, ...feed.mine[r.id] } : {}) }));
+  if (sbUser) out.push(...cloudFeedPosts());
   const seen = new Set();
   for (const f of friends) for (const r of (f.reviews || [])){ const k = f.code + ':' + r.id; seen.add(k); out.push({ ...r, key: 'f:' + k, friend: true, writer: f.nick, code: f.code }); }
   for (const x of sharedRevs){ const k = x.code + ':' + x.id; if (!seen.has(k) && x.code !== myCode) out.push({ ...x, key: 's:' + k, writer: x.nick }); }
@@ -2055,22 +2080,23 @@ const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="no
 const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
 function renderReviews(){
+  loadFeed();
   document.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === rvTab));
   const all = allPosts();
   const list = (rvTab === 'mine' ? all.filter(p => p.mine).sort((a, b) => (a.status === 'draft') - (b.status === 'draft') || (b.up || b.at) - (a.up || a.at))
     : rvTab === 'friends' ? all.filter(p => p.friend)
     : all.filter(p => p.status === 'pub' && p.vis === 'all')).sort((a, b) => rvTab === 'mine' ? 0 : b.at - a.at);
-  const empty = { rec: '아직 볼 수 있는 공개 독후감이 없어요.<br>첫 글을 써보거나, 친구의 초대 링크를 받아보세요.<br><small>서버가 없어서 지금은 내 글과 친구 글, 공유 링크로 받은 글만 보여요.</small>',
-    friends: friends.length ? '친구가 아직 독후감을 공유하지 않았어요.<br><small>친구가 글을 쓴 뒤 새 초대 링크를 보내주면 여기에 떠요.</small>' : '아직 친구가 없어요.<br><a class="lk" href="#friends" style="color:var(--acc);font-weight:700">친구 추가하러 가기</a>',
+  const empty = { rec: sbUser ? '아직 전체 공개 독후감이 없어요.<br>첫 번째 공개 독후감을 써보세요.' : '아직 볼 수 있는 공개 독후감이 없어요.<br><small>로그인하면 다른 사람들의 공개 독후감도 볼 수 있어요.</small>',
+    friends: (sbUser ? cf.friends.length : friends.length) ? '친구가 아직 독후감을 쓰지 않았어요.<br><small>친구가 전체 공개나 친구 공개로 글을 쓰면 여기에 떠요.</small>' : '아직 친구가 없어요.<br><a class="lk" href="#friends" style="color:var(--acc);font-weight:700">친구 추가하러 가기</a>',
     mine: '아직 쓴 독후감이 없어요.<br>오른쪽 위 <b>글쓰기</b>로 시작해 보세요.' }[rvTab];
   $('rvFeed').innerHTML = list.length ? list.map(p => {
-    const [bg, ink] = avc(p), liked = !!revLikes[p.key], nc = (revCmts[p.key] || []).length;
+    const [bg, ink] = avc(p), liked = p.cloud ? !!p.liked : !!revLikes[p.key], nl = p.cloud ? p.likesN || 0 : liked ? 1 : 0, nc = p.cloud ? p.cmtsN || 0 : (revCmts[p.key] || []).length;
     return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
       <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
-      ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}" alt=""></span>` : ''}</button>
+      ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt=""></span>` : ''}</button>
       <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b><span>· ${shortDate(p.at)} · ${readMin(p.body)}분${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
         <span style="flex:1"></span>
-        ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${liked ? 1 : 0}</button>
+        ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${nl}</button>
         <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
   }).join('') : `<div class="rv-empty">${empty}</div>`;
   fillPhotos($('rvFeed'));
@@ -2083,7 +2109,25 @@ $('rvFeed').addEventListener('click', e => {
   if (p.mine && p.status === 'draft'){ draft = structuredClone(reviews.find(r => r.id === p.id)); draftDirty = false; location.hash = 'rwrite'; return; }
   rpKey = p.key; rpFrom = 'reviews'; location.hash = 'rpost';
 });
-function toggleLike(k){ if (revLikes[k]) delete revLikes[k]; else revLikes[k] = true; store.set('revLikes', revLikes); }
+function toggleLike(k){
+  const p = postBy(k);
+  if (p?.cloud && sbUser){
+    const on = !p.liked, objs = p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all].filter(x => x.key === k);
+    const set = v => objs.forEach(o => { if (o){ o.liked = v; o.likesN = Math.max(0, (o.likesN || 0) + (v ? 1 : -1)); } });
+    set(on); store.set('feed', feed);
+    (on ? sb.from('review_likes').insert({ author: p.owner, review_id: p.id }) : sb.from('review_likes').delete().eq('author', p.owner).eq('review_id', p.id).eq('user_id', sbUser.id))
+      .then(({ error }) => { if (error){ set(!on); store.set('feed', feed); toast('좋아요를 저장하지 못했어요'); if (view === 'reviews') renderReviews(); else if (view === 'rpost') renderPost(); } });
+    return;
+  }
+  if (revLikes[k]) delete revLikes[k]; else revLikes[k] = true; store.set('revLikes', revLikes);
+}
+async function loadCmts(p){
+  if (postCmts[p.key]?.loading) return; (postCmts[p.key] ||= {}).loading = true;
+  const { data, error } = await sb.from('review_comments').select('id,user_id,body,created_at').eq('author', p.owner).eq('review_id', p.id).order('created_at');
+  if (!error){ await loadProfiles(data.map(c => c.user_id)).catch(() => {}); postCmts[p.key] = { at: Date.now(), list: data }; }
+  else postCmts[p.key] = { at: Date.now(), list: postCmts[p.key]?.list || [] };
+  if (view === 'rpost' && rpKey === p.key) renderPost();
+}
 $('rvNew').addEventListener('click', () => { draft = null; });
 
 /* 쓰기 */
@@ -2218,7 +2262,7 @@ function bodyHTML(p){
     flush();
     if (k.t === 'q') out.push(`<p class="rp-q">${runsHTML(k.runs)}</p>`);
     else if (k.t === 'ul') out.push(`<blockquote class="rp-ul${k.hl ? ' hl' : ''}"><span>${esc(k.x)}</span>${k.pg ? `<small>p.${k.pg}</small>` : ''}</blockquote>`);
-    else out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(k.pid)}" alt="${esc(k.cap || '첨부 사진')}">${k.cap ? `<figcaption>${esc(k.cap)}</figcaption>` : ''}</figure>`);
+    else out.push(`<figure class="rp-fig" data-phw><img data-pid="${esc(k.pid)}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt="${esc(k.cap || '첨부 사진')}">${k.cap ? `<figcaption>${esc(k.cap)}</figcaption>` : ''}</figure>`);
   }
   flush();
   return out.join('');
@@ -2541,7 +2585,10 @@ function renderPost(){
   const owned = p.isbn && findBook(p.isbn), [bg, ink] = avc(p), d = new Date(p.at);
   const tags = [...new Set([...(p.body || '').matchAll(/#([가-힣A-Za-z0-9_]{1,20})/g)].map(m => m[1]))];
   if (!tags.length && p.book?.authors?.[0]) tags.push(p.book.authors[0].replace(/\s/g, ''));
-  const cm = revCmts[p.key] || [];
+  const cloudC = p.cloud && sbUser, pc = postCmts[p.key];
+  if (cloudC && (!pc || (!pc.loading && Date.now() - pc.at > 30e3))) loadCmts(p);
+  const cm = cloudC ? (pc?.list || []).map(c => ({ t: c.body, at: Date.parse(c.created_at), who: c.user_id, id: c.id, del: c.user_id === sbUser.id || p.owner === sbUser.id }))
+    : (revCmts[p.key] || []).map(c => ({ ...c, who: null, del: true }));
   $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
     <div style="display:flex;flex-direction:column;gap:14px"><h1>${esc(p.title)}</h1>
       <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
@@ -2549,12 +2596,13 @@ function renderPost(){
     <div class="rp-hr"></div>
     ${bodyHTML(p)}
     ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
-    <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cm.length}</h2>
-      ${cm.map((c, i) => `<div class="c"><span class="av3" style="background:#DDE7FA;color:#1D3F8F">${esc((profile?.nick || '나').slice(0, 1))}</span><div><b>${esc(profile?.nick || '나')} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div><button data-delc="${i}" aria-label="댓글 삭제">삭제</button></div>`).join('')}
-      <p>댓글과 좋아요는 아직 이 기기에만 저장돼요. 글쓴이에게는 전달되지 않아요.</p></section>`;
+    <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
+      ${cm.map((c, i) => { const nk = c.who ? nickOf(c.who) : (profile?.nick || '나'), [cb, ci] = c.who && c.who !== sbUser?.id ? avOf(PC[c.who]?.friend_code || c.who) : ['#DDE7FA', '#1D3F8F'];
+        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}</div>`; }).join('')}
+      <p>${cloudC ? '댓글과 좋아요는 글쓴이와 이 글을 볼 수 있는 사람에게 보여요.' : sbUser ? '서버에 올라가기 전 글이라 댓글과 좋아요가 이 기기에만 저장돼요.' : '로그인하면 댓글과 좋아요가 글쓴이에게 전달돼요. 지금은 이 기기에만 저장돼요.'}</p></section>`;
   fillPhotos($('rpArt'));
-  const liked = !!revLikes[p.key];
-  $('rpLike').setAttribute('aria-pressed', liked); $('rpLike').querySelector('span').textContent = liked ? 1 : 0;
+  const liked = p.cloud ? !!p.liked : !!revLikes[p.key];
+  $('rpLike').setAttribute('aria-pressed', liked); $('rpLike').querySelector('span').textContent = p.cloud ? p.likesN || 0 : liked ? 1 : 0;
   $('rpSend').classList.toggle('on', !!$('rpIn').value.trim());
 }
 $('rpBack').addEventListener('click', () => { location.hash = rpFrom; });
@@ -2564,14 +2612,35 @@ $('rpArt').addEventListener('click', e => {
     const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [], status: 'want', progress: 0, own: false }, !!own);
   }
   const dc = e.target.closest('[data-delc]');
-  if (dc){ revCmts[rpKey].splice(+dc.dataset.delc, 1); store.set('revCmts', revCmts); renderPost(); }
+  if (dc){
+    const p = postBy(rpKey);
+    if (p?.cloud && sbUser){
+      const c = postCmts[p.key]?.list?.[+dc.dataset.delc]; if (!c) return;
+      sb.from('review_comments').delete().eq('id', c.id).then(({ error }) => { if (error) return toast('댓글을 지우지 못했어요');
+        postCmts[p.key].list = postCmts[p.key].list.filter(x => x.id !== c.id); bumpCmts(p, -1); renderPost(); });
+      return;
+    }
+    revCmts[rpKey].splice(+dc.dataset.delc, 1); store.set('revCmts', revCmts); renderPost();
+  }
 });
 $('rpIn').addEventListener('input', () => $('rpSend').classList.toggle('on', !!$('rpIn').value.trim()));
 $('rpForm').addEventListener('submit', e => {
   e.preventDefault(); const t = $('rpIn').value.trim(); if (!t) return;
+  const p = postBy(rpKey);
+  if (p?.cloud && sbUser){
+    $('rpSend').disabled = true;
+    sb.from('review_comments').insert({ author: p.owner, review_id: p.id, body: t.slice(0, 300) }).select('id,user_id,body,created_at').single().then(({ data, error }) => {
+      $('rpSend').disabled = false;
+      if (error) return toast('댓글을 남기지 못했어요');
+      ((postCmts[p.key] ||= { at: Date.now(), list: [] }).list ||= []).push(data); bumpCmts(p, 1); $('rpIn').value = ''; renderPost();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    });
+    return;
+  }
   (revCmts[rpKey] ||= []).push({ t, at: Date.now() }); store.set('revCmts', revCmts); $('rpIn').value = ''; renderPost();
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 });
+function bumpCmts(p, d){ const objs = p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all].filter(x => x.key === p.key); objs.forEach(o => { if (o) o.cmtsN = Math.max(0, (o.cmtsN || 0) + d); }); store.set('feed', feed); }
 $('rpLike').addEventListener('click', () => { toggleLike(rpKey); renderPost(); });
 async function sharePost(){
   const p = postBy(rpKey); if (!p) return;
@@ -2596,6 +2665,7 @@ $('rpMore').addEventListener('click', () => {
   });
   if (p.key.startsWith('s:')) return sheet(`<h3>${esc(p.writer)}님의 글</h3><p style="margin:0;color:var(--mute);font-size:14px">공유 링크로 받은 글이에요.</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="mHide">목록에서 지우기</button></div>`,
     s => s.querySelector('#mHide').addEventListener('click', () => { sharedRevs = sharedRevs.filter(x => 's:' + x.code + ':' + x.id !== p.key); store.set('sharedRevs', sharedRevs); closeSheet(); location.hash = 'reviews'; }));
+  if (p.cloud) return sheet(`<h3>${esc(p.writer)}님의 글</h3><p style="margin:0;color:var(--mute);font-size:14px">${p.friend ? '친구가 쓴 글이에요.' : '전체 공개로 올라온 글이에요.'} 좋아요와 댓글은 글쓴이에게 전달돼요.</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
   sheet(`<h3>${esc(p.writer)}님의 글</h3><p style="margin:0;color:var(--mute);font-size:14px">친구가 보낸 초대 링크에 담겨 온 글이에요. 친구가 새 링크를 보내면 최신으로 바뀌어요.</p><div class="acts"><button class="sbtn" data-x>닫기</button></div>`);
 });
 (async () => {
@@ -2886,7 +2956,7 @@ async function afterCloudProfile(prof){
 }
 function clearCloudLocal(){
   cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }; loans = []; market = []; sell = null;
-  lib = []; reviews = []; pushed = { b: {}, r: {} }; gs = {}; gsFix(); store.set("goal", gs);
+  lib = []; reviews = []; pushed = { b: {}, r: {} }; feed = { friends: [], all: [], mine: {}, at: 0 }; store.set('feed', feed); store.set('upPh', {}); gs = {}; gsFix(); store.set("goal", gs);
   store.set('library', lib); store.set('reviews', reviews); store.set('cloudPushed', pushed); store.set('cloudUid', '');
 }
 const bookData = b => { const { pgTried, ...d } = b; return d; };
@@ -2919,11 +2989,20 @@ async function pushDiff(){
     for (const b of lib){ const d = bookData(b), h = JSON.stringify(d); bNow[b.isbn] = h; if (pushed.b[b.isbn] !== h) bUp.push({ user_id: uid, isbn: b.isbn, data: d, updated_at: now }); }
     for (const r of reviews){ const d = revData(r), h = JSON.stringify(d); rNow[r.id] = h; if (pushed.r[r.id] !== h) rUp.push({ user_id: uid, id: r.id, status: r.status, vis: r.vis, data: d, created_at: new Date(r.at || Date.now()).toISOString(), updated_at: now }); }
     const bDel = Object.keys(pushed.b).filter(k => !bNow[k]), rDel = Object.keys(pushed.r).filter(k => !rNow[k]);
+    // 독후감 사진: 아직 안 올린 사진은 올리고, 더 이상 안 쓰는 사진은 지워요
+    const upPh = store.get('upPh', {}), usedPh = new Set(reviews.flatMap(r => r.photos || []));
+    for (const pid of usedPh) if (!upPh[pid]){
+      const blob = await idb.get(pid).catch(() => null); if (!blob) continue;
+      const { error } = await sb.storage.from('photos').upload(`${uid}/rv/${pid}.jpg`, blob, { contentType: 'image/jpeg', upsert: true });
+      if (!error){ upPh[pid] = 1; store.set('upPh', upPh); }
+    }
+    const gonePh = Object.keys(upPh).filter(k => !usedPh.has(k));
+    if (gonePh.length){ await sb.storage.from('photos').remove(gonePh.map(k => `${uid}/rv/${k}.jpg`)).catch(() => {}); gonePh.forEach(k => delete upPh[k]); store.set('upPh', upPh); }
     for (let i = 0; i < bUp.length; i += 200){ const { error } = await sb.from('books').upsert(bUp.slice(i, i + 200)); if (error) throw error; }
     for (let i = 0; i < rUp.length; i += 100){ const { error } = await sb.from('reviews').upsert(rUp.slice(i, i + 100)); if (error) throw error; }
     if (bDel.length){ const { error } = await sb.from('books').delete().eq('user_id', uid).in('isbn', bDel); if (error) throw error; }
     if (rDel.length){ const { error } = await sb.from('reviews').delete().eq('user_id', uid).in('id', rDel); if (error) throw error; }
-    pushed = { b: bNow, r: rNow }; store.set('cloudPushed', pushed);
+    pushed = { b: bNow, r: rNow }; store.set('cloudPushed', pushed); if (rUp.length || rDel.length) feed.at = 0;
     syncState = '클라우드에 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     if (view === 'my') renderSet();
   })();
