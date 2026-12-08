@@ -1163,8 +1163,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 {
 /* 친구들과 같이 쓰려면 여기에 키를 넣어도 돼요. 단, 페이지 소스를 보면 누구나 키를 볼 수 있어요. */
 const KAKAO_KEY = '';
-/* 새 책 구매 제휴 링크: 서점 제휴 프로그램에 가입한 뒤 받은 '책 링크' 주소 형식을 넣으세요. {isbn} 자리에 ISBN이 들어가요.
-   비워 두면 일반 검색 링크로 열려요(수수료 없음). 하나라도 넣으면 구매 화면에 수수료 안내 문구가 표시돼요. */
+/* 새 책 구매 제휴 링크: 서점 제휴 프로그램(예스24는 링크프라이스)에서 받은 딥링크 주소 형식을 넣으세요. {isbn} 자리에 ISBN이 들어가요.
+   비워 두면 세 서점 모두 일반 검색 링크로 열려요(수수료 없음). 하나라도 넣으면 제휴된 서점만 보이고 광고 안내 문구가 표시돼요. */
 const AFFIL = { aladin: '', yes24: '', kyobo: '' };
 /* 꽂다 공식 판매 사업자 정보 (전자상거래법상 판매 화면에 표시해야 해요) */
 const SHOP = { name: '라파 인텔리전스', ceo: '박찬하', bizNo: '660-57-00688', mailOrderNo: '신고 면제 (간이과세자)', addr: '', tel: '', email: '' };
@@ -4798,13 +4798,14 @@ async function officialFor(isbn){
 }
 async function buySheet(b){
   const offs = await officialFor(b.isbn), aff = STORES.some(([k]) => AFFIL[k]);
+  const stores = aff ? STORES.filter(([k]) => AFFIL[k]) : STORES;
   sheet(`<h3 style="margin-bottom:4px">「${esc(b.title || '이 책')}」 사기</h3><small style="color:var(--mute)">${b.price ? '정가 ' + esc(b.price) : ''}</small>
     ${offs.length ? `<b style="display:block;margin:14px 0 6px;font-size:14px">꽂다 공식 중고 <small style="font-weight:400;color:var(--mute)">검수 완료 · 안전결제 · 7일 반품</small></b>
       <div class="fbooks" style="border-top:0">${offs.map(l => `<div data-off="${l.id}" style="cursor:pointer"><span>${COND[l.cond][0]} · ${esc(COND[l.cond][1])}<br><small>${[l.ship && '택배', l.meet && '직거래'].filter(Boolean).join(' · ')}</small></span><b style="color:var(--acc)">${wonN(l.price)}</b></div>`).join('')}</div>`
       : sbUser ? '<p style="margin:12px 0 0;font-size:13px;color:var(--mute)">지금은 꽂다 공식 중고 재고가 없어요.</p>' : ''}
     <b style="display:block;margin:14px 0 6px;font-size:14px">새 책 <small style="font-weight:400;color:var(--mute)">서점에서 사기</small></b>
-    <div class="fbooks" style="border-top:0">${STORES.map(([k, lb, base]) => `<a href="${esc(storeUrl(k, base, b.isbn))}" target="_blank" rel="noopener sponsored" style="display:flex;justify-content:space-between;align-items:center;min-height:48px;color:var(--ink)"><span>${lb}</span><small>›</small></a>`).join('')}</div>
-    ${aff ? '<p style="margin:10px 0 0;font-size:12px;color:var(--mute)">위 서점 링크로 구매하면 꽂다가 판매 수수료를 받을 수 있어요. 구매 가격은 같아요.</p>' : ''}
+    <div class="fbooks" style="border-top:0">${stores.map(([k, lb, base]) => `<a href="${esc(storeUrl(k, base, b.isbn))}" target="_blank" rel="noopener sponsored" style="display:flex;justify-content:space-between;align-items:center;min-height:48px;color:var(--ink)"><span>${lb}</span><small>›</small></a>`).join('')}</div>
+    ${aff ? '<p style="margin:10px 0 0;font-size:12px;color:var(--mute)">이 링크는 제휴마케팅이 포함된 광고로, 구매하면 꽂다가 일정 커미션을 받을 수 있어요. 구매 가격은 같아요.</p>' : ''}
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.addEventListener('click', e => {
       const o = e.target.closest('[data-off]'); if (!o) return;
       coId = o.dataset.off; coState = null; closeSheet(); location.hash = 'checkout';
