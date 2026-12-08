@@ -772,6 +772,11 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gform2 .gtoggles label{margin:0;font-weight:500;color:var(--ink);font-size:14px}
 .fbooks.bell .seen{opacity:.6}.newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#E5484D;margin-right:6px;vertical-align:1px}
 .banx{flex:none;border:0;background:none;color:inherit;font-size:14px;padding:4px 6px;opacity:.7}
+.gc-ai{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:14px;background:#F4F0FF;color:#4C1D95;font-size:14px;line-height:1.5}
+.gc-ai span{flex:1}.gc-ai small{color:#6D5BA3}.gc-ai button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#6D28D9;color:#fff;font:inherit;font-size:13px;font-weight:700}
+.gc-ai.ok{background:#EFFBF3;color:#14532D}.gc-ai.ok button{background:#fff;color:#14532D;border:1px solid #BBE5C8}.gc-ai.err{background:#FDF1F0;color:#9B1C1C}.gc-ai.err button{background:#B42318}
+.gc-ai .spin{flex:none;width:18px;height:18px;border-radius:9px;border:2.5px solid #D9CCFA;border-top-color:#6D28D9;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.aitag{padding:1px 6px;border-radius:6px;background:#EDE7FE;color:#5B21B6;font-size:11px;font-weight:700;margin-left:4px}.gc-nact{display:flex;gap:14px}
 </style>
 </head>
 <body>
@@ -1343,7 +1348,7 @@ const PROV = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 
 const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['age', true, '만 14세 이상입니다'], ['marketing', false, '신간·이벤트 소식 받기']];
 const DOCS = {
   tos: ['서비스 이용약관', '꽂다는 개인이 소장한 책을 정리하는 무료 도구예요. 책 정보는 카카오·Google Books·Open Library에서 가져오며 정확하지 않을 수 있어요. 서비스는 예고 없이 바뀌거나 중단될 수 있어요.'],
-  privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 독후감은 공개 범위에 맞게 보여요: 전체 공개는 로그인한 모든 사용자, 친구 공개는 친구, 나만 보기는 나만. 독후감 사진도 서버에 올라가요(주소를 아는 사람은 볼 수 있으니 민감한 사진은 올리지 마세요). 좋아요와 댓글은 그 글을 볼 수 있는 사람에게 보여요. 둘러보기로 쓰면 이 기기에만 저장돼요. 기기에 넣은 API 키는 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
+  privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 독후감은 공개 범위에 맞게 보여요: 전체 공개는 로그인한 모든 사용자, 친구 공개는 친구, 나만 보기는 나만. 독후감 사진도 서버에 올라가요(주소를 아는 사람은 볼 수 있으니 민감한 사진은 올리지 마세요). 좋아요와 댓글은 그 글을 볼 수 있는 사람에게 보여요. 수업에서 선생님이 AI 첨삭 초안을 쓰면 독서록 본문이 Anthropic(Claude)으로 보내지며, 학습에는 쓰이지 않아요. 둘러보기로 쓰면 이 기기에만 저장돼요. 기기에 넣은 API 키는 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
   age: ['만 14세 이상 확인', '만 14세 미만은 보호자 동의가 필요해요.'],
   marketing: ['신간·이벤트 소식', '선택 항목이에요. 지금은 알림을 보내는 기능이 없어서 동의 여부만 기억해요.']
 };
@@ -4638,6 +4643,49 @@ $('glBody').addEventListener('click', async e => {
 let gcLog = '', gcActive = -1, gcApplied = false, gcEdit = null;
 const NOTE_K = { good: ['칭찬', '#FDE9A8', '#B07A06', '#FFF8E1'], think: ['생각 더하기', '#DDE7FA', '#2A56C6', '#F1F5FD'], edit: ['고침 → 제안', '#FADBD8', '#C0392B', '#FDF1F0'] };
 function gcFind(){ for (const d of Object.values(grp.d)) { const l = d?.logs?.find(x => x.id === gcLog); if (l) return { d, l }; } return {}; }
+/* AI 첨삭 초안 (15_ai_correct.sql): 서버가 Claude에 보내고, 교사는 받은 초안을 확인·수정해서 돌려줘요 */
+let aiOn = null; const aiState = {};
+async function aiCheck(){ if (aiOn !== null || !sbUser) return; aiOn = false; const { data, error } = await sb.rpc('ai_status'); aiOn = !error && !!data; if (view === 'gcorr') renderGCorr(); }
+function aiApply(l, draft){
+  const E = gcEdit, add = [];
+  for (const n of draft?.notes || []){
+    const q = String(n.quote || ''); if (!q || !['good', 'think', 'edit'].includes(n.kind)) continue;
+    let i = -1, from = 0;
+    while ((i = l.body.indexOf(q, from)) >= 0){ const e = i + q.length; if (![...E.notes, ...add].some(x => i < x.e && e > x.s)) break; from = i + 1; }
+    if (i < 0) continue;   // 본문에 없는 구절은 버려요
+    add.push({ s: i, e: i + q.length, k: n.kind, t: String(n.comment || ''), ...(n.kind === 'edit' ? { ins: String(n.suggestion || '') } : {}), ai: true });
+  }
+  E.notes.push(...add); if (!E.summary && draft?.summary) E.summary = draft.summary; if (!E.grade && draft?.grade) E.grade = draft.grade;
+  E.aiN = add.length; E.aiApplied = true;
+}
+async function aiPoll(l, tries = 0){
+  const { data, error } = await sb.rpc('ai_correct_get', { p_log: l.id });
+  if (gcLog !== l.id) return;
+  if (error){ aiState[l.id] = { status: 'error', error: error.message }; return drawAiBar(l); }
+  if (data.status === 'pending' && tries < 70){ aiState[l.id] = { status: 'pending' }; drawAiBar(l); return setTimeout(() => aiPoll(l, tries + 1), 3000); }
+  if (data.status === 'done'){ aiState[l.id] = { status: 'done' }; if (gcEdit && !gcEdit.aiApplied){ aiApply(l, data.draft); return renderGCorr(); } }
+  else aiState[l.id] = data.status === 'error' ? { status: 'error', error: data.error } : data.status === 'pending' ? { status: 'error', error: '응답이 오래 걸려요. 잠시 뒤 다시 열어 주세요' } : { status: 'none' };
+  drawAiBar(l);
+}
+async function aiRun(l, force){
+  if (!store.get('aiConsent', false)) return sheet(`<h3>AI 첨삭 초안</h3><p class="gsub" style="margin:0 0 8px;line-height:1.7">학생의 독서록 본문이 꽂다 서버를 거쳐 <b>Anthropic의 Claude</b>로 보내져 첨삭 초안을 만들어요. Anthropic API는 보낸 내용을 모델 학습에 쓰지 않아요.</p><p class="gsub" style="margin:0 0 12px;line-height:1.7">AI 초안은 <b>선생님만</b> 보고, 확인·수정해서 돌려줄 때만 학생에게 보여요. 잘못된 지적이 있을 수 있으니 꼭 확인해 주세요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="aiOk">동의하고 받기</button></div>`,
+    s => s.querySelector('#aiOk').addEventListener('click', () => { store.set('aiConsent', true); closeSheet(); aiRun(l, force); }));
+  if (force && gcEdit){ gcEdit.notes = gcEdit.notes.filter(n => !n.ai); gcEdit.aiApplied = false; gcActive = -1; renderGCorr(); }
+  aiState[l.id] = { status: 'pending' }; drawAiBar(l);
+  const { error } = await sb.rpc('ai_correct_start', { p_log: l.id, p_force: !!force });
+  if (error){ aiState[l.id] = { status: 'error', error: error.message.replace(/^.*?:\s*/, '') }; return drawAiBar(l); }
+  aiPoll(l);
+}
+function drawAiBar(l){
+  const el = $('gcAi'); if (!el) return;
+  const st = aiState[l.id]?.status || 'none';
+  if (!aiOn){ el.innerHTML = ''; return; }
+  el.innerHTML = st === 'pending' ? `<div class="gc-ai"><span class="spin" aria-hidden="true"></span><span>AI가 독서록을 읽고 있어요… <small>보통 20~40초</small></span></div>`
+    : st === 'checking' ? ''
+    : st === 'error' ? `<div class="gc-ai err"><span>AI 초안을 받지 못했어요 · ${esc(aiState[l.id].error || '')}</span><button type="button" data-ai="retry">다시 시도</button></div>`
+    : gcEdit?.aiApplied ? `<div class="gc-ai ok"><span>✨ AI 초안 ${gcEdit.aiN}개를 넣었어요. <b>확인하고 고치거나 지운 뒤</b> 돌려주세요.</span><button type="button" data-ai="redo">다시 받기</button></div>`
+    : `<div class="gc-ai"><span>✨ <b>AI 첨삭 초안</b> · 칭찬·생각 더하기·고침을 먼저 제안해요</span><button type="button" data-ai="go">초안 받기</button></div>`;
+}
 function renderGCorr(){
   const box = $('gcBody2'); if (!sbUser) return gNeedLogin(box);
   const { d, l } = gcFind(); if (!l){ location.replace('#groups'); return; }
@@ -4662,14 +4710,15 @@ function renderGCorr(){
   }
   html += esc(body.slice(pos));
   const act = E.notes[gcActive], ak = act && NOTE_K[act.k];
-  box.innerHTML = `<article class="gc-doc"><h2>${esc(l.title || '제목 없음')}</h2><small>『${esc(gBookTitle(a))}』 ${a ? `${a.from_page}~${a.to_page}쪽 · ` : ''}${esc(l.user_id === sbUser.id ? '나' : nickOf(l.user_id))} · ${shortDate(l.submitted_at)} 제출 · ${body.replace(/\s/g, '').length}자${l.revision > 1 ? ` · ${l.revision}차` : ''}</small>
+  box.innerHTML = (teach && l.status === 'wait' ? '<div id="gcAi"></div>' : '') + `<article class="gc-doc"><h2>${esc(l.title || '제목 없음')}</h2><small>『${esc(gBookTitle(a))}』 ${a ? `${a.from_page}~${a.to_page}쪽 · ` : ''}${esc(l.user_id === sbUser.id ? '나' : nickOf(l.user_id))} · ${shortDate(l.submitted_at)} 제출 · ${body.replace(/\s/g, '').length}자${l.revision > 1 ? ` · ${l.revision}차` : ''}</small>
     ${showNotes ? `<div class="gc-legend"><span><i style="background:${NOTE_K.good[1]}"></i>칭찬</span><span><i style="background:${NOTE_K.think[1]}"></i>생각 더하기</span><span><i class="ed"></i>고침 → 제안</span></div>` : ''}
     <div class="gc-body" id="gcText">${html}</div></article>
-    ${act ? `<div class="gc-note" style="border-left-color:${ak[2]};background:${ak[3]}"><b>${ak[0]}</b>${act.k === 'edit' ? `<p><s>${esc(body.slice(act.s, act.e))}</s> → <ins>${esc(act.ins || '')}</ins></p>` : ''}${act.t ? `<p>${esc(act.t)}</p>` : ''}${teach ? `<button type="button" class="lnk del" data-gcdel="${gcActive}">이 표시 지우기</button>` : ''}</div>` : ''}
+    ${act ? `<div class="gc-note" style="border-left-color:${ak[2]};background:${ak[3]}"><b>${ak[0]}${teach && act.ai ? ' <span class="aitag">AI 제안</span>' : ''}</b>${act.k === 'edit' ? `<p><s>${esc(body.slice(act.s, act.e))}</s> → <ins>${esc(act.ins || '')}</ins></p>` : ''}${act.t ? `<p>${esc(act.t)}</p>` : ''}${teach ? `<div class="gc-nact"><button type="button" class="lnk" data-gcedit="${gcActive}">고치기</button><button type="button" class="lnk del" data-gcdel="${gcActive}">이 표시 지우기</button></div>` : ''}</div>` : ''}
     ${showNotes || teach ? `<div class="gc-sum"><div class="h"><b>총평</b>${E.grade ? `<span class="stamp">${esc(E.grade)}</span>` : ''}</div>
       ${teach ? `<textarea class="inp" id="gcSum" maxlength="1000" placeholder="잘한 점과 다음에 더 해볼 점을 적어 주세요">${esc(E.summary)}</textarea>
         <div class="gc-grades"><span>도장</span>${['참 잘했어요', '잘했어요', '다시 써요'].map(x => `<button type="button" data-gcg="${x}" aria-pressed="${E.grade === x}">${x}</button>`).join('')}</div>` : `<p>${esc(E.summary || '총평이 아직 없어요.')}</p>`}</div>` : ''}
     ${!teach && l.status === 'wait' ? `<p class="gsub" style="text-align:center">제출했어요. ${esc(g.owner_nick || K.lead)}님이 첨삭하면 알려드려요.</p>` : ''}`;
+  if (teach && l.status === 'wait'){ aiCheck(); if (aiOn && !aiState[l.id]){ aiState[l.id] = { status: 'checking' }; aiPoll(l); } drawAiBar(l); }
   const dock = $('gcDock');
   if (teach) dock.innerHTML = `<p class="gc-tip">본문을 길게 눌러 고른 뒤, 아래에서 표시를 골라요</p><div class="gc-tools"><button type="button" data-gck="good">칭찬</button><button type="button" data-gck="think">생각 더하기</button><button type="button" data-gck="edit">고침</button></div>
     <div class="gc-acts"><button type="button" class="sbtn ghostb" id="gcRev" aria-pressed="${E.revise}">${E.revise ? '고쳐 오기 ✓' : '고쳐 오기 요청'}</button><button type="button" class="sbtn" id="gcSend">${E.revise ? '돌려주기 (재제출)' : '첨삭 완료 · 돌려주기'}</button></div>`;
@@ -4690,6 +4739,11 @@ $('gcBody2').addEventListener('click', e => {
   const m = e.target.closest('[data-gn]'); if (m){ gcActive = gcActive === +m.dataset.gn ? -1 : +m.dataset.gn; renderGCorr(); return; }
   const g = e.target.closest('[data-gcg]'); if (g){ gcEdit.grade = gcEdit.grade === g.dataset.gcg ? '' : g.dataset.gcg; renderGCorr(); return; }
   const dl = e.target.closest('[data-gcdel]'); if (dl){ gcEdit.notes.splice(+dl.dataset.gcdel, 1); gcActive = -1; renderGCorr(); }
+  const ai = e.target.closest('[data-ai]'); if (ai){ const { l } = gcFind(); if (l) aiRun(l, ai.dataset.ai !== 'go'); return; }
+  const ed = e.target.closest('[data-gcedit]');
+  if (ed){ const n = gcEdit.notes[+ed.dataset.gcedit]; if (!n) return;
+    sheet(`<h3>${NOTE_K[n.k][0]} 고치기</h3>${n.k === 'edit' ? `<input class="inp" id="gneIns" value="${esc(n.ins || '')}" placeholder="고쳐 쓴 표현" style="width:100%;margin-bottom:8px">` : ''}<textarea class="inp" id="gneT" maxlength="400" style="width:100%;min-height:90px;padding:12px 14px">${esc(n.t || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gneGo">저장</button></div>`,
+      s => s.querySelector('#gneGo').addEventListener('click', () => { n.t = s.querySelector('#gneT').value.trim(); if (n.k === 'edit') n.ins = s.querySelector('#gneIns').value; delete n.ai; closeSheet(); renderGCorr(); })); }
 });
 $('gcBody2').addEventListener('input', e => { if (e.target.id === 'gcSum') gcEdit.summary = e.target.value; });
 $('gcDock').addEventListener('pointerdown', e => { if (e.target.closest('[data-gck]')) e.preventDefault(); });
@@ -4711,7 +4765,7 @@ $('gcDock').addEventListener('click', async e => {
   if (e.target.closest('#gcRev')){ gcEdit.revise = !gcEdit.revise; renderGCorr(); return; }
   if (e.target.closest('#gcSend')){
     const E = gcEdit, btn = e.target.closest('#gcSend'); btn.disabled = true;
-    const { data, error } = await sb.from('reading_logs').update({ notes: E.notes, grade: E.grade || null, summary: E.summary.trim() || null, status: E.revise ? 'revise' : 'done', returned_at: new Date().toISOString() }).eq('id', l.id).select('*').single();
+    const { data, error } = await sb.from('reading_logs').update({ notes: E.notes.map(({ ai, ...n }) => n), grade: E.grade || null, summary: E.summary.trim() || null, status: E.revise ? 'revise' : 'done', returned_at: new Date().toISOString() }).eq('id', l.id).select('*').single();
     btn.disabled = false;
     if (error) return toast('돌려주지 못했어요: ' + error.message);
     Object.assign(l, data); gcEdit = null; gcActive = -1;
