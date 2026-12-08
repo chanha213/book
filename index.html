@@ -770,6 +770,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gtoggles{display:flex;flex-direction:column;gap:6px;margin-top:4px}.gtoggles label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px}.gtoggles input{width:20px;height:20px;accent-color:var(--acc)}.gtoggles small{color:var(--mute);font-size:12px}
 .gbookpick .gmini{flex:none}
 .gform2 .gtoggles label{margin:0;font-weight:500;color:var(--ink);font-size:14px}
+.fbooks.bell .seen{opacity:.6}.newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#E5484D;margin-right:6px;vertical-align:1px}
+.banx{flex:none;border:0;background:none;color:inherit;font-size:14px;padding:4px 6px;opacity:.7}
 </style>
 </head>
 <body>
@@ -2160,7 +2162,7 @@ function recentLine(f){
   if (r) return `「${r.title}」 읽는 중`;
   const b = f.books[0]; return b ? `최근에 「${b.title}」${josa(b.title, '을', '를')} 꽂았어요` : '아직 꽂은 책이 없어요';
 }
-function updateReqDot(){ const n = sbUser ? cf.incoming.length : friendReqs.length; $('reqDot').classList.toggle('hide', !(n || loanReqN() || (sbUser && orderAlerts().length))); const la = loanAttn(); $('libLoanN').textContent = la; $('libLoanN').classList.toggle('hide', !la); $('bellDot').classList.toggle('hide', !(n || (sbUser && alertsN()))); $('loanCnt').textContent = loanReqN(); $('loanCnt').classList.toggle('hide', !loanReqN()); }
+function updateReqDot(){ const n = sbUser ? cf.incoming.length : friendReqs.length; $('reqDot').classList.toggle('hide', !(n || loanReqN() || (sbUser && orderAlerts().length))); const la = loanAttn(); $('libLoanN').textContent = la; $('libLoanN').classList.toggle('hide', !la); $('bellDot').classList.toggle('hide', !alertsN()); $('loanCnt').textContent = loanReqN(); $('loanCnt').classList.toggle('hide', !loanReqN()); }
 function renderFriends(){
   $('loanBtn').classList.toggle('hide', !sbUser);
   if (sbUser) return renderCloudFriends();
@@ -3479,23 +3481,49 @@ async function loadLoans(){
 const loanReqN = () => sbUser ? loans.filter(l => l.lender === sbUser.id && (l.status === 'requested' || (l.status === 'active' && (l.extend_weeks || l.return_claimed_at)))).length : 0;
 const lateDays = l => l.due ? Math.max(0, Math.round((new Date(isoDate(l.return_claimed_at ? new Date(l.return_claimed_at) : new Date()) + 'T00:00:00') - new Date(l.due + 'T00:00:00')) / 864e5)) : 0;
 const loanAttn = () => sbUser ? loanReqN() + loans.filter(l => l.borrower === sbUser.id && l.status === 'active' && !l.return_claimed_at && dLeft(l.due) <= 3).length : 0;
+/* 알림: 항목마다 고유 키를 두고, 알림 창을 열면 읽음으로 기록해요.
+   act=true(해야 할 일: 대출 요청, 반납 확인 등)는 처리될 때까지 남고, 정보성 알림은 읽으면 사라져요. */
+let seenA = store.get('seenAlerts', {});
+const saveSeen = () => { const cut = Date.now() - 60 * 864e5; for (const k in seenA) if (seenA[k] < cut) delete seenA[k]; store.set('seenAlerts', seenA); };
 function loanAlerts(){
   if (!sbUser) return [];
-  const uid = sbUser.id, out = [];
+  const uid = sbUser.id, out = [], day = todayS();
   for (const l of loans){
-    const t = l.book?.title || '책';
-    if (l.lender === uid && l.status === 'requested') out.push(`${nickOf(l.borrower)}님이 「${t}」${josa(t, '을', '를')} 빌리고 싶어해요`);
-    if (l.lender === uid && l.status === 'active' && l.return_claimed_at) out.push(`${nickOf(l.borrower)}님이 「${t}」${josa(t, '을', '를')} 반납했다고 알렸어요 · 확인해 주세요`);
-    if (l.lender === uid && l.status === 'active' && l.extend_weeks) out.push(`${nickOf(l.borrower)}님이 「${t}」 ${l.extend_weeks}주 연장을 요청했어요`);
+    const t = l.book?.title || '책', A = (k, text, act) => out.push({ k, t: text, go: 'loans', act });
+    if (l.lender === uid && l.status === 'requested') A('lr:' + l.id, `${nickOf(l.borrower)}님이 「${t}」${josa(t, '을', '를')} 빌리고 싶어해요`, true);
+    if (l.lender === uid && l.status === 'active' && l.return_claimed_at) A('rc:' + l.id + ':' + l.return_claimed_at, `${nickOf(l.borrower)}님이 「${t}」${josa(t, '을', '를')} 반납했다고 알렸어요 · 확인해 주세요`, true);
+    if (l.lender === uid && l.status === 'active' && l.extend_weeks) A('ex:' + l.id + ':' + l.extend_weeks, `${nickOf(l.borrower)}님이 「${t}」 ${l.extend_weeks}주 연장을 요청했어요`, true);
     if (l.status === 'active' && l.due && !l.return_claimed_at){ const d = dLeft(l.due);
-      if (l.borrower === uid && d <= 3) out.push(d < 0 ? `「${t}」 반납일이 ${-d}일 지났어요 (${nickOf(l.lender)}님 책)` : `「${t}」 반납까지 ${d ? d + '일' : '오늘'} 남았어요`);
-      if (l.lender === uid && d < 0) out.push(`${nickOf(l.borrower)}님에게 빌려준 「${t}」 반납일이 ${-d}일 지났어요`);
-      if (l.borrower === uid && l.nudged_at && Date.now() - new Date(l.nudged_at) < 7 * 864e5) out.push(`${nickOf(l.lender)}님이 「${t}」 반납 알림을 보냈어요`); }
-    if (l.borrower === uid && l.status === 'declined') out.push(`${nickOf(l.lender)}님이 「${t}」 대출 요청을 거절했어요`);
+      if (l.borrower === uid && d <= 3) A('due:' + l.id + ':' + day, d < 0 ? `「${t}」 반납일이 ${-d}일 지났어요 (${nickOf(l.lender)}님 책)` : `「${t}」 반납까지 ${d ? d + '일' : '오늘'} 남았어요`, d <= 0);
+      if (l.lender === uid && d < 0) A('od:' + l.id + ':' + day, `${nickOf(l.borrower)}님에게 빌려준 「${t}」 반납일이 ${-d}일 지났어요`, false);
+      if (l.borrower === uid && l.nudged_at && Date.now() - new Date(l.nudged_at) < 7 * 864e5) A('nd:' + l.id + ':' + l.nudged_at, `${nickOf(l.lender)}님이 「${t}」 반납 알림을 보냈어요`, false); }
+    if (l.borrower === uid && l.status === 'declined') A('dc:' + l.id, `${nickOf(l.lender)}님이 「${t}」 대출 요청을 거절했어요`, false);
   }
   return out;
 }
-const alertsN = () => loanAlerts().length;
+let gAlerts = store.get('gAlerts', []);   // 모임·수업 알림 (첨삭 도착 · 응원 · 새 숙제), 알림 창을 열 때 새로 받아요
+async function loadGAlerts(){
+  if (!sbUser) return;
+  try {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString();
+    const [lg, nd] = await Promise.all([
+      sb.from('reading_logs').select('id,group_id,assignment_id,status,returned_at').eq('user_id', sbUser.id).not('returned_at', 'is', null).gte('returned_at', since).order('returned_at', { ascending: false }).limit(10),
+      sb.from('group_nudges').select('id,group_id,kind,created_at').eq('to_user', sbUser.id).gte('created_at', since).order('created_at', { ascending: false }).limit(10)]);
+    if (lg.error && nd.error) return;
+    if (!grp.at) await loadGroups().catch(() => {});
+    const gname = id => grp.list.find(g => g.id === id)?.name || '모임·수업';
+    gAlerts = [...(lg.data || []).map(l => ({ k: 'gl:' + l.id + ':' + l.returned_at, t: `${gname(l.group_id)} · 독서록에 ${l.status === 'revise' ? '고쳐 오기 요청이' : '첨삭이'} 도착했어요`, go: 'glog:' + l.id, act: l.status === 'revise', g: l.group_id })),
+      ...(nd.data || []).map(n => ({ k: 'gn:' + n.id, t: `${gname(n.group_id)} · ${n.kind === 'log' ? '독서록 제출' : '읽기'}를 응원받았어요`, go: 'groups', act: false, g: n.group_id }))];
+    store.set('gAlerts', gAlerts);
+  } catch {}
+}
+function allAlerts(){
+  const fr = sbUser ? cf.incoming : [], frN = sbUser ? fr.map(nickOf) : friendReqs.map(f => f.nick);
+  const frK = 'fr:' + (sbUser ? fr.join(',') : friendReqs.map(f => f.code).join(','));
+  return [...(frN.length ? [{ k: frK, t: `${frN.slice(0, 3).join(', ')}님이 친구 요청을 보냈어요${frN.length > 3 ? ` 외 ${frN.length - 3}명` : ''}`, go: 'friends', act: true }] : []),
+    ...loanAlerts(), ...orderAlerts(), ...(sbUser ? gAlerts : [])];
+}
+const alertsN = () => allAlerts().filter(a => !seenA[a.k]).length;
 async function renderLoans(){
   if (!sbUser) return needLogin($('lnList'), '상호 대출');
   $('lnList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
@@ -3590,12 +3618,17 @@ function returnSheet(l){
 
 /* 알림 */
 async function openBell(){
-  if (sbUser){ try { await Promise.all([loadLoans(), cf.at ? null : loadCloudFriends(), loadOrders().catch(() => {})]); } catch {} }
-  const fr = sbUser ? cf.incoming.map(nickOf) : friendReqs.map(f => f.nick);
-  const items = [...(fr.length ? [[`${fr.slice(0, 3).join(', ')}님이 친구 요청을 보냈어요${fr.length > 3 ? ` 외 ${fr.length - 3}명` : ''}`, 'friends']] : []), ...loanAlerts().map(t => [t, 'loans']), ...orderAlerts().map(t => [t, 'pay'])];
-  sheet(`<h3>알림</h3>${items.length ? `<div class="fbooks" style="border-top:0">${items.map(([t, h]) => `<div data-go="${h}" style="cursor:pointer"><span>${esc(t)}</span><small>›</small></div>`).join('')}</div>`
+  if (sbUser){ try { await Promise.all([loadLoans(), cf.at ? null : loadCloudFriends(), loadOrders().catch(() => {}), loadGAlerts()]); } catch {} }
+  const all = allAlerts(), items = all.filter(a => a.act || !seenA[a.k]);   // 읽은 정보성 알림은 빼요
+  sheet(`<h3>알림</h3>${items.length ? `<div class="fbooks bell" style="border-top:0">${items.map((a, i) => `<div data-go="${i}" style="cursor:pointer" class="${seenA[a.k] ? 'seen' : ''}"><span>${seenA[a.k] ? '' : '<i class="newdot" aria-label="새 알림"></i>'}${esc(a.t)}</span><small>›</small></div>`).join('')}</div>`
     : '<p style="margin:0;color:var(--mute);font-size:14px">새 알림이 없어요.</p>'}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
-    s => s.addEventListener('click', e => { const d = e.target.closest('[data-go]'); if (d){ closeSheet(); if (d.dataset.go === 'loans') lnTab = loanReqN() ? 'requests' : 'borrowed'; location.hash = d.dataset.go; } }));
+    s => s.addEventListener('click', e => { const d = e.target.closest('[data-go]'); if (!d) return; const a = items[+d.dataset.go]; closeSheet();
+      if (a.go === 'loans') lnTab = loanReqN() ? 'requests' : 'borrowed';
+      if (a.go.startsWith('glog:')){ if (a.g){ grp.sel = a.g; store.set('grpSel', a.g); } gcLog = a.go.slice(5); loadGroups(true).then(() => a.g && loadGroup(a.g, true)); location.hash = 'groups'; setTimeout(() => { if (gcFind().l) location.hash = 'gcorr'; }, 1500); return; }
+      if (a.go === 'groups' && a.g){ grp.sel = a.g; store.set('grpSel', a.g); }
+      location.hash = a.go; }));
+  // 알림 창을 열면 지금 보이는 알림은 모두 읽음
+  const now = Date.now(); for (const a of all) seenA[a.k] ||= now; saveSeen(); updateReqDot();
 }
 $('bell').addEventListener('click', openBell);
 async function refreshBadges(){ if (!sbUser) return; try { await Promise.all([loadLoans(), loadCloudFriends(), loadOrders().catch(() => {})]); } catch {} updateReqDot(); }
@@ -3822,8 +3855,8 @@ function orderAlerts(){
   if (!sbUser) return [];
   return orders.flatMap(o => {
     const t = o.book?.title || '책';
-    if (o.seller === sbUser.id && o.status === 'paid') return [`${nickOf(o.buyer)}님이 「${t}」${josa(t, '을', '를')} 안전결제로 샀어요 · 책을 보내주세요`];
-    if (o.buyer === sbUser.id && o.status === 'sent') return [`판매자가 「${t}」${josa(t, '을', '를')} 보냈어요 · 받으면 구매 확정해 주세요`];
+    if (o.seller === sbUser.id && o.status === 'paid') return [{ k: 'op:' + o.id, t: `${nickOf(o.buyer)}님이 「${t}」${josa(t, '을', '를')} 안전결제로 샀어요 · 책을 보내주세요`, go: 'pay', act: true }];
+    if (o.buyer === sbUser.id && o.status === 'sent') return [{ k: 'os:' + o.id, t: `판매자가 「${t}」${josa(t, '을', '를')} 보냈어요 · 받으면 구매 확정해 주세요`, go: 'pay', act: true }];
     return [];
   });
 }
@@ -4270,10 +4303,10 @@ function studentHTML(g, d){
   const K = KINDS[g.kind], a = d.a, my = gMyLog(d);
   const head = `<div class="ghead2"><div><h1>${esc(g.name)}</h1><span>${esc(g.owner_nick || '')} ${K.lead} · ${K.mem} ${Math.max(0, g.members - 1)}명${gBooksN(d) ? ` · <button type="button" class="codebtn" data-gbooks>책 ${gBooksN(d)}권</button>` : ''}</span></div><span class="rolebdg">${K.mem}</span></div>` + gAssignTabs(g, d);
   const banners = [];
-  const back = d.logs.find(l => l.user_id === sbUser.id && (l.status === 'done' || l.status === 'revise') && l.returned_at);
+  const back = d.logs.find(l => l.user_id === sbUser.id && (l.status === 'done' || l.status === 'revise') && l.returned_at && (l.status === 'revise' || !seenA['glv:' + l.id + ':' + l.returned_at]));
   if (back){ const wk = d.assigns.find(x => x.id === back.assignment_id)?.week; banners.push(`<button type="button" class="gban" data-glog-view="${esc(back.id)}">${ICON_PEN}<span><b>${wk ? wk + '주차 ' : ''}독서록</b>에 ${back.status === 'revise' ? '고쳐 오기 요청이' : '첨삭이'} 도착했어요</span>${CHEV}</button>`); }
-  const nd = d.nudges.find(n => n.to_user === sbUser.id);
-  if (nd) banners.push(`<div class="gban warm">${FLAME}<span>${esc(g.owner_nick || K.lead)}님이 ${nd.kind === 'log' ? '독서록 제출' : '읽기'}를 응원했어요</span></div>`);
+  const nd = d.nudges.find(n => n.to_user === sbUser.id && !seenA['gnb:' + (n.id || n.created_at)]);
+  if (nd) banners.push(`<div class="gban warm">${FLAME}<span>${esc(g.owner_nick || K.lead)}님이 ${nd.kind === 'log' ? '독서록 제출' : '읽기'}를 응원했어요</span><button type="button" class="banx" data-gnx="${esc(nd.id || nd.created_at)}" aria-label="닫기">✕</button></div>`);
   if (!a) return head + banners.join('') + `<div class="gcard2"><p class="gsub" style="margin:0">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. ${K.lead}이 정하면 여기에 떠요.</p></div>`;
   const due = gDue(a), page = Math.max(gPageOf(d, sbUser.id), a.from_page - 1), total = a.to_page - a.from_page + 1, read = Math.max(0, Math.min(a.to_page, page) - a.from_page + 1), done = page >= a.to_page;
   const myQ = d.qs.filter(q => q.user_id === sbUser.id).length;
@@ -4353,6 +4386,7 @@ $('grpBody').addEventListener('click', async e => {
   const sel = t.closest('[data-gsel]'); if (sel){ grp.sel = sel.dataset.gsel; store.set('grpSel', grp.sel); drawGroups(); return; }
   if (t.closest('[data-gjoin]')) return gJoinSheet();
   if (t.closest('[data-gcode]')) return gCodeSheet(gCur());
+  const gx = t.closest('[data-gnx]'); if (gx){ seenA['gnb:' + gx.dataset.gnx] = Date.now(); saveSeen(); drawGroups(); return; }
   const as = t.closest('[data-gas]'); if (as) return gSelAssign(as.dataset.gas);
   if (t.closest('[data-gpast]')) return gPastSheet(gCur(), gData());
   if (t.closest('[data-gbooks]')) return gBooksSheet(gCur(), gData());
@@ -4608,6 +4642,7 @@ function renderGCorr(){
   const box = $('gcBody2'); if (!sbUser) return gNeedLogin(box);
   const { d, l } = gcFind(); if (!l){ location.replace('#groups'); return; }
   const g = grp.list.find(x => x.id === l.group_id), a = d.assigns.find(x => x.id === l.assignment_id), teach = isLead(g) && l.user_id !== sbUser.id;
+  if (!teach && l.returned_at){ const k = 'glv:' + l.id + ':' + l.returned_at; if (!seenA[k]){ seenA[k] = Date.now(); for (const x of gAlerts) if (x.k === 'gl:' + l.id + ':' + l.returned_at) seenA[x.k] = Date.now(); saveSeen(); updateReqDot(); } }
   if (!gcEdit || gcEdit.id !== l.id) gcEdit = { id: l.id, notes: structuredClone(l.notes || []), grade: l.grade || '', summary: l.summary || '', revise: l.status === 'revise' };
   const E = gcEdit, K = KINDS[g.kind];
   $('gcHead').textContent = teach ? '독서록 첨삭' : '돌아온 독서록';
