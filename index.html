@@ -669,6 +669,9 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .hsearch input::placeholder{color:#8793A0}.hsearch input::-webkit-search-cancel-button{display:none}
 .hsearch button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
 .gform label .gfind{float:right;border:0;background:none;padding:0;color:var(--acc);font-size:13px;font-weight:700}
+.ext .lk2{border:0;background:none;padding:8px 0;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline}
+.ext .lk2.strong,.steps .lk2.strong{color:var(--acc);font-weight:700;text-decoration:none}
+.steps{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.7}.steps .lk2{border:0;background:none;padding:0;font:inherit}
 </style>
 </head>
 <body>
@@ -1693,6 +1696,49 @@ function bookRevsHTML(b){
       <small>${esc(p.writer)}${p.rating ? ` · ${'★'.repeat(p.rating)}` : ''} · ♥ ${p.likesN || 0} · 댓글 ${p.cmtsN || 0}</small></span></button>`;
   }).join('');
 }
+/* 학교 도서관(독서로): 공개 API가 없어서 '우리 학교 도서검색' 결과 화면으로 바로 연결해요 */
+const R365 = 'https://read365.edunet.net';
+const getSchool = () => store.get('r365School', null);
+function schoolUrl(b, sc = getSchool()){
+  const kw = String(b.title || '').split(/\s*[:(\[]/)[0].trim() || b.isbn;
+  const q = new URLSearchParams({ searchKeyword: kw, isbn: '', author: '', publisher: '', startPubYear: '', endPubYear: '', pubFormCode: '', provCode: sc.provCode, neisCode: sc.neisCode, schoolName: sc.schoolName });
+  return `${R365}/SchoolSearchResult?${q.toString().replace(/\+/g, '%20')}`;
+}
+function schoolLink(b){
+  const sc = getSchool();
+  return sc ? `<a href="${esc(schoolUrl(b, sc))}" target="_blank" rel="noopener">${esc(sc.schoolName)} 도서관</a><button type="button" class="lk2" data-school="edit" aria-label="학교 바꾸기">학교 변경</button>`
+    : `<button type="button" class="lk2 strong" data-school="set">학교 도서관</button>`;
+}
+function parseSchool(txt){
+  try {
+    const u = new URL(String(txt).trim()); if (!/read365\.edunet\.net$/.test(u.hostname)) return null;
+    const g = k => u.searchParams.get(k) || '';
+    return g('neisCode') && g('provCode') ? { neisCode: g('neisCode'), provCode: g('provCode'), schoolName: g('schoolName') || '우리 학교' } : null;
+  } catch { return null; }
+}
+function schoolSheet(b){
+  const sc = getSchool(), kw = String(b?.title || '').split(/\s*[:(\[]/)[0].trim();
+  sheet(`<h3>학교 도서관에서 찾기</h3>
+    <p class="gsub" style="margin:0 0 10px">학교 도서관은 교육청 '독서로'에서 찾아요. 우리 학교를 한 번만 정해두면 다음부터 책 제목으로 바로 검색돼요.</p>
+    <ol class="steps"><li><button type="button" class="lk2 strong" id="scOpen">독서로 열기</button> → 지역·학교를 고르고 아무 책이나 검색해요</li>
+      <li>검색 결과 화면의 <b>주소(링크)를 복사</b>해서 아래에 붙여넣어요</li></ol>
+    <form id="scForm"><input class="inp" id="scIn" placeholder="https://read365.edunet.net/SchoolSearchResult?..." aria-label="독서로 검색 결과 주소" autocomplete="off" style="width:100%"><p id="scErr" class="gsub" style="margin:6px 0 0;color:#C0392B;min-height:18px"></p>
+    <div class="acts">${sc ? '<button type="button" class="sbtn ghostb" id="scDel">학교 지우기</button>' : '<button type="button" class="sbtn ghostb" data-x>닫기</button>'}<button class="sbtn">우리 학교로 저장</button></div></form>
+    ${sc ? `<p class="gsub" style="margin:10px 0 0">지금 학교: <b>${esc(sc.schoolName)}</b></p>` : ''}`, s => {
+    s.querySelector('#scOpen').addEventListener('click', async () => {
+      if (kw) { try { await navigator.clipboard.writeText(kw); toast(`「${kw}」 제목을 복사했어요 · 독서로 검색창에 붙여넣으세요`); } catch {} }
+      window.open(R365 + '/SchoolSearch', '_blank', 'noopener');
+    });
+    s.querySelector('#scDel')?.addEventListener('click', () => { store.set('r365School', null); closeSheet(); toast('학교를 지웠어요'); if (view === 'result') renderResult(); });
+    s.querySelector('#scForm').addEventListener('submit', e => {
+      e.preventDefault(); const v = parseSchool(s.querySelector('#scIn').value);
+      if (!v) return s.querySelector('#scErr').textContent = '독서로 "우리학교 도서검색" 결과 화면의 주소를 붙여넣어 주세요';
+      store.set('r365School', v); closeSheet(); toast(`${v.schoolName}로 저장했어요`);
+      if (view === 'result') renderResult();
+      if (b) window.open(schoolUrl(b, v), '_blank', 'noopener');
+    });
+  });
+}
 function renderResult(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
@@ -1723,7 +1769,8 @@ function renderResult(){
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
       <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
-      <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a></div>
+      <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a>
+      ${schoolLink(b)}</div>
     <button class="libbanner" id="toLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span>${libCache[b.isbn] != null ? (libCache[b.isbn] ? `근처 도서관 <b>${libCache[b.isbn]}곳</b>에서 빌릴 수 있어요` : '근처 도서관에서 빌릴 수 있는지 다시 보기') : '근처 도서관에서 빌릴 수 있는지 보기'}</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1786,6 +1833,7 @@ $('res').addEventListener('click', e => {
       s.querySelector('#pgForm').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; setPage(n); if (current.page >= current.pages){ current.status = 'done'; toast('다 읽었어요! 🎉'); } touch(); closeSheet(); renderResult(); });
       s.querySelector('#pgEdit').addEventListener('click', askPages); });
   if (e.target.closest('#setPages')) askPages();
+  if (e.target.closest('[data-school]')) return schoolSheet(current);
   const br = e.target.closest('[data-brv]');
   if (br){ rpKey = br.dataset.brv; rpFrom = 'result'; location.hash = 'rpost'; return; }
   const rv = e.target.closest('[data-rvp]');
