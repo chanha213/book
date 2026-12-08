@@ -761,6 +761,11 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gc-tools button[data-gck=good]{background:#FFF8E1;border-color:#F0D78C}.gc-tools button[data-gck=think]{background:#F1F5FD;border-color:#BFD0F5}.gc-tools button[data-gck=edit]{background:#FDF1F0;border-color:#F2B8B5;color:#B42318}
 .gc-acts{display:flex;gap:8px}.gc-acts .sbtn{flex:1}#gcRev[aria-pressed=true]{background:#FBEBD3;color:#7A4A0C}
 .gcodebig{margin:6px 0 0;text-align:center;font-size:36px;font-weight:700;letter-spacing:3px;color:var(--acc)}
+.gatabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.gatabs button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--ink);max-width:180px}
+.gatabs button b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:156px}.gatabs button small{font-size:11px;color:var(--mute)}
+.gatabs button[aria-selected=true]{border:2px solid var(--acc);background:#EEF3FD}.gatabs button[aria-selected=true] b{color:var(--acc)}
+.gatabs .past{justify-content:center;color:var(--mute);font-size:12px;font-weight:700;border-style:dashed}
 </style>
 </head>
 <body>
@@ -4177,13 +4182,14 @@ async function loadGroup(gid, force){
     sb.from('assignments').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(20),
     sb.from('group_members').select('user_id,role,joined_at').eq('group_id', gid),
     sb.from('group_nudges').select('*').eq('group_id', gid).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false })]);
-  const assigns = as.data || [], a = assigns[0] || null, members = mem.data || [];
+  const assigns = as.data || [], members = mem.data || [];
   await loadProfiles([...members.map(m => m.user_id), g.owner]).catch(() => {});
   let prog = [], qs = [], logs = [], votes = [], reps = [];
-  if (a){
+  if (assigns.length){
+    const ids = assigns.map(x => x.id);
     const r = await Promise.all([
-      sb.from('assign_progress').select('user_id,page').eq('assignment_id', a.id),
-      sb.from('group_questions').select('*').eq('assignment_id', a.id).order('created_at'),
+      sb.from('assign_progress').select('assignment_id,user_id,page').in('assignment_id', ids),
+      sb.from('group_questions').select('*').in('assignment_id', ids).order('created_at'),
       sb.from('reading_logs').select('*').eq('group_id', gid).order('submitted_at', { ascending: false })]);
     prog = r[0].data || []; qs = r[1].data || []; logs = r[2].data || [];
     if (qs.length){
@@ -4196,10 +4202,40 @@ async function loadGroup(gid, force){
     const r = await sb.from('reading_logs').select('*').eq('group_id', gid).order('submitted_at', { ascending: false });
     logs = r.data || [];
   }
-  grp.d[gid] = { at: Date.now(), assigns, a, members, prog, qs, votes, reps, logs, nudges: nud.data || [], lead };
+  grp.d[gid] = { at: Date.now(), assigns, members, allProg: prog, allQs: qs, votes, reps, logs, nudges: nud.data || [], lead };
+  gPick(grp.d[gid], (grp.asel ||= store.get('grpAsel', {}))[gid]);
   if (grp.sel === gid && ['groups', 'gq', 'gcorr', 'glog', 'gassign'].includes(view)) route();
 }
 const gPageOf = (d, uid) => d?.prog.find(p => p.user_id === uid)?.page ?? 0;
+/* 한 모임에서 여러 책·여러 숙제를 함께 진행할 수 있어요: 고른 숙제(d.a)의 진도·질문만 보여요 */
+function gActive(d){   // 진행 중: 마감 전이거나 마감 7일 안 (최근 낸 순)
+  const lim = Date.now() - 7 * 864e5; return d.assigns.filter(x => new Date(x.due).getTime() >= lim);
+}
+function gPick(d, aid){
+  const act = gActive(d);
+  d.a = d.assigns.find(x => x.id === aid) || act[0] || d.assigns[0] || null;
+  d.prog = d.a ? d.allProg.filter(p => p.assignment_id === d.a.id) : [];
+  d.qs = d.a ? d.allQs.filter(q => q.assignment_id === d.a.id) : [];
+}
+function gAssignTabs(g, d){
+  const act = gActive(d), list = act.some(x => x.id === d.a?.id) ? act : [d.a, ...act].filter(Boolean);
+  const past = d.assigns.length - act.length;
+  if (list.length < 2 && !past) return '';
+  return `<div class="gatabs" role="tablist">${list.map(x => { const du = gDue(x); return `<button type="button" role="tab" data-gas="${esc(x.id)}" aria-selected="${x.id === d.a?.id}"><b>『${esc(gBookTitle(x))}』</b><small>${x.week}주차 · ${du.dl}</small></button>`; }).join('')}
+    ${past ? `<button type="button" class="past" data-gpast>지난 ${g.kind === 'class' ? '숙제' : '분량'} ${past}</button>` : ''}</div>`;
+}
+function gBooksSheet(g, d){
+  const m = new Map();
+  for (const x of [...d.assigns].reverse()){ const k = x.book?.isbn || x.book?.title; if (!k) continue; const e = m.get(k) || { book: x.book, list: [] }; e.list.push(x); m.set(k, e); }
+  sheet(`<h3>${esc(g.name)}에서 읽는 책</h3><div class="cands">${[...m.values()].map(e => `<div class="cand" style="cursor:default">${cover(e.book)}<span><b>${esc(gBookTitle({ book: e.book }))}</b><small>${e.list.map(x => `${x.week}주차 ${x.from_page}~${x.to_page}쪽`).join(' · ')}</small></span></div>`).join('') || '<p class="gsub">아직 정한 책이 없어요.</p>'}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+}
+function gPastSheet(g, d){
+  const act = new Set(gActive(d).map(x => x.id)), list = d.assigns.filter(x => !act.has(x.id));
+  sheet(`<h3>지난 ${g.kind === 'class' ? '숙제' : '분량'}</h3><div class="fbooks">${list.map(x => `<div data-gas="${esc(x.id)}" style="cursor:pointer"><span>『${esc(gBookTitle(x))}』 ${x.from_page}~${x.to_page}쪽<br><small>${x.week}주차 · ${gDue(x).text.replace('까지', ' 마감')}</small></span><small>보기 →</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
+    s => s.querySelector('.fbooks').addEventListener('click', e => { const t = e.target.closest('[data-gas]'); if (!t) return; closeSheet(); gSelAssign(t.dataset.gas); }));
+}
+function gSelAssign(aid){ const d = gData(); if (!d) return; (grp.asel ||= store.get('grpAsel', {}))[grp.sel] = aid; store.set('grpAsel', grp.asel); gPick(d, aid); drawGroups(); }
+const gBooksN = d => new Set(d.assigns.map(x => x.book?.isbn || x.book?.title).filter(Boolean)).size;
 const gDue = a => { const d = new Date(a.due), n = dLeft(isoDate(d)); return { text: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) ${d.getHours() >= 23 ? '밤 11시 59분' : d.getHours() >= 12 ? `${d.getHours() === 12 ? '낮 12' : (d.getHours() >= 18 ? '밤 ' : '오후 ') + (d.getHours() - 12)}시` : `오전 ${d.getHours()}시`}까지`, dl: n < 0 ? '마감' : n === 0 ? '오늘 마감' : `D-${n}`, over: n < 0 }; };
 const gBookTitle = a => a?.book?.title ? String(a.book.title).split(/\s*[:(]/)[0].trim() : '책';
 function gMyLog(d){ return d?.a ? d.logs.find(l => l.assignment_id === d.a.id && l.user_id === sbUser.id) : null; }
@@ -4228,7 +4264,7 @@ function drawGroups(){
 }
 function studentHTML(g, d){
   const K = KINDS[g.kind], a = d.a, my = gMyLog(d);
-  const head = `<div class="ghead2"><div><h1>${esc(g.name)}</h1><span>${esc(g.owner_nick || '')} ${K.lead} · ${K.mem} ${Math.max(0, g.members - 1)}명${d.assigns.length ? ` · 숙제 ${d.assigns.length}개` : ''}</span></div><span class="rolebdg">${K.mem}</span></div>`;
+  const head = `<div class="ghead2"><div><h1>${esc(g.name)}</h1><span>${esc(g.owner_nick || '')} ${K.lead} · ${K.mem} ${Math.max(0, g.members - 1)}명${gBooksN(d) ? ` · <button type="button" class="codebtn" data-gbooks>책 ${gBooksN(d)}권</button>` : ''}</span></div><span class="rolebdg">${K.mem}</span></div>` + gAssignTabs(g, d);
   const banners = [];
   const back = d.logs.find(l => l.user_id === sbUser.id && (l.status === 'done' || l.status === 'revise') && l.returned_at);
   if (back){ const wk = d.assigns.find(x => x.id === back.assignment_id)?.week; banners.push(`<button type="button" class="gban" data-glog-view="${esc(back.id)}">${ICON_PEN}<span><b>${wk ? wk + '주차 ' : ''}독서록</b>에 ${back.status === 'revise' ? '고쳐 오기 요청이' : '첨삭이'} 도착했어요</span>${CHEV}</button>`); }
@@ -4250,7 +4286,7 @@ function studentHTML(g, d){
 }
 function teacherHTML(g, d){
   const K = KINDS[g.kind], a = d.a, mem = d.members.filter(m => m.role !== 'teacher');
-  const head = `<div class="ghead2"><div><h1>${esc(g.name)} <span class="rolebdg t">${K.lead}</span></h1><span>${K.mem} ${mem.length}명 · 초대 코드 <button type="button" class="codebtn" data-gcode>${esc(g.code)}</button></span></div></div>`;
+  const head = `<div class="ghead2"><div><h1>${esc(g.name)} <span class="rolebdg t">${K.lead}</span></h1><span>${K.mem} ${mem.length}명 · 초대 코드 <button type="button" class="codebtn" data-gcode>${esc(g.code)}</button>${gBooksN(d) ? ` · <button type="button" class="codebtn" data-gbooks>책 ${gBooksN(d)}권</button>` : ''}</span></div></div>` + gAssignTabs(g, d);
   if (!a) return head + `<div class="gcard2"><p class="gsub" style="margin:0 0 12px">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. 첫 ${g.kind === 'class' ? '숙제를' : '분량을'} 내 보세요.</p><a class="sbtn gfull" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
     <div class="gcard2"><b style="font-size:15px">${K.mem}을 초대하세요</b><p class="gsub" style="margin:4px 0 10px">초대 코드 <b>${esc(g.code)}</b>를 알려주면 커뮤니티 → 모임·수업 → 코드로 참여에서 들어올 수 있어요.</p><button class="sbtn ghostb gfull" data-gcode>초대 코드 공유하기</button></div>`;
   const due = gDue(a), span = a.to_page;
@@ -4278,7 +4314,7 @@ const ICON_PEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 async function gSetPage(n){
   const d = gData(), a = d?.a; if (!a) return;
   n = Math.max(0, Math.min(20000, n));
-  const i = d.prog.findIndex(p => p.user_id === sbUser.id); if (i >= 0) d.prog[i].page = n; else d.prog.push({ user_id: sbUser.id, page: n });
+  const i = d.prog.findIndex(p => p.user_id === sbUser.id); if (i >= 0) d.prog[i].page = n; else { const row = { assignment_id: a.id, user_id: sbUser.id, page: n }; d.prog.push(row); d.allProg.push(row); }
   drawGroups();
   clearTimeout(gSetPage.t);
   gSetPage.t = setTimeout(async () => { const { error } = await sb.from('assign_progress').upsert({ assignment_id: a.id, user_id: sbUser.id, page: n, updated_at: new Date().toISOString() }); if (error) toast('진도를 저장하지 못했어요'); else if (n >= a.to_page) toast('이번 분량을 다 읽었어요! 👏'); }, 500);
@@ -4313,6 +4349,9 @@ $('grpBody').addEventListener('click', async e => {
   const sel = t.closest('[data-gsel]'); if (sel){ grp.sel = sel.dataset.gsel; store.set('grpSel', grp.sel); drawGroups(); return; }
   if (t.closest('[data-gjoin]')) return gJoinSheet();
   if (t.closest('[data-gcode]')) return gCodeSheet(gCur());
+  const as = t.closest('[data-gas]'); if (as) return gSelAssign(as.dataset.gas);
+  if (t.closest('[data-gpast]')) return gPastSheet(gCur(), gData());
+  if (t.closest('[data-gbooks]')) return gBooksSheet(gCur(), gData());
   const tb = t.closest('[data-gtab]'); if (tb){ store.set('gtTab', tb.dataset.gtab); drawGroups(); return; }
   const pg = t.closest('[data-gpg]');
   if (pg){ const d = gData(), a = d.a, cur = Math.max(gPageOf(d, sbUser.id), a.from_page - 1);
@@ -4375,17 +4414,22 @@ function gBookSheet(pick){   // 서재 책 + 검색으로 책 고르기
 
 /* 숙제 내기 */
 let gaDraft = null;
+function gNextFrom(d, book){   // 같은 책의 지난 숙제 다음 쪽부터 (다른 책이면 1쪽부터)
+  const k = book?.isbn || book?.title; if (!k || !d) return 1;
+  const prev = d.assigns.filter(x => (x.book?.isbn || x.book?.title) === k).sort((x, y) => y.to_page - x.to_page)[0];
+  return prev ? prev.to_page + 1 : 1;
+}
 function renderGAssign(){
   const box = $('gaBody'), g = gCur(), d = gData();
   if (!sbUser) return gNeedLogin(box);
   if (!g || !isLead(g)){ location.replace('#groups'); return; }
   const last = d?.a;
-  gaDraft ||= (() => { const from = last && (!g.book || last.book?.isbn === g.book?.isbn) ? last.to_page + 1 : 1; return { book: last?.book || g.book || null, from, to: from + 59, due: 1, time: 1, q: g.kind === 'class' ? 2 : 1, len: g.kind === 'class' ? 300 : 0 }; })();
+  gaDraft ||= (() => { const book = last?.book || g.book || null, from = gNextFrom(d, book); return { book, from, to: from + 59, due: 1, time: 1, q: g.kind === 'class' ? 2 : 1, len: g.kind === 'class' ? 300 : 0 }; })();
   const k = gaDraft, span = k.to - k.from + 1, dues = [3, 7, 14], dueDate = addDays(today0(), dues[k.due]);
   const dd = x => `${x.getMonth() + 1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`;
   const K = KINDS[g.kind];
   box.innerHTML = `<div class="gform2">
-    <div class="garow"><div><small>${esc(g.name)} · ${(d?.assigns.length || 0) + 1}주차</small><button type="button" class="gbookpick slim" id="gaBook">${k.book ? `${gMini(k.book)}<span><b>${esc(gBookTitle({ book: k.book }))}</b><small>${esc(authorsOf(k.book))}${k.book.pages ? ` · ${k.book.pages}쪽` : ''}</small></span><em>변경</em>` : '<span><b>책 고르기</b></span><em>선택</em>'}</button></div>${last ? `<span class="chip2 gray">지난 분량 ~${last.to_page}쪽</span>` : ''}</div>
+    <div class="garow"><div><small>${esc(g.name)} · ${(d?.assigns.length || 0) + 1}주차</small><button type="button" class="gbookpick slim" id="gaBook">${k.book ? `${gMini(k.book)}<span><b>${esc(gBookTitle({ book: k.book }))}</b><small>${esc(authorsOf(k.book))}${k.book.pages ? ` · ${k.book.pages}쪽` : ''}</small></span><em>변경</em>` : '<span><b>책 고르기</b></span><em>선택</em>'}</button></div>${k.from > 1 ? `<span class="chip2 gray">이 책 지난 분량 ~${k.from - 1}쪽</span>` : last ? '<span class="chip2 gray">새 책</span>' : ''}</div>
     <label>읽을 쪽수</label><div class="gpgs">${[['from', '시작 쪽'], ['to', '끝 쪽']].map(([id, l]) => `<div><small>${l}</small><div class="pm"><button type="button" data-ga="${id}:-5">−</button><button type="button" class="v" data-gaset="${id}">${k[id]}</button><button type="button" data-ga="${id}:5">+</button></div></div>`).join('<span class="tilde">~</span>')}</div>
     <p class="gsub" style="margin:6px 0 0">총 ${span}쪽 · 기한까지 하루 약 ${Math.ceil(span / dues[k.due])}쪽</p>
     <label>기한</label><div class="gdues">${dues.map((n, i) => `<button type="button" data-gad="${i}" aria-pressed="${k.due === i}"><b>${n === 7 ? '1주' : n === 14 ? '2주' : n + '일'} 뒤</b><small>${dd(addDays(today0(), n))}</small></button>`).join('')}</div>
@@ -4406,7 +4450,7 @@ $('gaBody').addEventListener('click', async e => {
   const tm = e.target.closest('[data-gat]'); if (tm){ k.time = +tm.dataset.gat; return renderGAssign(); }
   const q = e.target.closest('[data-gaq]'); if (q){ k.q = Math.max(0, Math.min(5, k.q + +q.dataset.gaq)); return renderGAssign(); }
   const l = e.target.closest('[data-gal]'); if (l){ k.len = +l.dataset.gal; return renderGAssign(); }
-  if (e.target.closest('#gaBook')) return gBookSheet(b => { k.book = b; k.from = 1; k.to = Math.min(60, b.pages || 60); renderGAssign(); });
+  if (e.target.closest('#gaBook')) return gBookSheet(b => { k.book = b; k.from = gNextFrom(gData(), b); k.to = b.pages ? Math.min(b.pages, k.from + 59) : k.from + 59; renderGAssign(); });
   if (e.target.closest('#gaGo')){
     const g = gCur(), d = gData(); if (!k.book) return toast('읽을 책을 골라주세요');
     const due = addDays(today0(), [3, 7, 14][k.due]); due.setHours(k.time ? 23 : 21, k.time ? 59 : 0, 0, 0);
@@ -4416,7 +4460,7 @@ $('gaBody').addEventListener('click', async e => {
     e.target.disabled = false;
     if (error) return toast('숙제를 내지 못했어요: ' + error.message);
     if (!g.book || g.book.isbn !== book.isbn){ sb.from('groups').update({ book }).eq('id', g.id).then(() => {}); g.book = book; }
-    gaDraft = null; toast(g.kind === 'class' ? '숙제를 냈어요' : '함께 읽을 분량을 정했어요'); await loadGroup(g.id, true); location.hash = 'groups';
+    gaDraft = null; toast(g.kind === 'class' ? '숙제를 냈어요' : '함께 읽을 분량을 정했어요'); (grp.asel ||= store.get('grpAsel', {}))[g.id] = ''; await loadGroup(g.id, true); location.hash = 'groups';
   }
 });
 
@@ -4460,7 +4504,7 @@ $('gqBody').addEventListener('click', async e => {
   const p = e.target.closest('[data-gqp]');
   if (p){ const q = d.qs.find(x => x.id === +p.dataset.gqp); const { error } = await sb.from('group_questions').update({ pinned: !q.pinned }).eq('id', q.id); if (!error){ q.pinned = !q.pinned; renderGQ(); } return; }
   const dl = e.target.closest('[data-gqd]');
-  if (dl){ const id = +dl.dataset.gqd; const { error } = await sb.from('group_questions').delete().eq('id', id); if (error) return toast('지우지 못했어요'); d.qs = d.qs.filter(x => x.id !== id); renderGQ(); }
+  if (dl){ const id = +dl.dataset.gqd; const { error } = await sb.from('group_questions').delete().eq('id', id); if (error) return toast('지우지 못했어요'); d.qs = d.qs.filter(x => x.id !== id); d.allQs = d.allQs.filter(x => x.id !== id); renderGQ(); }
 });
 function gqReplies(id){
   const d = gData(), q = d.qs.find(x => x.id === id); if (!q) return;
@@ -4481,7 +4525,7 @@ $('gqForm').addEventListener('submit', async e => {
   const { data, error } = await sb.from('group_questions').insert({ group_id: g.id, assignment_id: d.a.id, page, body: t, pinned: lead }).select('*').single();
   $('gqSend').disabled = false;
   if (error) return toast('질문을 남기지 못했어요');
-  d.qs.push(data); $('gqIn').value = ''; $('gqPage').value = ''; renderGQ();
+  d.qs.push(data); d.allQs.push(data); $('gqIn').value = ''; $('gqPage').value = ''; renderGQ();
   const my = d.qs.filter(q => q.user_id === sbUser.id).length;
   if (!lead && d.a.q_count && my === d.a.q_count) toast('질문 과제를 다 했어요! 👏');
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
