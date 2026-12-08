@@ -668,6 +668,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .hsearch input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);height:48px}
 .hsearch input::placeholder{color:#8793A0}.hsearch input::-webkit-search-cancel-button{display:none}
 .hsearch button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.gform label .gfind{float:right;border:0;background:none;padding:0;color:var(--acc);font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -4090,8 +4091,10 @@ function checkin(quiet){
 
 const curPlan = () => gs.plan || null;
 const makeEnds = (from, to, n) => Array.from({ length: n }, (_, i) => Math.round(from + (to - from) * (i + 1) / n));
+// 목표 책: 서재에 있으면 서재 책, 없으면(빌린 책·검색한 책) 목표 안에 저장한 책
+const planBook = p => p ? findBook(p.isbn) || p.book || null : null;
 function planState(p){
-  const b = findBook(p.isbn), i = dayDiff(p.start, todayS()), n = p.days - 1;
+  const b = planBook(p), i = dayDiff(p.start, todayS()), n = p.days - 1;
   const cur = b?.pages ? curPage(b) : 0, total = b?.pages || p.total;
   const base = { b, i, n, cur, total, finished: cur >= total };
   if (i < n){
@@ -4100,9 +4103,11 @@ function planState(p){
   }
   return { ...base, kind: i === n ? 'review' : 'late' };
 }
-function startPlan(b, days, from){
-  b.status = 'reading'; b.page = from; b.progress = Math.round(from / b.pages * 100); b.touched = Date.now(); saveLib();
-  gs.plan = { id: Date.now().toString(36), isbn: b.isbn, title: b.title, days, start: todayS(), from, total: b.pages, ends: makeEnds(from, b.pages, days - 1), log: {} };
+function startPlan(b, days, from, tag){
+  const inLib = findBook(b.isbn) === b;
+  if (inLib){ b.status = 'reading'; b.page = from; b.progress = Math.round(from / b.pages * 100); b.touched = Date.now(); saveLib(); }
+  gs.plan = { id: Date.now().toString(36), isbn: b.isbn, title: b.title, days, start: todayS(), from, total: b.pages, ends: makeEnds(from, b.pages, days - 1), log: {},
+    ...(inLib ? {} : { book: { isbn: b.isbn, title: b.title, authors: b.authors || [], publisher: b.publisher || '', cover: b.cover || '', pages: b.pages, page: from, status: 'reading', tag: tag || '' } }) };
   gs.pref = { days }; saveGoal();
 }
 function rebase(p, days){   // 오늘부터 남은 쪽수를 남은 읽기 날에 다시 나눠요. 지난 날은 실제로 읽은 데까지로 맞춰요
@@ -4127,20 +4132,20 @@ function extendPlan(k = 3){
   toast(`${k}일 늘렸어요 · ${fmtD(addDays(dOf(p.start), p.days - 1))}까지`);
 }
 function setPlanPage(n){
-  const p = curPlan(), b = p && findBook(p.isbn); if (!b?.pages) return;
+  const p = curPlan(), b = planBook(p); if (!b?.pages) return;
   b.page = Math.max(0, Math.min(b.pages, n)); b.progress = Math.round(b.page / b.pages * 100); b.touched = Date.now();
   if (b.page >= b.pages && b.status !== 'done'){ b.status = 'done'; toast('끝까지 읽었어요! 이제 독후감만 남았어요'); }
-  saveLib(); (p.log ||= {})[todayS()] = b.page; saveGoal();
+  if (findBook(p.isbn) === b) saveLib(); (p.log ||= {})[todayS()] = b.page; saveGoal();
 }
 function planPageSheet(){
-  const p = curPlan(), b = p && findBook(p.isbn); if (!b?.pages) return;
+  const p = curPlan(), b = planBook(p); if (!b?.pages) return;
   sheet(`<h3>몇 쪽까지 읽었나요?</h3><form class="inrow" id="gpForm"><input class="inp" id="gpIn" inputmode="numeric" value="${curPage(b)}" aria-label="읽은 쪽수"><button class="sbtn">확인</button></form><p style="margin:8px 0 0;color:var(--mute);font-size:13px">전체 ${b.pages}쪽</p>`, s => {
     const i = s.querySelector('#gpIn'); i.select();
     s.querySelector('#gpForm').addEventListener('submit', e => { e.preventDefault(); const n = parseInt(i.value, 10); if (isNaN(n)) return; setPlanPage(n); closeSheet(); goalRefresh(); });
   });
 }
 function writeForPlan(){
-  const p = curPlan(), b = p && findBook(p.isbn); if (!p) return;
+  const p = curPlan(), b = planBook(p); if (!p) return;
   const d = reviews.find(r => r.isbn === p.isbn && r.status === 'draft');
   if (d) draft = structuredClone(d);
   else { draft = newDraft(); const bk = b || { title: p.title, isbn: p.isbn }; draft.isbn = p.isbn; draft.book = pickBook(bk); }
@@ -4196,6 +4201,7 @@ function goalAct(k){
   if (k === 'stop') return stopPlan();
   goalRefresh();
 }
+document.addEventListener('click', e => { if (e.target.closest('[data-gsearch]') && view === 'goal') return goalSearch(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && (view === 'home' || view === 'goal' || b.closest('#goalPop'))) goalAct(b.dataset.g); });
 $('goalPill').addEventListener('click', goalPopup);
 
@@ -4225,21 +4231,53 @@ function renderGoal(){
   box.innerHTML = planCard + streakCard + hist;
   if (!p) bindGoalForm();
 }
-function goalCands(){ return lib.filter(b => owns(b) && b.status !== 'done').sort((x, y) => (y.status === 'reading') - (x.status === 'reading') || (y.touched || y.addedAt || 0) - (x.touched || x.addedAt || 0)); }
+let goalLoansAt = 0;
+function goalCands(){   // 내 책(다 안 읽은 것) · 빌린 책 · 갖고 싶은 책 · 검색해서 고른 책
+  const by = (x, y) => (y.status === 'reading') - (x.status === 'reading') || (y.touched || y.addedAt || 0) - (x.touched || x.addedAt || 0);
+  const out = [], seen = new Set(), put = (b, tag) => { if (b?.isbn && !seen.has(b.isbn)){ seen.add(b.isbn); out.push({ b, tag }); } };
+  if (gsel?.extra) put(gsel.extra, '검색한 책');
+  lib.filter(b => owns(b) && b.status !== 'done').sort(by).forEach(b => put(b, badgeOf(b.status)));
+  if (sbUser) loans.filter(l => l.borrower === sbUser.id && l.status === 'active').forEach(l => put(findBook(l.isbn) || { isbn: l.isbn, ...(l.book || {}) }, `빌린 책${l.due ? ` · 반납 ${l.due.slice(5).replace('-', '/')}` : ''}`));
+  lib.filter(b => !owns(b) && b.status !== 'done').sort(by).forEach(b => put(b, '갖고 싶은 책'));
+  return out;
+}
+const goalBook = isbn => goalCands().find(c => c.b.isbn === isbn);
+function goalSearch(){
+  sheet(`<h3>목표로 읽을 책 찾기</h3><form id="gsForm" class="inrow"><input class="inp" id="gsIn" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gsOut"><p class="gsub" style="margin:10px 0 0">도서관에서 빌릴 책, 아직 없는 책도 목표로 세울 수 있어요.</p></div>`, s => {
+    const inp = s.querySelector('#gsIn'); inp.focus(); let list = [];
+    s.querySelector('#gsForm').addEventListener('submit', async e => {
+      e.preventDefault(); const q = inp.value.trim(); if (!q) return;
+      const out = s.querySelector('#gsOut'); out.innerHTML = '<p class="gsub" style="margin:10px 0 0">찾는 중…</p>';
+      const isbn = normalize(q);
+      list = isbn ? [(await lookup(isbn).catch(() => ({}))).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q);
+      out.innerHTML = list.length ? `<div class="cands">${list.map((b, i) => `<button class="cand" data-gs="${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`
+        : '<p class="gsub" style="margin:10px 0 0">검색 결과가 없어요. 검색어를 바꿔보세요.</p>';
+    });
+    s.querySelector('#gsOut').addEventListener('click', e => {
+      const t = e.target.closest('[data-gs]'); if (!t) return;
+      const b = list[+t.dataset.gs]; closeSheet();
+      const own = findBook(b.isbn);
+      gsel = { ...(gsel || { days: gs.pref.days || 7 }), isbn: b.isbn, extra: own ? null : { ...b } };
+      renderGoal();
+      if (!own && !b.pages) Promise.allSettled([fromSeoji(b.isbn)]).then(([r]) => { const n = r.value?.pages; if (n && gsel?.extra?.isbn === b.isbn){ gsel.extra.pages = n; if (view === 'goal' && !curPlan()) renderGoal(); } });
+    });
+  });
+}
 function goalForm(){
+  if (sbUser && Date.now() - goalLoansAt > 60e3){ goalLoansAt = Date.now(); loadLoans().then(() => { if (view === 'goal' && !curPlan()) renderGoal(); }).catch(() => {}); }
   const c = goalCands();
-  if (!gsel || !c.some(b => b.isbn === gsel.isbn)) gsel = { days: gs.pref.days || 7, isbn: c[0]?.isbn || '' };
-  if (!c.length) return `<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:17px">목표 세우기</h2><p class="gsub" style="margin:0 0 12px">서재에 아직 다 읽지 않은 책이 없어요. 읽을 책을 먼저 꽂아 주세요.</p><a class="sbtn gfull" href="#scan">책 스캔하기</a></section>`;
+  if (!gsel || !c.some(x => x.b.isbn === gsel.isbn)) gsel = { days: gsel?.days || gs.pref.days || 7, isbn: c[0]?.b.isbn || '', extra: gsel?.extra || null };
+  if (!c.length) return `<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:17px">목표 세우기</h2><p class="gsub" style="margin:0 0 12px">읽을 책을 골라주세요. 내 책이 아니어도 돼요 — 빌린 책, 도서관 책, 사고 싶은 책 모두 괜찮아요.</p><button type="button" class="sbtn gfull" data-gsearch>읽을 책 찾기</button></section>`;
   return `<section class="card gform" style="margin:0"><h2 style="margin:0;font-size:17px">목표 세우기</h2>
     <label>기간</label><div class="chips" id="gDays">${GOAL_DAYS.map(([d, l]) => `<button type="button" data-d="${d}" aria-pressed="${gsel.days === d}">${l}에 한 권</button>`).join('')}</div>
-    <label>목표 책</label><div class="gpick" id="gPick">${c.map(b => `<button type="button" data-i="${esc(b.isbn)}" aria-pressed="${gsel.isbn === b.isbn}">${gMini(b)}<span style="flex:1;min-width:0"><b>${esc(b.title)}</b><small>${esc(badgeOf(b.status))}${b.pages ? ` · ${curPage(b)}/${b.pages}쪽` : ' · 쪽수 모름'}</small></span></button>`).join('')}</div>
+    <label>목표 책 <button type="button" class="gfind" data-gsearch>다른 책 찾기</button></label><div class="gpick" id="gPick">${c.map(({ b, tag }) => `<button type="button" data-i="${esc(b.isbn)}" aria-pressed="${gsel.isbn === b.isbn}">${gMini(b)}<span style="flex:1;min-width:0"><b>${esc(b.title)}</b><small>${esc(tag)}${b.pages ? ` · ${b.page != null || b.progress ? curPage(b) : 0}/${b.pages}쪽` : ' · 쪽수 모름'}</small></span></button>`).join('')}</div>
     <div id="gPages"></div><div class="gprev" id="gPrev"></div>
     <button class="sbtn gfull" id="gGo" style="margin-top:12px">이 계획으로 시작</button></section>`;
 }
 function bindGoalForm(){
   const box = $('goalBody'); if (!box.querySelector('#gGo')) return;
   const drawPages = () => {
-    const b = findBook(gsel.isbn); if (!b) return;
+    const b = goalBook(gsel.isbn)?.b; if (!b) return;
     $('gPages').innerHTML = `<label>쪽수</label><div class="inrow"><input class="inp" id="gTot" inputmode="numeric" placeholder="전체 쪽수" aria-label="전체 쪽수" value="${b.pages || ''}"><input class="inp" id="gFrom" inputmode="numeric" placeholder="시작 쪽" aria-label="이미 읽은 쪽수" value="${b.pages ? curPage(b) : 0}"></div><p class="gsub" style="margin:6px 0 0">왼쪽은 전체 쪽수, 오른쪽은 이미 읽은 쪽수예요</p>`;
     $('gTot').addEventListener('input', drawPrev); $('gFrom').addEventListener('input', drawPrev);
     drawPrev();
@@ -4254,11 +4292,11 @@ function bindGoalForm(){
   box.querySelector('#gDays').addEventListener('click', e => { const d = e.target.closest('[data-d]'); if (!d) return; gsel.days = +d.dataset.d; box.querySelectorAll('#gDays [data-d]').forEach(x => x.setAttribute('aria-pressed', x === d)); drawPrev(); });
   box.querySelector('#gPick').addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; gsel.isbn = d.dataset.i; box.querySelectorAll('#gPick [data-i]').forEach(x => x.setAttribute('aria-pressed', x === d)); drawPages(); });
   box.querySelector('#gGo').addEventListener('click', () => {
-    const b = findBook(gsel.isbn), { tot, from } = vals();
+    const g = goalBook(gsel.isbn), b = g?.b, { tot, from } = vals();
     if (!b) return toast('목표 책을 골라주세요');
     if (!tot || tot < 10 || tot > 5000) return $('gTot').focus(), toast('전체 쪽수를 넣어주세요');
     if (from >= tot) return toast('이미 다 읽은 책이에요. 다른 책을 골라주세요');
-    b.pages = tot; startPlan(b, gsel.days, from); gsel = null;
+    b.pages = tot; startPlan(b, gsel.days, from, g.tag); gsel = null;
     toast(`시작! 오늘은 ${gs.plan.ends[0]}쪽까지 읽어요`); renderGoal(); window.scrollTo(0, 0);
   });
   drawPages();
