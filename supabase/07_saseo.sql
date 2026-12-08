@@ -87,7 +87,7 @@ end $$;
 -- 국립중앙도서관에서 받아오기 (분야 4개 × 최근 추천 15권)
 create or replace function public.refresh_saseo() returns text
 language plpgsql security definer set search_path = public, extensions as $$
-declare k text; dr int; r extensions.http_response; total int := 0; cats int := 0; got int; msg text;
+declare k text; url text; dr int; r extensions.http_response; total int := 0; cats int := 0; got int; msg text;
 begin
   select value into k from private.app_secrets where name = 'nl_open_api_key';
   if k is null then
@@ -95,13 +95,19 @@ begin
       on conflict (id) do update set ok = false, message = excluded.message, updated_at = now();
     return '인증키가 없어요. private.app_secrets에 nl_open_api_key를 넣어주세요';
   end if;
-  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '20');
+  -- 해외에 있는 Supabase 서버에서 한국 서버로 연결하면 1초를 넘길 때가 있어서 기다리는 시간을 늘리고 한 번 더 시도해요
+  perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '15000');
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '30000');
   begin
     foreach dr in array array[11, 6, 5, 4] loop
-      select * into r from extensions.http_get(
-        'https://nl.go.kr/NL/search/openApi/saseoApi.do?key=' || k ||
+      url := 'https://www.nl.go.kr/NL/search/openApi/saseoApi.do?key=' || k ||
         '&startRowNumApi=1&endRowNumApi=15&drCode=' || dr ||
-        '&start_date=' || to_char(now() - interval '2 years', 'YYYYMMDD') || '&end_date=' || to_char(now(), 'YYYYMMDD'));
+        '&start_date=' || to_char(now() - interval '2 years', 'YYYYMMDD') || '&end_date=' || to_char(now(), 'YYYYMMDD');
+      begin
+        select * into r from extensions.http_get(url);
+      exception when others then
+        select * into r from extensions.http_get(replace(url, 'https://www.', 'https://'));
+      end;
       if r.status <> 200 then raise exception '국립중앙도서관 응답 오류 (HTTP %)', r.status; end if;
       got := private.saseo_ingest(dr, r.content);
       total := total + got; if got > 0 then cats := cats + 1; end if;
