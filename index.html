@@ -3753,7 +3753,7 @@ async function loadSaseo(){
     const { data, error } = await sb.from('saseo_books').select('*').order('rank').limit(200);
     if (error || !data) return;
     const lists = {}; let at = 0;
-    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [saseoAuthor(r.author)].filter(Boolean) : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
+    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [saseoAuthor(r.author)].filter(Boolean) : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', pages: +r.pages || 0, ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
       at = Math.max(at, Date.parse(r.updated_at) || 0); }
     saseo = { lists, at, checked: saseo.checked }; store.set('saseoCache', saseo);
     if (view === 'home') drawSaseo();
@@ -3764,14 +3764,14 @@ function drawSaseo(){
   $('saseoSec').classList.toggle('hide', !cats.length); if (!cats.length) return;
   const ym = cats.map(([k]) => lists[k][0]?.ym).find(Boolean); $('saseoAt').textContent = ym ? `${ym} 추천` : '';
   $('saseoRows').innerHTML = cats.map(([k, l]) => `<div class="sas-cat"><h3>${l}<small>${lists[k].length}권</small></h3>
-    <div class="pop-row">${lists[k].map((b, i) => `<button class="pop-bk" data-sas="${k}:${i}">${cover(b, b.isbn && findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(b.title)}</span><span class="a">${esc(b.authors.join(', '))}</span></button>`).join('')}</div></div>`).join('');
+    <div class="pop-row">${lists[k].map((b, i) => `<button class="pop-bk" data-sas="${k}:${i}">${cover(b, b.isbn && findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(b.title)}</span><span class="a">${esc([b.authors.join(', '), b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div></div>`).join('');
 }
 $('saseoRows').addEventListener('click', async e => {
   const t = e.target.closest('[data-sas]'); if (!t) return;
   const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
   const own = b.isbn && findBook(b.isbn); if (own) return openResult(own, true);
   if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 6px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
-  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
+  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   openResult(book, false);
   try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'desc', 'title', 'authors'].includes(k)) book[k] = v; if (!book.desc && full.desc) book.desc = full.desc; renderResult(); } } catch {}
 });
