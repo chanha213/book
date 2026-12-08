@@ -3743,7 +3743,7 @@ $('popRow').addEventListener('click', async e => {
 
 /* ---------- 사서 추천 (국립중앙도서관 · 07_saseo.sql이 서버에서 매일 받아와요) ---------- */
 const SASEO_CATS = [[11, '문학'], [6, '인문'], [5, '사회'], [4, '자연과학']];
-let saseo = store.get('saseoCache', { lists: {}, at: 0, checked: 0 }), saseoLoading = null;
+let saseo = store.get('saseoCache2', { lists: {}, at: 0, checked: 0 }), saseoLoading = null;
 const saseoAuthor = a => String(a || '').split(/[;\/]/)[0].replace(/^\s*(지은이|글|저자|지음)\s*[:：]\s*/, '').replace(/\s*(지음|지은이|저|글|소설|장편소설|시집|엮음|편저|외)\s*$/g, '').replace(/\s*(지음|저|글|소설)\s*$/, '').trim();
 async function loadSaseo(){
   const has = Object.values(saseo.lists || {}).some(l => l.length);
@@ -3755,7 +3755,7 @@ async function loadSaseo(){
     const lists = {}; let at = 0;
     for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [saseoAuthor(r.author)].filter(Boolean) : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', pages: +r.pages || 0, ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
       at = Math.max(at, Date.parse(r.updated_at) || 0); }
-    saseo = { lists, at, checked: saseo.checked }; store.set('saseoCache', saseo);
+    saseo = { lists, at, checked: saseo.checked }; store.set('saseoCache2', saseo);
     if (view === 'home') drawSaseo();
   })().finally(() => { saseoLoading = null; });
 }
