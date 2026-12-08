@@ -3750,7 +3750,7 @@ async function loadSaseo(){
     const { data, error } = await sb.from('saseo_books').select('*').order('rank').limit(200);
     if (error || !data) return;
     const lists = {}; let at = 0;
-    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title, authors: r.author ? [r.author.replace(/\s*(지음|지은이|저|글)\s*$/, '')] : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
+    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [r.author.replace(/\s*(지음|지은이|저|글)\s*$/, '')] : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
       at = Math.max(at, Date.parse(r.updated_at) || 0); }
     saseo = { lists, at, checked: saseo.checked }; store.set('saseoCache', saseo);
     if (view === 'home') drawSaseo();
