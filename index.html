@@ -646,6 +646,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .rw-style .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
 .ulhl{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)}.ulhl input{width:20px;height:20px;accent-color:var(--acc)}
 .ulhl .mk{background:linear-gradient(transparent 52%,#FFE16A 52%);font-weight:700}
+.sas-cat{margin-top:6px}.sas-cat+.sas-cat{margin-top:18px}
+.sas-cat h3{margin:0 0 10px;font-size:15px;display:flex;align-items:baseline;gap:6px}.sas-cat h3 small{font-size:12px;font-weight:500;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -719,10 +721,9 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
     <div class="chips pop-chips" id="popChips" role="tablist" aria-label="분야"></div>
     <div class="pop-row" id="popRow"></div>
     <p class="pop-src">도서관 정보나루 · 최근 30일 전국 공공도서관 대출 순위예요</p></div>
-  <div id="saseoSec" class="hide"><div class="sec"><h2>사서 추천</h2><small id="saseoAt" style="color:var(--mute);font-size:12px"></small></div>
-    <div class="chips pop-chips" id="saseoChips" role="tablist" aria-label="분야"></div>
-    <div class="pop-row" id="saseoRow"></div>
-    <p class="pop-src">국립중앙도서관 사서들이 고른 책이에요</p></div>
+  <div id="saseoSec" class="hide"><div class="sec"><h2>사서 추천 도서</h2><small id="saseoAt" style="color:var(--mute);font-size:12px"></small></div>
+    <div id="saseoRows"></div>
+    <p class="pop-src">국립중앙도서관 사서들이 분야별로 고른 책이에요</p></div>
 </div></section>
 
 <!-- 02 스캔 -->
@@ -3742,15 +3743,17 @@ $('popRow').addEventListener('click', async e => {
 
 /* ---------- 사서 추천 (국립중앙도서관 · 07_saseo.sql이 서버에서 매일 받아와요) ---------- */
 const SASEO_CATS = [[11, '문학'], [6, '인문'], [5, '사회'], [4, '자연과학']];
-let saseo = store.get('saseoCache', { lists: {}, at: 0, checked: 0 }), saseoCat = 11, saseoLoading = null;
+let saseo = store.get('saseoCache', { lists: {}, at: 0, checked: 0 }), saseoLoading = null;
+const saseoAuthor = a => String(a || '').split(/[;\/]/)[0].replace(/^\s*(지은이|글|저자|지음)\s*[:：]\s*/, '').replace(/\s*(지음|지은이|저|글|소설|장편소설|시집|엮음|편저|외)\s*$/g, '').replace(/\s*(지음|저|글|소설)\s*$/, '').trim();
 async function loadSaseo(){
-  if (!sb || saseoLoading || Date.now() - (saseo.checked || 0) < 30 * 60e3) return;
+  const has = Object.values(saseo.lists || {}).some(l => l.length);
+  if (!sb || saseoLoading || Date.now() - (saseo.checked || 0) < (has ? 30 * 60e3 : 30e3)) return;
   saseoLoading = (async () => {
     saseo.checked = Date.now();
     const { data, error } = await sb.from('saseo_books').select('*').order('rank').limit(200);
     if (error || !data) return;
     const lists = {}; let at = 0;
-    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [r.author.replace(/\s*(지음|지은이|저|글)\s*$/, '')] : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
+    for (const r of data){ (lists[r.dr_code] ||= []).push({ isbn: r.isbn || '', title: r.title.split(' : ')[0].trim(), authors: r.author ? [saseoAuthor(r.author)].filter(Boolean) : [], publisher: r.publisher || '', date: r.publish_year ? String(r.publish_year) : '', cover: r.cover || '', desc: r.contents || '', ym: r.recom_year ? `${r.recom_year}년 ${r.recom_month || ''}월`.replace(' 월', '') : '' });
       at = Math.max(at, Date.parse(r.updated_at) || 0); }
     saseo = { lists, at, checked: saseo.checked }; store.set('saseoCache', saseo);
     if (view === 'home') drawSaseo();
@@ -3759,15 +3762,13 @@ async function loadSaseo(){
 function drawSaseo(){
   const lists = saseo.lists || {}, cats = SASEO_CATS.filter(([k]) => lists[k]?.length);
   $('saseoSec').classList.toggle('hide', !cats.length); if (!cats.length) return;
-  if (!lists[saseoCat]?.length) saseoCat = cats[0][0];
-  const ym = lists[saseoCat][0]?.ym; $('saseoAt').textContent = ym ? `${ym} 추천` : '';
-  $('saseoChips').innerHTML = cats.map(([k, l]) => `<button role="tab" aria-pressed="${saseoCat === k}" aria-selected="${saseoCat === k}" data-sc="${k}">${l}</button>`).join('');
-  $('saseoRow').innerHTML = lists[saseoCat].map((b, i) => `<button class="pop-bk" data-sas="${i}">${cover(b, b.isbn && findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(b.title)}</span><span class="a">${esc(b.authors.join(', '))}</span></button>`).join('');
+  const ym = cats.map(([k]) => lists[k][0]?.ym).find(Boolean); $('saseoAt').textContent = ym ? `${ym} 추천` : '';
+  $('saseoRows').innerHTML = cats.map(([k, l]) => `<div class="sas-cat"><h3>${l}<small>${lists[k].length}권</small></h3>
+    <div class="pop-row">${lists[k].map((b, i) => `<button class="pop-bk" data-sas="${k}:${i}">${cover(b, b.isbn && findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(b.title)}</span><span class="a">${esc(b.authors.join(', '))}</span></button>`).join('')}</div></div>`).join('');
 }
-$('saseoChips').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; saseoCat = +b.dataset.sc; drawSaseo(); $('saseoRow').scrollLeft = 0; });
-$('saseoRow').addEventListener('click', async e => {
+$('saseoRows').addEventListener('click', async e => {
   const t = e.target.closest('[data-sas]'); if (!t) return;
-  const b = saseo.lists[saseoCat]?.[+t.dataset.sas]; if (!b) return;
+  const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
   const own = b.isbn && findBook(b.isbn); if (own) return openResult(own, true);
   if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 6px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
