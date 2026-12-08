@@ -71,10 +71,11 @@ begin
   x := xmlparse(document doc);
   err := (xpath('//error/msg/text()', x))[1]::text;
   if err is not null then raise exception '국립중앙도서관 오류: %', err; end if;
-  create temp table if not exists _saseo_tmp (no int, isbn text, title text, author text, publisher text, py int, cover text, contents text, ry int, rm int) on commit drop;
+  drop table if exists _saseo_tmp;
+  create temp table _saseo_tmp (no numeric, isbn text, title text, author text, publisher text, py int, cover text, contents text, ry int, rm int) on commit drop;
   truncate _saseo_tmp;
   insert into _saseo_tmp
-  select nullif(substring(coalesce(private.xml_field(it, 'recomNo'), private.xml_field(it, 'recom_no'), '') from '\d+'), '')::int,
+  select nullif(substring(coalesce(private.xml_field(it, 'recomNo'), private.xml_field(it, 'recom_no'), '') from '\d+'), '')::numeric,   -- 최근 추천번호는 20자리라 numeric
     substring(coalesce(private.xml_field(it, 'recomisbn'), private.xml_field(it, 'recome_isbn'), private.xml_field(it, 'recom_isbn'), '') from '97[89]\d{10}'),
     private.saseo_text(coalesce(private.xml_field(it, 'recomtitle'), private.xml_field(it, 'recom_title'))),
     private.saseo_text(coalesce(private.xml_field(it, 'recomauthor'), private.xml_field(it, 'recom_author'))),
