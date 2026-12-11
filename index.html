@@ -1666,6 +1666,54 @@ async function loadCoverBmp(b, token){
     return bm.width < 40 || bm.height < 40 ? null : bm;   // 표지 없음 대신 오는 1×1 그림은 버려요
   } catch { return null; }
 }
+function coverColors(bm){   // 표지 그림에서 바탕색(평균)과 강조색(가장 진한 색들)을 뽑아요
+  const cv = document.createElement('canvas'); cv.width = 24; cv.height = 36; const g = cv.getContext('2d'); g.drawImage(bm, 0, 0, 24, 36);
+  const px = g.getImageData(0, 0, 24, 36).data, all = [];
+  for (let i = 0; i < px.length; i += 4){ const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); all.push([r, gg, b, mx ? (mx - mn) / mx : 0, (r * 299 + gg * 587 + b * 114) / 1000]); }
+  const avg = a => a.reduce((t, p) => [t[0] + p[0], t[1] + p[1], t[2] + p[2]], [0, 0, 0]).map(v => Math.round(v / a.length));
+  const base = avg(all), sat = [...all].sort((a, b) => b[3] - a[3]).slice(0, Math.ceil(all.length * .15)), acc = avg(sat);
+  const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), lum = c => (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
+  return { bg: hex(base), acc: hex(acc), ink: lum(base) > 150 ? '#15181D' : '#FFFFFF', accInk: lum(acc) > 150 ? '#15181D' : '#FFFFFF' };
+}
+const stackK = (list, few) => Math.min(few ? .34 : .23, 990 / Math.max(1, list.reduce((t, b) => t + (parseInt(b.pages, 10) || 260), 0)));
+const stackT = (b, k, few) => Math.max(28, Math.min(few ? 112 : 84, (parseInt(b.pages, 10) || 260) * k));
+const stackHeight = (list, few) => { const k = stackK(list, few); return list.reduce((t, b) => t + stackT(b, k, few) + 2, 0); };
+function drawStack(x, d, bmps, area){   // 책 탑: 책을 눕혀 쌓고 책등이 보이게
+  const F = (w, sz, fam) => `${w} ${sz}px ${fam}, "Noto Sans KR", system-ui, sans-serif`;
+  const FAMS = [['700', '"Noto Serif KR"'], ['700', '"Noto Sans KR"'], ['400', '"Gowun Dodum"'], ['700', '"Noto Serif KR"'], ['500', '"Noto Sans KR"']];
+  const list = d.done.slice(-28), shown = list.length, hash = b => Math.abs([...String(b.isbn || b.title)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7));
+  const k = stackK(list, area.few);
+  const W = x.canvas.width; let y = area.bottom;
+  // 바닥 그림자
+  x.save(); x.translate(W / 2, area.bottom + 4); x.scale(1, .09);   // 책 탑 아래 타원 그림자
+  const sh = x.createRadialGradient(0, 0, 0, 0, 0, 480); sh.addColorStop(0, 'rgba(20,24,30,.32)'); sh.addColorStop(.7, 'rgba(20,24,30,.1)'); sh.addColorStop(1, 'rgba(20,24,30,0)');
+  x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 480, 0, Math.PI * 2); x.fill(); x.restore();
+  list.forEach((b, i) => {
+    const hv = hash(b), t = stackT(b, k, area.few), L = (area.few ? 700 : 640) + (hv % 180), off = ((hv >> 3) % 80) - 40, rot = (((hv >> 5) % 25) - 12) / 10 * Math.PI / 180;
+    const col = bmps[i] ? coverColors(bmps[i]) : (() => { const [bg, ink] = palOf(b); return { bg, ink: ink === '#F4D35E' ? '#F4D35E' : ink, acc: shadeHex(bg, -.35), accInk: '#fff' }; })();
+    const cx = W / 2 + off, top = y - t;
+    x.save(); x.translate(cx, top + t / 2); x.rotate(rot);
+    const X = -L / 2, Y = -t / 2;
+    x.save(); x.shadowColor = 'rgba(15,18,24,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 5; x.fillStyle = col.bg; x.beginPath(); x.roundRect ? x.roundRect(X, Y, L, t, 7) : x.rect(X, Y, L, t); x.fill(); x.restore();
+    const gr = x.createLinearGradient(0, Y, 0, Y + t); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.18, 'rgba(255,255,255,.05)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.28)');
+    x.fillStyle = gr; x.beginPath(); x.roundRect ? x.roundRect(X, Y, L, t, 7) : x.rect(X, Y, L, t); x.fill();
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(X, Y + 2, 5, t - 4); x.fillRect(X + L - 5, Y + 2, 5, t - 4);   // 양 끝 접힌 부분
+    // 강조 띠: 오른쪽 블록 / 왼쪽 줄 / 없음 중 하나
+    const style = hv % 3, author = String(b.authors?.[0] || '').replace(/\s*\(.*?\)/g, '').trim();
+    let tx0 = X + 26, tx1 = X + L - 22;
+    if (style === 0){ const bw = Math.min(150, L * .2); x.fillStyle = col.acc; x.fillRect(X + L - bw - 6, Y, bw, t); tx1 = X + L - bw - 22;
+      if (author){ x.fillStyle = col.accInk; x.font = F(700, Math.max(13, Math.min(24, t * .36)), '"Noto Sans KR"'); let a = author; while (a.length > 1 && x.measureText(a).width > bw - 20) a = a.slice(0, -1); x.textAlign = 'center'; x.fillText(a, X + L - bw / 2 - 6, Y + t / 2 + t * .13); x.textAlign = 'left'; } }
+    else if (style === 1){ x.fillStyle = col.acc; x.fillRect(X + 18, Y, 10, t); x.fillRect(X + 34, Y, 4, t); tx0 = X + 54; }
+    const [fw, fam] = FAMS[hv % FAMS.length], fs = Math.max(14, Math.min(area.few ? 50 : 40, t * .5));
+    if (style !== 0 && author){ x.fillStyle = col.ink; x.globalAlpha = .75; x.font = F(500, Math.max(12, fs * .6), fam); const aw = x.measureText(author).width; if (aw < L * .3){ x.textAlign = 'right'; x.fillText(author, tx1, Y + t / 2 + fs * .2); x.textAlign = 'left'; tx1 -= aw + 26; } x.globalAlpha = 1; }
+    x.fillStyle = col.ink; x.font = F(fw, fs, fam); let tt = String(b.title || '');
+    if (x.measureText(tt).width > tx1 - tx0){ while (tt.length > 1 && x.measureText(tt + '…').width > tx1 - tx0) tt = tt.slice(0, -1); tt += '…'; }
+    x.fillText(tt, tx0, Y + t / 2 + fs * .36);
+    x.restore();
+    y = top - 2;
+  });
+  return { shown, top: y };
+}
 async function wrapDraw(d, opt){
   try { await document.fonts.load('700 80px "Noto Sans KR"'); await document.fonts.ready; } catch {}
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -1692,6 +1740,22 @@ async function wrapDraw(d, opt){
   if (rows * th + gap * (rows - 1) > areaH){ th = (areaH - gap * (rows - 1)) / rows; tw = th / 1.45; }
   const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = areaTop + (areaH - (rows * th + gap * (rows - 1))) / 2;
   let token = null; try { token = (await sb?.auth.getSession())?.data?.session?.access_token || null; } catch {}
+  if (opt.style === 'stack'){
+    const sl = d.done.slice(-28);
+    try {   // 책등 글꼴(명조·고운돋움): 글꼴 목록(CSS)이 받아진 뒤, 제목에 쓰인 글자만 내려받아요(최대 5초)
+      ensureFonts(); const l = document.querySelector('link[href*="Noto+Serif+KR"]');
+      if (l && !l.sheet) await new Promise(r => { l.addEventListener('load', r, { once: true }); setTimeout(r, 3000); });
+      const txt = sl.map(b => (b.title || '') + (b.authors?.[0] || '')).join('') || '가나다';
+      await Promise.race([Promise.all(['700 40px "Noto Serif KR"', '400 40px "Gowun Dodum"', '500 40px "Noto Sans KR"'].map(f => document.fonts.load(f, txt))), new Promise(r => setTimeout(r, 5000))]);
+    } catch {}
+    const sb2 = await Promise.all(sl.map(b => loadCoverBmp(b, token)));
+    const few = sl.length <= 6, est = stackHeight(sl, few), floor = Math.round(Math.min(1600, 600 + est + (1600 - 600 - est) * .55));
+    const tg = x.createLinearGradient(0, floor, 0, 1668); tg.addColorStop(0, '#E6E0D4'); tg.addColorStop(1, '#F1EDE5'); x.fillStyle = tg; x.fillRect(0, floor, W, 1668 - floor);   // 탁자 윗면
+    x.fillStyle = 'rgba(20,24,30,.10)'; x.fillRect(0, floor, W, 3);
+    const st = drawStack(x, { ...d, done: sl }, sb2, { bottom: floor, h: 1000, few });
+    if (d.done.length > sl.length){ x.fillStyle = MUTE; x.font = F(700, 30); x.textAlign = 'center'; x.fillText(`+ ${d.done.length - sl.length}권 더`, W / 2, Math.max(600, st.top - 18)); x.textAlign = 'left'; }
+    if (!d.done.length){ x.fillStyle = MUTE; x.font = F(500, 38); x.textAlign = 'center'; x.fillText('올해의 첫 책을 기다리고 있어요', W / 2, 1100); x.textAlign = 'left'; }
+  } else {
   const bmps = await Promise.all(list.map(b => loadCoverBmp(b, token)));
   list.forEach((b, i) => {
     const X = gx + (i % cols) * (tw + gap), Y = gy + Math.floor(i / cols) * (th + gap), bm = bmps[i];
@@ -1712,8 +1776,9 @@ async function wrapDraw(d, opt){
   if (n > list.length){ const last = list.length - 1, X = gx + (last % cols) * (tw + gap), Y = gy + Math.floor(last / cols) * (th + gap);
     x.fillStyle = 'rgba(21,24,29,.62)'; rr(X, Y, tw, th, 10); x.fill(); x.fillStyle = '#fff'; x.font = F(700, Math.min(64, tw * .3)); x.textAlign = 'center'; x.fillText(`+${n - list.length + 1}`, X + tw / 2, Y + th / 2 + 20); x.textAlign = 'left'; }
   if (!n){ x.fillStyle = MUTE; x.font = F(500, 38); x.textAlign = 'center'; x.fillText('올해의 첫 책을 기다리고 있어요', W / 2, 1100); x.textAlign = 'left'; }
+  }
   // 아래: 등급과 비교
-  x.fillStyle = 'rgba(21,24,29,.12)'; x.fillRect(90, 1660, 900, 2);
+  if (opt.style !== 'stack'){ x.fillStyle = 'rgba(21,24,29,.12)'; x.fillRect(90, 1660, 900, 2); }
   x.fillStyle = INK; x.font = F(700, 44); x.fillText(d.tier[2], 90, 1740);
   x.fillStyle = MUTE; x.font = F(500, 32); x.textAlign = 'right'; x.fillText(d.tier[1], 990, 1738); x.textAlign = 'left';
   x.fillStyle = MUTE; x.font = F(500, 30); x.fillText(wrapCompare(d.n), 90, 1792);
@@ -1721,10 +1786,11 @@ async function wrapDraw(d, opt){
   x.textAlign = 'right'; x.fillStyle = MUTE; x.font = F(700, 24); x.fillText('kkotda.raphaintelligence.com', 990, 1830); x.textAlign = 'left';
   return c;
 }
-let wrapOpt = { showNick: true };
+let wrapOpt = { showNick: true, style: 'stack' };
 async function wrapSheet(){
   const d = wrapData();
   sheet(`<h3>${d.Y} 독서 결산</h3><div class="wrap-prev"><p>카드를 만드는 중…</p></div>
+    <div class="seg wrap-sty" role="radiogroup" aria-label="카드 모양" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><button role="radio" aria-checked="${wrapOpt.style === 'stack'}" data-wsty="stack">책 탑</button><button role="radio" aria-checked="${wrapOpt.style === 'grid'}" data-wsty="grid">표지 모아보기</button></div>
     <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${wrapOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
     ${d.noPages ? `<p class="wrap-note">쪽수 정보가 없는 책 ${d.noPages}권은 쪽수 합계에서 빠졌어요.</p>` : ''}
     <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>`, async s => {
@@ -1733,6 +1799,7 @@ async function wrapSheet(){
       s.querySelector('.wrap-prev').innerHTML = `<img src="${u}" alt="${d.Y}년 독서 결산 카드: ${d.n}권">`; };
     await draw();
     s.querySelector('#wrapNick').addEventListener('change', async e => { wrapOpt.showNick = e.target.checked; await draw(); });
+    s.querySelector('.wrap-sty').addEventListener('click', async e => { const b = e.target.closest('[data-wsty]'); if (!b || wrapOpt.style === b.dataset.wsty) return; wrapOpt.style = b.dataset.wsty; s.querySelectorAll('[data-wsty]').forEach(x => x.setAttribute('aria-checked', x === b)); s.querySelector('.wrap-prev').innerHTML = '<p>카드를 만드는 중…</p>'; await draw(); });
     const fname = `kkotda-${d.Y}-wrap.png`;
     const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
     s.querySelector('#wrapSave').addEventListener('click', save);
