@@ -1654,48 +1654,60 @@ function wrapCompare(n){
   if (n >= 4) return `성인 평균(3.9권)의 ${(n / 3.9).toFixed(1)}배를 읽었어요`;
   return n ? '내년엔 한 달에 한 권 어때요?' : '올해 첫 책을 꽂아 볼까요?';
 }
+/* 독서 거리: 1쪽 = 1km 로 계산한 놀이용 거리예요(카드에 규칙을 적어요). 거리는 직선 기준 대략값 */
+const TRIPS = [[325, '서울 → 부산'], [1160, '서울 → 도쿄'], [3720, '서울 → 방콕'], [8960, '서울 → 파리'], [40075, '지구 한 바퀴'], [384400, '지구 → 달'], [54600000, '지구 → 화성']];
 async function wrapDraw(d, opt){
   try { await document.fonts.load('700 80px "Noto Sans KR"'); await document.fonts.ready; } catch {}
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), F = (w, sz) => `${w} ${sz}px "Noto Sans KR", system-ui, sans-serif`;
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0E1621'); g.addColorStop(.55, '#16295A'); g.addColorStop(1, '#2A56C6'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-  // 머리
-  [[96, 118, 26, 86, '#6FB4F6'], [130, 104, 26, 100, '#6FB4F6']].forEach(([X, Y, w, h, col]) => { x.fillStyle = col; rr(X, Y, w, h, 6); x.fill(); });
-  x.save(); x.translate(184, 204); x.rotate(.24); x.fillStyle = '#9DD0FF'; rr(-14, -88, 26, 88, 6); x.fill(); x.restore();
-  x.fillStyle = '#fff'; x.fillRect(88, 210, 120, 10);
-  x.font = F(700, 52); x.fillText('꽂다', 230, 200);
-  x.font = F(500, 40); x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'right'; x.fillText(`${d.Y} 독서 결산`, W - 96, 196); x.textAlign = 'left';
-  x.fillStyle = '#fff'; x.font = F(700, 64); x.fillText(opt.showNick && profile?.nick ? `${profile.nick}님의 ${d.Y}년` : `나의 ${d.Y}년`, 96, 360);
-  // 큰 숫자
-  x.font = F(700, 300); const nw = x.measureText(String(d.n)).width; x.fillText(String(d.n), 90, 660);
-  x.font = F(700, 96); x.fillText('권', 110 + nw, 660);
-  x.font = F(500, 44); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('다 읽었어요', 100, 740);
-  // 등급
-  x.font = F(700, 46); const tt = `${d.tier[1]} · ${d.tier[2]}`, tw = x.measureText(tt).width;
-  x.fillStyle = '#F4D35E'; rr(96, 790, tw + 72, 92, 46); x.fill(); x.fillStyle = '#0E1621'; x.fillText(tt, 132, 853);
-  // 숫자 3칸
-  const stats = [[d.pages ? d.pages.toLocaleString('ko-KR') : '-', d.pages ? '쪽 읽음' : '쪽수 정보 없음'], [String(d.revs), '독후감'], [d.best >= 0 ? `${d.best + 1}월` : '-', '가장 많이 읽은 달']];
-  stats.forEach(([v, l], i) => { const X = 96 + i * 304; x.fillStyle = 'rgba(255,255,255,.1)'; rr(X, 940, 280, 200, 28); x.fill();
-    x.fillStyle = '#fff'; x.font = F(700, v.length > 6 ? 56 : 72); x.fillText(v, X + 30, 1040); x.fillStyle = 'rgba(255,255,255,.7)'; x.font = F(500, 32); x.fillText(l, X + 30, 1100); });
-  // 월별 막대
-  const mx = Math.max(1, ...d.months), bw = 888 / 12;
-  d.months.forEach((m, i) => { const h = m ? 24 + 136 * m / mx : 8, X = 96 + i * bw; x.fillStyle = i === d.best ? '#F4D35E' : 'rgba(255,255,255,.45)'; rr(X + 10, 1490 - h, bw - 20, h, 10); x.fill();
-    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 26); x.textAlign = 'center'; x.fillText(String(i + 1), X + bw / 2, 1530); x.textAlign = 'left'; });
-  // 책장 (최대 14권, 표지 대신 책등)
-  const shelf = d.done.slice(-14);
-  if (shelf.length){
-    const sw = Math.min(64, 888 / shelf.length - 6);
-    shelf.forEach((b, i) => { const [bg, ink] = palOf(b), h = 160 + ((i * 37) % 40), X = 96 + i * (sw + 6), Y = 1770 - h;
-      x.fillStyle = bg; rr(X, Y, sw, h, 6); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(X, Y, 6, h);
-      x.save(); x.translate(X + sw / 2 + 9, Y + 18); x.rotate(Math.PI / 2); x.fillStyle = ink; x.font = F(700, Math.min(26, sw * .45));
-      let t = String(b.title || ''); while (t.length > 1 && x.measureText(t).width > h - 36) t = t.slice(0, -1); if (t !== (b.title || '')) t = t.slice(0, -1) + '…'; x.fillText(t, 0, 0); x.restore(); });
-    x.fillStyle = '#fff'; x.fillRect(80, 1772, 920, 12);
-  } else { x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 40); x.fillText('아직 다 읽은 책이 없어요', 96, 1700); }
+  const km = d.pages, fmt = n => Math.round(n).toLocaleString('ko-KR');
+  // 밤하늘 배경 + 별
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05070F'); g.addColorStop(.6, '#0B1430'); g.addColorStop(1, '#13245A'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++){ x.fillStyle = `rgba(255,255,255,${.15 + rnd() * .55})`; x.beginPath(); x.arc(rnd() * W, rnd() * 1100, rnd() * 2.2 + .4, 0, 7); x.fill(); }
+  // 머리줄
+  x.fillStyle = '#6FB4F6'; x.font = F(700, 30); x.fillText('꽂다  ·  READING LOG', 80, 120);
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.textAlign = 'right'; x.fillText(String(d.Y), W - 80, 120); x.textAlign = 'left';
+  x.fillStyle = '#fff'; x.font = F(700, 54); x.fillText(opt.showNick && profile?.nick ? `${profile.nick}님의 독서 여행` : '나의 독서 여행', 80, 210);
+  // 큰 숫자: 독서 거리
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 34); x.fillText('올해 책으로 이동한 거리', 80, 300);
+  x.fillStyle = '#fff'; x.font = F(700, km >= 100000 ? 150 : 190); const kw = x.measureText(fmt(km)).width; x.fillText(fmt(km), 72, 480);
+  x.font = F(700, 72); x.fillStyle = '#F4D35E'; x.fillText('km', 92 + kw, 480);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(500, 28); x.fillText(`1쪽 = 1km로 계산했어요 · 책 ${d.n}권 · ${fmt(d.pages)}쪽${d.noPages ? ` (쪽수 모르는 책 ${d.noPages}권 제외)` : ''}`, 80, 536);
+  // 항로: 지나온 곳 → 다음 목적지
+  const done = TRIPS.filter(([k]) => km >= k), next = TRIPS.find(([k]) => km < k) || TRIPS[TRIPS.length - 1];
+  const prevK = done.length ? done[done.length - 1][0] : 0, frac = Math.max(0, Math.min(1, (km - prevK) / (next[0] - prevK || 1)));
+  const A = [110, 820], B = [970, 820], C = [540, 560];   // 아치 모양 항로
+  const pt = t => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * C[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * C[1] + t * t * B[1]];
+  x.setLineDash([4, 14]); x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(...A); x.quadraticCurveTo(...C, ...B); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = '#F4D35E'; x.lineWidth = 7; x.beginPath(); for (let t = 0; t <= frac + 1e-9; t += .01){ const [px, py] = pt(Math.min(t, frac)); t ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+  [[A, '#F4D35E'], [B, 'rgba(255,255,255,.85)']].forEach(([[px, py], col]) => { x.fillStyle = col; x.beginPath(); x.arc(px, py, 13, 0, 7); x.fill(); });
+  const [bx, by] = pt(frac); x.save(); x.translate(bx, by); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 30, 0, 7); x.fill();
+  x.fillStyle = '#2A56C6'; [[-13, -14, 7, 26], [-4, -18, 7, 30], [6, -14, 7, 26]].forEach(([X, Y, w, h]) => { rr(X, Y, w, h, 2); x.fill(); }); x.restore();
+  x.font = F(700, 32); x.fillStyle = '#fff'; x.fillText(done.length ? done[done.length - 1][1].split(' → ').pop() : '출발', A[0] - 30, 880);
+  x.textAlign = 'right'; x.fillText(next[1].split(' → ').pop(), B[0] + 30, 880); x.textAlign = 'left';
+  x.font = F(500, 28); x.fillStyle = 'rgba(255,255,255,.65)'; x.textAlign = 'center';
+  x.fillText(km >= TRIPS[TRIPS.length - 1][0] ? '화성 도착! 🚀' : `다음 목적지 ${next[1].split(' → ').pop()}까지 ${fmt(next[0] - km)}km 남았어요`, W / 2, 940); x.textAlign = 'left';
+  // 기록판 (탑승권처럼 칸을 나눠요)
+  x.fillStyle = 'rgba(255,255,255,.07)'; rr(60, 990, 960, 300, 32); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 2; x.setLineDash([10, 10]); x.beginPath(); x.moveTo(540, 1010); x.lineTo(540, 1270); x.moveTo(80, 1140); x.lineTo(1000, 1140); x.stroke(); x.setLineDash([]);
+  const longest = d.done.reduce((m, b) => (parseInt(b.pages, 10) || 0) > (parseInt(m?.pages, 10) || 0) ? b : m, null);
+  const cells = [['다 읽은 책', `${d.n}권`], ['독후감', `${d.revs}편`], ['가장 많이 읽은 달', d.best >= 0 ? `${d.best + 1}월` : '-'], ['가장 긴 여행', longest ? `${parseInt(longest.pages, 10)}쪽` : '-']];
+  cells.forEach(([l, v], i) => { const X = 100 + (i % 2) * 480, Y = 1050 + Math.floor(i / 2) * 150;
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(500, 28); x.fillText(l, X, Y); x.fillStyle = '#fff'; x.font = F(700, 56); x.fillText(v, X, Y + 66); });
+  if (longest){ x.fillStyle = 'rgba(255,255,255,.45)'; x.font = F(500, 24); let tt = String(longest.title || ''), t = `『${tt}』`; while (x.measureText(t).width > 230 && tt.length > 1){ tt = tt.slice(0, -1); t = `『${tt}…』`; } x.fillText(t, 780, 1265); }
+  // 여정 목록
+  x.fillStyle = '#fff'; x.font = F(700, 36); x.fillText('여정 기록', 80, 1370);
+  TRIPS.forEach(([k, name], i) => { const Y = 1420 + i * 62, ok = km >= k, pct = Math.min(1, km / k);
+    x.fillStyle = ok ? '#F4D35E' : 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(96, Y - 10, 14, 0, 7); x.fill();
+    if (ok){ x.strokeStyle = '#05070F'; x.lineWidth = 4; x.beginPath(); x.moveTo(89, Y - 10); x.lineTo(95, Y - 3); x.lineTo(104, Y - 17); x.stroke(); }
+    x.fillStyle = ok ? '#fff' : 'rgba(255,255,255,.7)'; x.font = F(ok ? 700 : 500, 32); x.fillText(name, 130, Y);
+    x.fillStyle = 'rgba(255,255,255,.12)'; rr(520, Y - 22, 300, 16, 8); x.fill(); x.fillStyle = ok ? '#F4D35E' : '#6FB4F6'; rr(520, Y - 22, Math.max(6, 300 * pct), 16, 8); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 26); x.textAlign = 'right'; x.fillText(ok ? '도착' : pct >= .01 ? `${Math.floor(pct * 100)}%` : pct >= .0001 ? `${(pct * 100).toFixed(2)}%` : '0.01% 미만', 1000, Y); x.textAlign = 'left'; });
   // 꼬리
-  x.fillStyle = '#fff'; x.font = F(700, 40); x.fillText(wrapCompare(d.n), 96, 1218);
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(500, 26); x.fillText('평균: 2023 국민 독서실태조사(문화체육관광부)', 96, 1262);
-  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = F(500, 32); x.textAlign = 'center'; x.fillText('kkotda.raphaintelligence.com', W / 2, 1866); x.textAlign = 'left';
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 26); x.fillText(wrapCompare(d.n) + ' · 평균: 2023 국민 독서실태조사', 80, 1846);
+  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = F(700, 28); x.fillText('kkotda.raphaintelligence.com', 80, 1892);
   return c;
 }
 let wrapOpt = { showNick: true };
