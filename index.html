@@ -1675,142 +1675,265 @@ function coverColors(bm){   // 표지 그림에서 바탕색(평균)과 강조�
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), lum = c => (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
   return { bg: hex(base), acc: hex(acc), ink: lum(base) > 150 ? '#15181D' : '#FFFFFF', accInk: lum(acc) > 150 ? '#15181D' : '#FFFFFF' };
 }
-const stackK = (list, few) => Math.min(few ? .34 : .23, 990 / Math.max(1, list.reduce((t, b) => t + (parseInt(b.pages, 10) || 260), 0)));
-const stackT = (b, k, few) => Math.max(28, Math.min(few ? 112 : 84, (parseInt(b.pages, 10) || 260) * k));
-const stackHeight = (list, few) => { const k = stackK(list, few); return list.reduce((t, b) => t + stackT(b, k, few) + 2, 0); };
-function drawStack(x, d, bmps, area){   // 책 탑: 책을 눕혀 쌓고 책등이 보이게
-  const F = (w, sz, fam) => `${w} ${sz}px ${fam}, "Noto Sans KR", system-ui, sans-serif`;
-  const FAMS = [['700', '"Noto Serif KR"'], ['700', '"Noto Sans KR"'], ['400', '"Gowun Dodum"'], ['700', '"Noto Serif KR"'], ['500', '"Noto Sans KR"']];
-  const list = d.done.slice(-28), shown = list.length, hash = b => Math.abs([...String(b.isbn || b.title)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7));
-  const k = stackK(list, area.few);
-  const W = x.canvas.width; let y = area.bottom;
-  // 바닥 그림자
-  x.save(); x.translate(W / 2, area.bottom + 4); x.scale(1, .09);   // 책 탑 아래 타원 그림자
-  const sh = x.createRadialGradient(0, 0, 0, 0, 0, 480); sh.addColorStop(0, 'rgba(20,24,30,.32)'); sh.addColorStop(.7, 'rgba(20,24,30,.1)'); sh.addColorStop(1, 'rgba(20,24,30,0)');
-  x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 480, 0, Math.PI * 2); x.fill(); x.restore();
-  list.forEach((b, i) => {
-    const hv = hash(b), t = stackT(b, k, area.few), L = (area.few ? 700 : 640) + (hv % 180), off = ((hv >> 3) % 80) - 40, rot = (((hv >> 5) % 25) - 12) / 10 * Math.PI / 180;
-    const col = bmps[i] ? coverColors(bmps[i]) : (() => { const [bg, ink] = palOf(b); return { bg, ink: ink === '#F4D35E' ? '#F4D35E' : ink, acc: shadeHex(bg, -.35), accInk: '#fff' }; })();
-    const cx = W / 2 + off, top = y - t;
-    x.save(); x.translate(cx, top + t / 2); x.rotate(rot);
-    const X = -L / 2, Y = -t / 2;
-    x.save(); x.shadowColor = 'rgba(15,18,24,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 5; x.fillStyle = col.bg; x.beginPath(); x.roundRect ? x.roundRect(X, Y, L, t, 7) : x.rect(X, Y, L, t); x.fill(); x.restore();
-    const gr = x.createLinearGradient(0, Y, 0, Y + t); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.18, 'rgba(255,255,255,.05)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.28)');
-    x.fillStyle = gr; x.beginPath(); x.roundRect ? x.roundRect(X, Y, L, t, 7) : x.rect(X, Y, L, t); x.fill();
-    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(X, Y + 2, 5, t - 4); x.fillRect(X + L - 5, Y + 2, 5, t - 4);   // 양 끝 접힌 부분
-    // 강조 띠: 오른쪽 블록 / 왼쪽 줄 / 없음 중 하나
-    const style = hv % 3, author = String(b.authors?.[0] || '').replace(/\s*\(.*?\)/g, '').trim();
-    let tx0 = X + 26, tx1 = X + L - 22;
-    if (style === 0){ const bw = Math.min(150, L * .2); x.fillStyle = col.acc; x.fillRect(X + L - bw - 6, Y, bw, t); tx1 = X + L - bw - 22;
-      if (author){ x.fillStyle = col.accInk; x.font = F(700, Math.max(13, Math.min(24, t * .36)), '"Noto Sans KR"'); let a = author; while (a.length > 1 && x.measureText(a).width > bw - 20) a = a.slice(0, -1); x.textAlign = 'center'; x.fillText(a, X + L - bw / 2 - 6, Y + t / 2 + t * .13); x.textAlign = 'left'; } }
-    else if (style === 1){ x.fillStyle = col.acc; x.fillRect(X + 18, Y, 10, t); x.fillRect(X + 34, Y, 4, t); tx0 = X + 54; }
-    const [fw, fam] = FAMS[hv % FAMS.length], fs = Math.max(14, Math.min(area.few ? 50 : 40, t * .5));
-    if (style !== 0 && author){ x.fillStyle = col.ink; x.globalAlpha = .75; x.font = F(500, Math.max(12, fs * .6), fam); const aw = x.measureText(author).width; if (aw < L * .3){ x.textAlign = 'right'; x.fillText(author, tx1, Y + t / 2 + fs * .2); x.textAlign = 'left'; tx1 -= aw + 26; } x.globalAlpha = 1; }
-    x.fillStyle = col.ink; x.font = F(fw, fs, fam); let tt = String(b.title || '');
-    if (x.measureText(tt).width > tx1 - tx0){ while (tt.length > 1 && x.measureText(tt + '…').width > tx1 - tx0) tt = tt.slice(0, -1); tt += '…'; }
-    x.fillText(tt, tx0, Y + t / 2 + fs * .36);
-    x.restore();
-    y = top - 2;
-  });
-  return { shown, top: y };
+/* ---------- 공유 카드 (디자인: ShareMonth · ShareYear) ----------
+   540×960 좌표로 그리고 2배(1080×1920)로 저장해요. 표지는 실제 표지를 쓰고, 없으면 표지 색·글자로 만들어요 */
+const CARD_FONTS = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Gowun+Batang:wght@700&family=Nanum+Myeongjo:wght@800&family=Black+Han+Sans&family=Do+Hyeon&family=Nanum+Pen+Script&display=swap';
+const CF = [["'Noto Serif KR'", 900, 0], ["'Nanum Myeongjo'", 800, 1], ["'Black Han Sans'", 400, 0], ["'Gowun Batang'", 700, 2], ["'Do Hyeon'", 400, 1]];
+async function cardFonts(text){
+  let l = document.querySelector('link[data-cardfonts]');
+  if (!l){ l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CARD_FONTS; l.dataset.cardfonts = '1'; document.head.appendChild(l); }
+  if (!l.sheet) await new Promise(r => { l.addEventListener('load', r, { once: true }); setTimeout(r, 3000); });
+  const t = (text || '') + '0123456789권쪽월년올해나는을넘겼어요하루평균읽었가장두꺼운책독후감연속기록꽂다에서내책장쌓기의·@,';
+  const fams = ['900 40px "Noto Serif KR"', '700 40px "Noto Serif KR"', '700 40px "Gowun Batang"', '800 40px "Nanum Myeongjo"', '400 40px "Black Han Sans"', '400 40px "Do Hyeon"', '400 40px "Nanum Pen Script"', '700 40px "Noto Sans KR"', '500 40px "Noto Sans KR"'];
+  await Promise.race([Promise.all(fams.map(f => document.fonts.load(f, t).catch(() => {}))), new Promise(r => setTimeout(r, 5000))]);
 }
-async function wrapDraw(d, opt){
-  try { await document.fonts.load('700 80px "Noto Sans KR"'); await document.fonts.ready; } catch {}
-  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), F = (w, sz) => `${w} ${sz}px "Noto Sans KR", system-ui, sans-serif`;
-  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-  const fmt = n => Math.round(n).toLocaleString('ko-KR'), INK = '#15181D', MUTE = '#7B8089';
-  x.fillStyle = '#F6F4EF'; x.fillRect(0, 0, W, H);
-  // 머리
-  x.fillStyle = '#2A56C6'; [[90, 92, 12, 42], [106, 84, 12, 50]].forEach(([X, Y, w, h]) => { rr(X, Y, w, h, 3); x.fill(); });
-  x.save(); x.translate(132, 134); x.rotate(.24); x.fillStyle = '#6FB4F6'; rr(-6, -42, 12, 42, 3); x.fill(); x.restore();
-  x.fillStyle = INK; x.fillRect(86, 136, 60, 5); x.font = F(700, 34); x.fillText('꽂다', 160, 130);
-  x.fillStyle = MUTE; x.font = F(500, 32); x.textAlign = 'right'; x.fillText(`${d.Y} 독서 결산`, W - 90, 128); x.textAlign = 'left';
-  // 제목과 큰 숫자
-  x.fillStyle = MUTE; x.font = F(500, 40); x.fillText(opt.showNick && profile?.nick ? `${profile.nick}님의 ${d.Y}년` : `나의 ${d.Y}년`, 90, 262);
-  x.fillStyle = INK; x.font = F(700, 190); const nw = x.measureText(String(d.n)).width; x.fillText(String(d.n), 82, 438);
-  x.font = F(700, 72); x.fillText('권', 100 + nw, 438);
-  x.fillStyle = MUTE; x.font = F(500, 34);
-  x.fillText([d.pages ? `${fmt(d.pages)}쪽` : '', `독후감 ${d.revs}편`, d.best >= 0 ? `${d.best + 1}월에 가장 많이 읽었어요` : ''].filter(Boolean).join('  ·  '), 90, 512);
-  // 표지 격자
-  const n = d.done.length, cols = n <= 3 ? Math.max(1, n) : n === 4 ? 2 : n <= 9 ? 3 : 4, maxT = cols * (cols === 4 ? 3 : cols);
-  const list = d.done.slice(-maxT).reverse(), rows = Math.max(1, Math.ceil(list.length / cols)), gap = cols >= 4 ? 26 : 34;
-  const areaW = 900, areaTop = 590, areaH = 1010;
-  let tw = (areaW - gap * (cols - 1)) / cols, th = tw * 1.45;
-  if (rows * th + gap * (rows - 1) > areaH){ th = (areaH - gap * (rows - 1)) / rows; tw = th / 1.45; }
-  const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = areaTop + (areaH - (rows * th + gap * (rows - 1))) / 2;
-  let token = null; try { token = (await sb?.auth.getSession())?.data?.session?.access_token || null; } catch {}
-  if (opt.style === 'stack'){
-    const sl = d.done.slice(-28);
-    try {   // 책등 글꼴(명조·고운돋움): 글꼴 목록(CSS)이 받아진 뒤, 제목에 쓰인 글자만 내려받아요(최대 5초)
-      ensureFonts(); const l = document.querySelector('link[href*="Noto+Serif+KR"]');
-      if (l && !l.sheet) await new Promise(r => { l.addEventListener('load', r, { once: true }); setTimeout(r, 3000); });
-      const txt = sl.map(b => (b.title || '') + (b.authors?.[0] || '')).join('') || '가나다';
-      await Promise.race([Promise.all(['700 40px "Noto Serif KR"', '400 40px "Gowun Dodum"', '500 40px "Noto Sans KR"'].map(f => document.fonts.load(f, txt))), new Promise(r => setTimeout(r, 5000))]);
-    } catch {}
-    const sb2 = await Promise.all(sl.map(b => loadCoverBmp(b, token)));
-    const few = sl.length <= 6, est = stackHeight(sl, few), floor = Math.round(Math.min(1600, 600 + est + (1600 - 600 - est) * .55));
-    const tg = x.createLinearGradient(0, floor, 0, 1668); tg.addColorStop(0, '#E6E0D4'); tg.addColorStop(1, '#F1EDE5'); x.fillStyle = tg; x.fillRect(0, floor, W, 1668 - floor);   // 탁자 윗면
-    x.fillStyle = 'rgba(20,24,30,.10)'; x.fillRect(0, floor, W, 3);
-    const st = drawStack(x, { ...d, done: sl }, sb2, { bottom: floor, h: 1000, few });
-    if (d.done.length > sl.length){ x.fillStyle = MUTE; x.font = F(700, 30); x.textAlign = 'center'; x.fillText(`+ ${d.done.length - sl.length}권 더`, W / 2, Math.max(600, st.top - 18)); x.textAlign = 'left'; }
-    if (!d.done.length){ x.fillStyle = MUTE; x.font = F(500, 38); x.textAlign = 'center'; x.fillText('올해의 첫 책을 기다리고 있어요', W / 2, 1100); x.textAlign = 'left'; }
-  } else {
-  const bmps = await Promise.all(list.map(b => loadCoverBmp(b, token)));
+const hashOf = s => Math.abs([...String(s)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7));
+const shadeRGB = (hex, amt) => { const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16) || 0, c = v => Math.max(0, Math.min(255, Math.round(v + amt))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
+let grainPat = null;
+function grain(x, a, mode = 'overlay'){
+  if (!grainPat){ const g = document.createElement('canvas'); g.width = g.height = 160; const gc = g.getContext('2d'), im = gc.createImageData(160, 160);
+    for (let i = 0; i < im.data.length; i += 4){ const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } gc.putImageData(im, 0, 0); grainPat = g; }
+  x.save(); x.globalAlpha = a; x.globalCompositeOperation = mode; x.fillStyle = x.createPattern(grainPat, 'repeat'); x.fillRect(0, 0, 540, 960); x.restore();
+}
+const rrect = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+function pillHead(x, label){
+  x.font = '700 14px "Noto Sans KR"'; const w = x.measureText(label).width + 44;
+  x.fillStyle = 'rgba(0,0,0,.32)'; rrect(x, 0, 0, w, 32, 16); x.fill(); x.strokeStyle = 'rgba(255,240,220,.2)'; x.lineWidth = 1; x.stroke();
+  x.fillStyle = '#7FB6FF'; [[10, 10, 3.5, 12], [15, 8, 3.5, 14]].forEach(([X, Y, w2, h]) => { rrect(x, X, Y, w2, h, 1); x.fill(); });
+  x.save(); x.translate(23.5, 22); x.rotate(.24); x.fillStyle = '#B5D8FF'; rrect(x, -1.7, -12, 3.5, 12, 1); x.fill(); x.restore();
+  x.fillStyle = '#fff'; x.fillRect(9, 23, 18, 1.6);
+  x.fillStyle = '#fff'; x.fillText(label, 34, 21);
+}
+function statBox(x, X, Y, w, h, label, value, sub, dark){
+  x.fillStyle = dark ? 'rgba(18,10,4,.68)' : 'rgba(255,240,220,.1)'; rrect(x, X, Y, w, h, 14); x.fill();
+  x.strokeStyle = dark ? 'rgba(255,255,255,.08)' : 'rgba(255,240,220,.2)'; x.lineWidth = 1; x.stroke();
+  x.fillStyle = 'rgba(246,235,221,.78)'; x.font = '500 12px "Noto Sans KR"'; x.fillText(label, X + 12, Y + 22);
+  x.fillStyle = '#FFF6EA'; x.font = '700 17px "Noto Sans KR"'; let v = String(value); while (v.length > 1 && x.measureText(v).width > w - 22) v = v.slice(0, -2) + '…'; x.fillText(v, X + 12, Y + 46);
+  if (sub){ x.fillStyle = 'rgba(255,240,220,.75)'; x.font = '400 12px "Noto Sans KR"'; x.fillText(sub, X + 12, Y + 64); }
+}
+function bookLook(b, bm){   // 표지가 있으면 표지에서 색을, 없으면 정해진 색을 써요
+  const h = hashOf(b.isbn || b.title), f = CF[h % CF.length];
+  if (bm){ const c = coverColors(bm); return { bg: c.bg, ink: c.ink, band: h % 3 === 0 ? c.acc : '', font: f, h }; }
+  const [bg, ink] = palOf(b); return { bg, ink, band: h % 3 === 0 ? shadeRGB(bg, -40) : '', font: f, h };
+}
+/* ---- 이번 달: 나무벽 앞 탁자 위에 쌓은 책 ---- */
+const WALLS = { teal: ['#6E9993', '#3E766F', '청록 나무벽'], cream: ['#CBBFA8', '#9C8A6C', '크림 벽'], ink: ['#3A3F45', '#23282D', '먹색 벽'] };
+function monthData(Y, M){
+  const inM = b => { const t = new Date(b.doneAt || b.touched || b.addedAt || 0); return t.getFullYear() === Y && t.getMonth() === M; };
+  const done = lib.filter(b => b.status === 'done' && inM(b)).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
+  const pages = done.reduce((t, b) => t + (parseInt(b.pages, 10) || 0), 0), now = new Date();
+  const days = Y === now.getFullYear() && M === now.getMonth() ? now.getDate() : new Date(Y, M + 1, 0).getDate();
+  const revs = reviews.filter(r => r.status === 'pub' && new Date(r.at).getFullYear() === Y && new Date(r.at).getMonth() === M).length;
+  const thick = done.reduce((a, b) => (parseInt(b.pages, 10) || 0) > (parseInt(a?.pages, 10) || 0) ? b : a, null);
+  return { Y, M, done, n: done.length, pages, perDay: days ? Math.round(pages / days) : 0, revs, thick };
+}
+async function drawMonth(x, d, opt, bmOf){
+  const [wall, beam] = WALLS[opt.wall] || WALLS.teal;
+  x.fillStyle = wall; x.fillRect(0, 0, 540, 960);
+  // 세로 판자
+  for (let X = 0; X < 540; X += 96){ x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(X, 0, 2, 760); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(X + 2, 0, 1, 760); }
+  const sh = x.createLinearGradient(0, 0, 540, 0); [[0, 'rgba(255,255,255,.04)'], [.3, 'rgba(0,0,0,.06)'], [.55, 'rgba(255,255,255,.05)'], [1, 'rgba(0,0,0,.08)']].forEach(([p, c]) => sh.addColorStop(p, c)); x.fillStyle = sh; x.fillRect(0, 0, 540, 760);
+  // 비스듬한 계단 판
+  x.save(); x.translate(-120, 330); x.rotate(-38 * Math.PI / 180); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 18; x.fillStyle = beam; x.fillRect(0, 0, 900, 150); x.restore();
+  x.save(); x.translate(-120, 330); x.rotate(-38 * Math.PI / 180); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, 900, 2); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 147, 900, 3); x.restore();
+  // 창문 빛
+  let rg = x.createRadialGradient(119, 173, 10, 119, 173, 420); rg.addColorStop(0, 'rgba(255,236,200,.42)'); rg.addColorStop(1, 'rgba(255,236,200,0)'); x.fillStyle = rg; x.fillRect(0, 0, 540, 960);
+  let lg = x.createLinearGradient(0, 0, 540, 0); lg.addColorStop(.6, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 960);
+  // 탁자
+  const T0 = 756; let tg = x.createLinearGradient(0, T0, 0, 960); tg.addColorStop(0, '#7A5638'); tg.addColorStop(.4, '#5E3F27'); tg.addColorStop(1, '#3E2817'); x.fillStyle = tg; x.fillRect(0, T0, 540, 204);
+  let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 46; i++){ const yy = T0 + 4 + rnd() * 200; x.strokeStyle = rnd() < .5 ? `rgba(30,14,4,${.1 + rnd() * .18})` : `rgba(255,220,170,${.03 + rnd() * .05})`; x.lineWidth = .6 + rnd() * 1.6; x.beginPath(); x.moveTo(0, yy); x.bezierCurveTo(180, yy + (rnd() - .5) * 6, 360, yy + (rnd() - .5) * 6, 540, yy + (rnd() - .5) * 4); x.stroke(); }
+  lg = x.createLinearGradient(0, 0, 540, 0); lg.addColorStop(0, 'rgba(255,226,180,.25)'); lg.addColorStop(.4, 'rgba(255,226,180,.55)'); lg.addColorStop(1, 'rgba(255,226,180,.2)'); x.fillStyle = lg; x.fillRect(0, T0, 540, 3);
+  rg = x.createRadialGradient(135, T0, 0, 135, T0, 320); rg.addColorStop(0, 'rgba(255,214,160,.22)'); rg.addColorStop(1, 'rgba(255,214,160,0)'); x.fillStyle = rg; x.fillRect(0, T0, 540, 204);
+  // 책 쌓기
+  const list = d.done.slice(-9), sumP = list.reduce((t, b) => t + (parseInt(b.pages, 10) || 260), 0);
+  const scale = Math.min(.13, 400 / Math.max(1, sumP)), base = 760;
+  const Ts = list.map(b => Math.max(30, Math.min(92, (parseInt(b.pages, 10) || 260) * scale))), stackH = Ts.reduce((a, b) => a + b, 0);
+  // 바닥 접촉 그림자 · 벽 그림자
+  if (list.length){ x.save(); x.filter = 'blur(6px)'; x.translate(285, 763); x.scale(1, .1); rg = x.createRadialGradient(0, 0, 0, 0, 0, 215); rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(.45, 'rgba(0,0,0,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.beginPath(); x.arc(0, 0, 215, 0, 7); x.fill(); x.restore();
+    x.save(); x.filter = 'blur(22px)'; x.fillStyle = 'rgba(0,0,0,.28)'; x.transform(1, 0, -.21, 1, 0, 0); x.fillRect(150 + 160, base - stackH - 30, 380, stackH + 40); x.restore(); }
+  const offs = [0, -14, 10, -6, 16, -10, 6, -4, 12], rots = [0, .8, -.6, 1.1, -1.2, .5, -.9, .7, -.4];
+  let y = base;
   list.forEach((b, i) => {
-    const X = gx + (i % cols) * (tw + gap), Y = gy + Math.floor(i / cols) * (th + gap), bm = bmps[i];
-    x.save(); x.shadowColor = 'rgba(20,24,30,.18)'; x.shadowBlur = 28; x.shadowOffsetY = 12; x.fillStyle = '#fff'; rr(X, Y, tw, th, 10); x.fill(); x.restore();
-    x.save(); rr(X, Y, tw, th, 10); x.clip();
-    if (bm){ const s = Math.max(tw / bm.width, th / bm.height), w = bm.width * s, h = bm.height * s; x.drawImage(bm, X + (tw - w) / 2, Y + (th - h) / 2, w, h); }
-    else {   // 표지가 없으면 깔끔한 글자 표지
-      const [bg, ink] = palOf(b); x.fillStyle = bg; x.fillRect(X, Y, tw, th);
-      x.fillStyle = ink; x.font = F(700, Math.max(22, tw * .11)); const lh = Math.max(28, tw * .14);
-      const words = String(b.title || '').split(''), lines = [''];
-      for (const ch of words){ if (x.measureText(lines[lines.length - 1] + ch).width > tw - 40){ if (lines.length === 4) break; lines.push(''); } lines[lines.length - 1] += ch; }
-      lines.forEach((l, k) => x.fillText(l, X + 20, Y + 24 + lh * (k + 1)));
-      x.globalAlpha = .7; x.font = F(500, Math.max(16, tw * .07)); x.fillText(String(b.authors?.[0] || '').slice(0, 12), X + 20, Y + th - 22); x.globalAlpha = 1;
-    }
+    const lk = bookLook(b, bmOf(b)), T = Ts[i], L = 340 + (lk.h % 70), left = (540 - L - 36) / 2 + offs[i] + 6, top = y - T - 13;
+    x.save(); x.translate(left + (L + 36) * .4, y); x.rotate(rots[i] * Math.PI / 180); x.translate(-(L + 36) * .4, -(T + 13));
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 3; x.shadowOffsetY = 2;
+    // 윗면(표지)
+    let g2 = x.createLinearGradient(0, 0, L + 36, 0); g2.addColorStop(0, shadeRGB(lk.bg, 18)); g2.addColorStop(.6, shadeRGB(lk.bg, 38)); g2.addColorStop(1, shadeRGB(lk.bg, 18));
+    x.fillStyle = g2; x.beginPath(); x.moveTo(0, 13); x.lineTo(L, 13); x.lineTo(L + 36, 0); x.lineTo(36, 0); x.closePath(); x.fill();
+    x.shadowColor = 'transparent';
+    // 옆면(책장 묶음)
+    x.save(); x.beginPath(); x.moveTo(L, 13); x.lineTo(L + 36, 0); x.lineTo(L + 36, T); x.lineTo(L, T + 13); x.closePath(); x.clip();
+    g2 = x.createLinearGradient(L, 0, L + 36, 0); g2.addColorStop(0, '#E9DFC8'); g2.addColorStop(1, '#D8CBAE'); x.fillStyle = g2; x.fillRect(L, 0, 36, T + 13);
+    for (let p = 3; p < T + 13; p += 2.6){ x.strokeStyle = 'rgba(90,70,40,.16)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, p + 13); x.lineTo(L + 36, p); x.stroke(); }
+    const bp = T > 50 ? 4 : 2.5; x.fillStyle = shadeRGB(lk.bg, -10); x.beginPath(); x.moveTo(L, 13); x.lineTo(L + 36, 0); x.lineTo(L + 36, bp); x.lineTo(L, 13 + bp); x.fill(); x.beginPath(); x.moveTo(L, T + 13 - bp); x.lineTo(L + 36, T - bp); x.lineTo(L + 36, T); x.lineTo(L, T + 13); x.fill();
+    g2 = x.createLinearGradient(L, 0, L + 8, 0); g2.addColorStop(0, 'rgba(0,0,0,.28)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(L, 0, 8, T + 13);
     x.restore();
-    x.strokeStyle = 'rgba(20,24,30,.08)'; x.lineWidth = 2; rr(X, Y, tw, th, 10); x.stroke();
+    // 책등
+    x.save(); rrect(x, 0, 13, L, T, T > 55 ? 3 : 2); x.clip(); x.fillStyle = lk.bg; x.fillRect(0, 13, L, T);
+    const bandW = lk.band ? (lk.h % 2 ? 54 : 10) : 0; if (bandW){ x.fillStyle = lk.band; x.fillRect(0, 13, bandW, T); }
+    const [fam, fw, ls] = lk.font, fs = Math.min(32, T * .5); x.fillStyle = lk.ink; x.font = `${fw} ${fs}px ${fam}, "Noto Sans KR", sans-serif`; if ('letterSpacing' in x) x.letterSpacing = (ls + .5) + 'px';
+    const author = String(b.authors?.[0] || '').replace(/\s*\(.*?\)/g, '').trim(); let title = String(b.title || '');
+    const aFs = T > 50 ? 14 : 13, mk = T > 50 ? 18 : 13;
+    x.save(); x.font = `500 ${aFs}px "Noto Sans KR"`; if ('letterSpacing' in x) x.letterSpacing = '1px'; const aw = author ? Math.min(110, x.measureText(author).width) : 0; x.restore();
+    const tx = bandW + 18, maxTw = L - tx - 16 - mk - 12 - aw - 30;
+    while (title.length > 1 && x.measureText(title).width > maxTw) title = title.slice(0, -1); if (title !== b.title) title = title.slice(0, -1) + '…';
+    const cy = 13 + T / 2, tw = x.measureText(title).width; x.fillText(title, tx, cy + fs * .36);
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
+    const ax = L - 16 - mk - 12 - aw; x.fillStyle = lk.ink === '#15181D' || /^#2A1E0F/i.test(lk.ink) ? 'rgba(42,30,15,.25)' : 'rgba(255,255,255,.18)'; x.fillRect(tx + tw + 12, cy, Math.max(0, ax - 12 - (tx + tw + 12)), 1);
+    x.fillStyle = lk.ink; x.globalAlpha = .9; x.font = `500 ${aFs}px "Noto Sans KR"`; let a2 = author; while (a2.length > 1 && x.measureText(a2).width > 110) a2 = a2.slice(0, -1); x.fillText(a2, ax, cy + aFs * .36);
+    x.globalAlpha = .75; x.strokeStyle = lk.ink; x.lineWidth = 1.5; if (lk.h % 2){ x.beginPath(); x.arc(L - 16 - mk / 2, cy, mk / 2, 0, 7); x.stroke(); } else { rrect(x, L - 16 - mk, cy - mk / 2, mk, mk, 3); x.stroke(); } x.globalAlpha = 1;
+    g2 = x.createLinearGradient(0, 13, 0, 13 + T); g2.addColorStop(0, 'rgba(255,255,255,.22)'); g2.addColorStop(.22, 'rgba(255,255,255,.06)'); g2.addColorStop(.55, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.26)'); x.fillStyle = g2; x.fillRect(0, 13, L, T);
+    g2 = x.createLinearGradient(0, 0, L, 0); g2.addColorStop(0, 'rgba(0,0,0,.22)'); g2.addColorStop(.03, 'rgba(255,236,205,.14)'); g2.addColorStop(.45, 'rgba(0,0,0,0)'); g2.addColorStop(.85, 'rgba(0,0,0,.16)'); g2.addColorStop(1, 'rgba(0,0,0,.34)'); x.fillStyle = g2; x.fillRect(0, 13, L, T);
+    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, 13 + Math.round(T * .12), L, 1);
+    x.restore(); x.restore();
+    y -= T;
   });
-  if (n > list.length){ const last = list.length - 1, X = gx + (last % cols) * (tw + gap), Y = gy + Math.floor(last / cols) * (th + gap);
-    x.fillStyle = 'rgba(21,24,29,.62)'; rr(X, Y, tw, th, 10); x.fill(); x.fillStyle = '#fff'; x.font = F(700, Math.min(64, tw * .3)); x.textAlign = 'center'; x.fillText(`+${n - list.length + 1}`, X + tw / 2, Y + th / 2 + 20); x.textAlign = 'left'; }
-  if (!n){ x.fillStyle = MUTE; x.font = F(500, 38); x.textAlign = 'center'; x.fillText('올해의 첫 책을 기다리고 있어요', W / 2, 1100); x.textAlign = 'left'; }
+  if (!list.length){ x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 20px "Noto Sans KR"'; x.textAlign = 'center'; x.fillText('이번 달 첫 책을 기다리고 있어요', 270, 600); x.textAlign = 'left'; }
+  // 머리 그림자와 글자
+  lg = x.createLinearGradient(0, 0, 0, 330); lg.addColorStop(0, 'rgba(8,20,20,.62)'); lg.addColorStop(.55, 'rgba(8,20,20,.38)'); lg.addColorStop(1, 'rgba(8,20,20,0)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 330);
+  x.save(); x.translate(36, 44); pillHead(x, `꽂다 · ${d.Y}년 ${d.M + 1}월`); x.restore();
+  x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 14; x.shadowOffsetY = 3; x.fillStyle = '#fff'; x.font = '900 44px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '-1px';
+  x.fillText(`${d.M + 1}월엔`, 36, 136); x.fillText(`${d.n}권을 읽었어요`, 36, 187); if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.font = '700 18px "Noto Sans KR"'; const p1 = `${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요 `; x.fillText(p1, 36, 226); x.globalAlpha = .85; x.font = '500 18px "Noto Sans KR"'; x.fillText(`· 하루 평균 ${d.perDay}쪽`, 36 + (x.font = '700 18px "Noto Sans KR"', x.measureText(p1).width), 226); x.restore();
+  // 탁자 위 숫자
+  const gw = 484 - 16, w1 = gw * 1.45 / 3.45, w2 = gw / 3.45, by = 960 - 76 - 58;
+  statBox(x, 28, by, w1, 58, '가장 두꺼운 책', d.thick ? `${d.thick.title} ${parseInt(d.thick.pages, 10) || ''}쪽` : '-', '', true);
+  statBox(x, 28 + w1 + 8, by, w2, 58, '독후감', `${d.revs}편`, '', true);
+  statBox(x, 28 + w1 + w2 + 16, by, w2, 58, '연속 기록', `${typeof streakOf === 'function' ? streakOf() : 0}일`, '', true);
+  x.fillStyle = 'rgba(246,235,221,.85)'; x.font = '400 13px "Noto Sans KR"'; x.fillText(opt.showNick && profile?.nick ? `@${profile.nick}의 책장` : '나의 책장', 30, 935); x.textAlign = 'right'; x.fillText('꽂다에서 내 책장 쌓기', 510, 935); x.textAlign = 'left';
+  if (opt.showNick && profile?.nick){ x.font = '700 13px "Noto Sans KR"'; x.fillStyle = '#F6EBDD'; x.fillText(`@${profile.nick}`, 30, 935); }
+  // 사진 같은 마무리
+  rg = x.createRadialGradient(270, 432, 230, 270, 432, 560); rg.addColorStop(0, 'rgba(10,6,2,0)'); rg.addColorStop(1, 'rgba(10,6,2,.42)'); x.fillStyle = rg; x.fillRect(0, 0, 540, 960);
+  x.save(); x.globalCompositeOperation = 'soft-light'; lg = x.createLinearGradient(0, 0, 0, 960); lg.addColorStop(0, 'rgba(255,190,120,.10)'); lg.addColorStop(.6, 'rgba(255,170,90,.06)'); lg.addColorStop(1, 'rgba(60,30,0,.12)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 960); x.restore();
+  grain(x, .1);
+}
+/* ---- 올해: 바닥에 흩어 놓은 표지들 ---- */
+const KICK = ['장편소설', 'A NOVEL', '에세이', '개정판', '세계문학', '교양', '소설', 'BOOK'];
+function drawFakeCover(x, b, w, h, k, night){   // 표지가 없을 때 디자인 규칙대로 만든 표지
+  const lk = bookLook(b, null), variant = k % 5, second = shadeRGB(lk.bg, -45);
+  if (variant === 1){ x.fillStyle = lk.bg; x.fillRect(0, 0, w, h); x.fillStyle = second; x.beginPath(); x.moveTo(w, h * .3); x.lineTo(w, h); x.lineTo(0, h); x.lineTo(0, h * .85); x.fill(); }
+  else if (variant === 3){ const g = x.createRadialGradient(w * .7, h * .3, 0, w * .7, h * .3, w * .9); g.addColorStop(0, second); g.addColorStop(1, lk.bg); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+  else { x.fillStyle = lk.bg; x.fillRect(0, 0, w, h); }
+  if (variant === 2){ x.globalAlpha = .85; x.fillStyle = lk.ink; x.beginPath(); x.arc(w * .55, h * .45, w * .25, 0, 7); x.fill(); x.globalAlpha = 1; }
+  if (variant === 0){ x.strokeStyle = lk.ink; x.lineWidth = 1; x.strokeRect(9, 9, w - 18, h - 18); }
+  const [fam, fw] = lk.font, center = variant === 0 || variant === 4, t = String(b.title || ''), size = t.length <= 3 ? 40 : t.length <= 6 ? 26 : 19;
+  x.fillStyle = lk.ink; x.textAlign = center ? 'center' : 'left'; const X = center ? w / 2 : 14;
+  x.globalAlpha = .8; x.font = '500 9px "Noto Sans KR"'; if ('letterSpacing' in x) x.letterSpacing = '2px'; x.fillText(KICK[k % KICK.length], X, variant === 2 ? h - 18 : 26); x.globalAlpha = 1;
+  x.font = `${fw} ${size}px ${fam}, "Noto Sans KR", sans-serif`; if ('letterSpacing' in x) x.letterSpacing = '0px';
+  const lines = []; let cur = ''; for (const ch of t){ if (x.measureText(cur + ch).width > w - 28 && cur){ lines.push(cur); cur = ''; } cur += ch; } if (cur) lines.push(cur);
+  const L3 = lines.slice(0, 4), ty = variant === 2 ? h * .58 : center ? h / 2 - (L3.length - 1) * size * .56 : 34 + size;
+  L3.forEach((l, i) => x.fillText(l, X, ty + i * size * 1.12));
+  x.globalAlpha = .9; x.font = '700 11px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '3px'; x.fillText(String(b.authors?.[0] || '').slice(0, 10), X, variant === 2 ? 40 : h - 18); x.globalAlpha = 1;
+  if ('letterSpacing' in x) x.letterSpacing = '0px'; x.textAlign = 'left';
+}
+async function drawYear(x, d, opt, bmOf){
+  const night = opt.mood !== 'day';
+  x.fillStyle = night ? '#2A241F' : '#D9CFC0'; x.fillRect(0, 0, 540, 960); grain(x, .25, 'overlay');
+  const src = d.done.length ? d.done.slice().reverse() : [];
+  let s = 20261231; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  if (src.length){
+    const slots = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) slots.push([r, c]);
+    const n = Math.min(24, Math.max(src.length, Math.min(24, src.length * 3)));   // 책이 적으면 같은 책을 몇 번 더 흩어 놓아요(최대 3번)
+    slots.slice(0, n).forEach(([r, c], k) => {
+      const b = src[k % src.length], w = 140 + Math.round(rnd() * 38), h = Math.round(w * (1.42 + rnd() * .12));
+      const X = -46 + c * 148 + Math.round((rnd() - .5) * 60) + (r % 2) * 40, Y = -60 + r * 150 + Math.round((rnd() - .5) * 50);
+      let rot = (rnd() - .5) * 46; if (rnd() < .22) rot += 180;
+      x.save(); x.translate(X + w / 2, Y + h / 2); x.rotate(rot * Math.PI / 180); x.translate(-w / 2, -h / 2);
+      x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 26; x.shadowOffsetY = 14; x.fillStyle = '#B9AB8C'; rrect(x, 3, 3, w, h, 3); x.fill(); x.restore();
+      x.fillStyle = '#E8DDC4'; rrect(x, 2, 2, w, h, 3); x.fill();
+      x.save(); rrect(x, 0, 0, w, h, 3); x.clip();
+      const bm = bmOf(b);
+      if (bm){ const sc = Math.max(w / bm.width, h / bm.height); x.drawImage(bm, (w - bm.width * sc) / 2, (h - bm.height * sc) / 2, bm.width * sc, bm.height * sc); } else drawFakeCover(x, b, w, h, k, night);
+      let g = x.createLinearGradient(0, 0, 9, 0); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.6, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.15)'); x.fillStyle = g; x.fillRect(0, 0, 9, h);
+      const ang = (100 + rnd() * 60) * Math.PI / 180, dx = Math.cos(ang) * w, dy = Math.sin(ang) * h; g = x.createLinearGradient(w / 2 - dx / 2, h / 2 - dy / 2, w / 2 + dx / 2, h / 2 + dy / 2);
+      g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.38, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.restore(); x.restore();
+    });
   }
-  // 아래: 등급과 비교
-  if (opt.style !== 'stack'){ x.fillStyle = 'rgba(21,24,29,.12)'; x.fillRect(90, 1660, 900, 2); }
-  x.fillStyle = INK; x.font = F(700, 44); x.fillText(d.tier[2], 90, 1740);
-  x.fillStyle = MUTE; x.font = F(500, 32); x.textAlign = 'right'; x.fillText(d.tier[1], 990, 1738); x.textAlign = 'left';
-  x.fillStyle = MUTE; x.font = F(500, 30); x.fillText(wrapCompare(d.n), 90, 1792);
-  x.font = F(500, 22); x.fillStyle = '#A3A7AE'; x.fillText('평균: 2023 국민 독서실태조사(문화체육관광부)', 90, 1830);
-  x.textAlign = 'right'; x.fillStyle = MUTE; x.font = F(700, 24); x.fillText('kkotda.raphaintelligence.com', 990, 1830); x.textAlign = 'left';
-  return c;
+  // 조명
+  let g = x.createRadialGradient(313, 288, 0, 313, 288, night ? 380 : 520); g.addColorStop(0, night ? 'rgba(255,214,160,.20)' : 'rgba(255,236,200,.42)'); g.addColorStop(1, 'rgba(255,214,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
+  g = x.createRadialGradient(270, 336, 170, 270, 336, 560); g.addColorStop(0, 'rgba(6,4,2,0)'); g.addColorStop(1, `rgba(6,4,2,${night ? .7 : .45})`); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
+  g = x.createLinearGradient(0, 0, 0, 960); (night ? [[0, .72], [.16, 0], [.38, 0], [.58, .9], [.7, .97], [1, 1]] : [[0, .38], [.14, 0], [.42, 0], [.6, .82], [.72, .94], [1, .98]]).forEach(([p, a]) => g.addColorStop(p, night ? `rgba(8,6,4,${a})` : `rgba(38,24,12,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
+  x.save(); x.globalCompositeOperation = 'soft-light'; g = x.createLinearGradient(0, 0, 0, 960); g.addColorStop(0, night ? 'rgba(255,170,90,.14)' : 'rgba(255,200,120,.3)'); g.addColorStop(1, night ? 'rgba(255,150,70,.08)' : 'rgba(255,180,100,.16)'); x.fillStyle = g; x.fillRect(0, 0, 540, 960); x.restore();
+  // 머리
+  x.save(); x.translate(32, 40); pillHead(x, `꽂다 · ${d.Y} 독서 결산`); x.restore();
+  x.fillStyle = '#F4E3C3'; x.font = '700 14px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.textAlign = 'right'; x.fillText(String(d.Y), 508, 61); x.textAlign = 'left'; if ('letterSpacing' in x) x.letterSpacing = '0px';
+  // 제목
+  x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 24; x.shadowOffsetY = 4;
+  x.fillStyle = '#F4E3C3'; x.font = '700 19px "Noto Sans KR"'; x.fillText('올해 나는', 32, 612);
+  x.font = '900 86px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '-3px'; const cw = x.measureText(`${d.n}권`).width; x.fillText(`${d.n}권`, 30, 706);
+  x.font = '900 40px "Noto Serif KR", serif'; x.fillText(',', 36 + cw, 706); if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.fillStyle = '#fff'; x.font = '700 29px "Noto Serif KR", serif'; x.fillText(`${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요`, 32, 752); x.restore();
+  // 숫자 3칸
+  const bm2 = d.best >= 0 ? d.months[d.best] : 0, season = d.best === 6 || d.best === 7 ? '여름방학 독서' : [11, 0, 1].includes(d.best) ? '겨울방학 독서' : '한 달 최고 기록';
+  const fav = d.topA ? [`${d.topA[0]}`, `${d.topA[1]}권 · 가장 많이 읽은 작가`] : d.thickest ? [`${parseInt(d.thickest.pages, 10)}쪽`, '가장 두꺼운 책'] : ['-', ''];
+  const one = d.oneBook ? [`『${d.oneBook.title}』`, d.oneBook.why] : ['-', ''];
+  const bw = (492 - 16) / 3, by = 960 - 70 - 76;
+  statBox(x, 24, by, bw, 76, '가장 많이 읽은 달', d.best >= 0 ? `${d.best + 1}월 · ${bm2}권` : '-', d.best >= 0 ? season : '', false);
+  statBox(x, 24 + bw + 8, by, bw, 76, d.topA ? '최애 작가' : '가장 긴 여행', fav[0], fav[1], false);
+  statBox(x, 24 + (bw + 8) * 2, by, bw, 76, '올해의 한 권', one[0], one[1], false);
+  x.fillStyle = 'rgba(255,240,220,.85)'; x.font = '400 13px "Noto Sans KR"'; const me = sbUser ? PC[sbUser.id] : null;
+  const left = `${opt.showNick && profile?.nick ? `@${profile.nick}` : '나의 책장'}${me?.pages != null ? ` · 책 두께 ${me.pages}쪽` : ''}`;
+  x.fillText(left, 28, 937); x.textAlign = 'right'; x.fillText('꽂다에서 내 책장 쌓기', 512, 937); x.textAlign = 'left';
+  if (opt.showNick && profile?.nick){ x.fillStyle = '#F4E3C3'; x.font = '700 13px "Noto Sans KR"'; x.fillText(`@${profile.nick}`, 28, 937); }
+  grain(x, .1);
 }
-let wrapOpt = { showNick: true, style: 'stack' };
-async function wrapSheet(){
-  const d = wrapData();
-  sheet(`<h3>${d.Y} 독서 결산</h3><div class="wrap-prev"><p>카드를 만드는 중…</p></div>
-    <div class="seg wrap-sty" role="radiogroup" aria-label="카드 모양" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><button role="radio" aria-checked="${wrapOpt.style === 'stack'}" data-wsty="stack">책 탑</button><button role="radio" aria-checked="${wrapOpt.style === 'grid'}" data-wsty="grid">표지 모아보기</button></div>
-    <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${wrapOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
-    ${d.noPages ? `<p class="wrap-note">쪽수 정보가 없는 책 ${d.noPages}권은 쪽수 합계에서 빠졌어요.</p>` : ''}
+async function shareDraw(kind, opt){
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'); x.scale(2, 2);
+  const now = new Date(), d = kind === 'month' ? monthData(opt.Y ?? now.getFullYear(), opt.M ?? now.getMonth()) : wrapData(opt.Y ?? now.getFullYear());
+  if (kind === 'year'){   // 올해의 한 권: 별점이 가장 높은 독후감 → 없으면 가장 두꺼운 책
+    d.thickest = d.done.reduce((a, b) => (parseInt(b.pages, 10) || 0) > (parseInt(a?.pages, 10) || 0) ? b : a, null);
+    const rv = reviews.filter(r => r.status === 'pub' && new Date(r.at).getFullYear() === d.Y && r.book?.title).sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+    d.oneBook = rv && rv.rating ? { title: rv.book.title, why: ['', '별 한 개', '별 두 개', '별 세 개', '별 네 개', '별 다섯 개'][Math.min(5, rv.rating)] || '' }
+      : d.thickest ? { title: d.thickest.title, why: '가장 두꺼운 책' } : null;
+  }
+  const books = kind === 'month' ? d.done.slice(-9) : d.done.slice(-24);
+  await cardFonts(books.map(b => (b.title || '') + (b.authors?.[0] || '')).join('') + (profile?.nick || ''));
+  let token = null; try { token = (await sb?.auth.getSession())?.data?.session?.access_token || null; } catch {}
+  const bms = await Promise.all(books.map(b => loadCoverBmp(b, token))), map = new Map(books.map((b, i) => [b, bms[i]]));
+  const bmOf = b => map.get(b) || null;
+  if (kind === 'month') await drawMonth(x, d, opt, bmOf); else await drawYear(x, d, opt, bmOf);
+  return { c, d };
+}
+let shareOpt = { kind: 'year', showNick: true, wall: 'teal', mood: 'night', M: null };
+async function wrapSheet(kind){
+  if (kind) shareOpt.kind = kind;
+  const now = new Date(), Y = now.getFullYear();
+  const months = [...Array(now.getMonth() + 1).keys()].filter(m => monthData(Y, m).n).reverse();
+  if (shareOpt.M == null || !months.includes(shareOpt.M)) shareOpt.M = months.includes(now.getMonth()) || !months.length ? now.getMonth() : months[0];
+  sheet(`<h3>독서 카드 만들기</h3>
+    <div class="seg" role="radiogroup" aria-label="카드 종류" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button role="radio" data-sk="month" aria-checked="${shareOpt.kind === 'month'}">이번 달</button><button role="radio" data-sk="year" aria-checked="${shareOpt.kind === 'year'}">${Y} 결산</button></div>
+    <div class="share-opts" id="shOpts"></div>
+    <div class="wrap-prev"><p>카드를 만드는 중…</p></div>
+    <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${shareOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
     <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>`, async s => {
-    let blob = null;
-    const draw = async () => { const c = await wrapDraw(d, wrapOpt); blob = await new Promise(r => c.toBlob(r, 'image/png')); const u = URL.createObjectURL(blob);
-      s.querySelector('.wrap-prev').innerHTML = `<img src="${u}" alt="${d.Y}년 독서 결산 카드: ${d.n}권">`; };
-    await draw();
-    s.querySelector('#wrapNick').addEventListener('change', async e => { wrapOpt.showNick = e.target.checked; await draw(); });
-    s.querySelector('.wrap-sty').addEventListener('click', async e => { const b = e.target.closest('[data-wsty]'); if (!b || wrapOpt.style === b.dataset.wsty) return; wrapOpt.style = b.dataset.wsty; s.querySelectorAll('[data-wsty]').forEach(x => x.setAttribute('aria-checked', x === b)); s.querySelector('.wrap-prev').innerHTML = '<p>카드를 만드는 중…</p>'; await draw(); });
-    const fname = `kkotda-${d.Y}-wrap.png`;
-    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
+    let blob = null, d = null, busy = 0;
+    const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
+      ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
+      : `<div class="chips">${[['night', '밤 조명'], ['day', '오후 햇살']].map(([k, l]) => `<button type="button" data-sd="${k}" aria-pressed="${shareOpt.mood === k}">${l}</button>`).join('')}</div>`; };
+    const draw = async () => { const my = ++busy; s.querySelector('.wrap-prev').innerHTML = '<p>카드를 만드는 중…</p>';
+      const r = await shareDraw(shareOpt.kind, { ...shareOpt, Y }); if (my !== busy) return; d = r.d; blob = await new Promise(res => r.c.toBlob(res, 'image/png'));
+      s.querySelector('.wrap-prev').innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="독서 카드">`; };
+    opts(); await draw();
+    s.addEventListener('click', async e => {
+      const k = e.target.closest('[data-sk]'); if (k && shareOpt.kind !== k.dataset.sk){ shareOpt.kind = k.dataset.sk; s.querySelectorAll('[data-sk]').forEach(b => b.setAttribute('aria-checked', b === k)); opts(); return draw(); }
+      const m = e.target.closest('[data-sm]'); if (m){ shareOpt.M = +m.dataset.sm; opts(); return draw(); }
+      const w = e.target.closest('[data-sw]'); if (w){ shareOpt.wall = w.dataset.sw; opts(); return draw(); }
+      const md = e.target.closest('[data-sd]'); if (md){ shareOpt.mood = md.dataset.sd; opts(); return draw(); }
+    });
+    s.querySelector('#wrapNick').addEventListener('change', async e => { shareOpt.showNick = e.target.checked; await draw(); });
+    const fname = () => shareOpt.kind === 'month' ? `kkotda-${Y}-${String(shareOpt.M + 1).padStart(2, '0')}.png` : `kkotda-${Y}-year.png`;
+    const save = () => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
     s.querySelector('#wrapSave').addEventListener('click', save);
     s.querySelector('#wrapShare').addEventListener('click', async () => {
-      const file = new File([blob], fname, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })){ try { await navigator.share({ files: [file], title: `${d.Y} 독서 결산`, text: `올해 ${d.n}권 읽었어요 📚 #꽂다 #독서결산` }); } catch {} }
-      else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
+      if (!blob) return; const file = new File([blob], fname(), { type: 'image/png' });
+      const text = shareOpt.kind === 'month' ? `${shareOpt.M + 1}월엔 ${d?.n ?? 0}권 읽었어요 📚 #꽂다` : `올해 ${d?.n ?? 0}권 읽었어요 📚 #꽂다 #독서결산`;
+      if (navigator.canShare?.({ files: [file] })){ try { await navigator.share({ files: [file], text }); } catch {} } else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
     });
   });
 }
-$('wrapBan').addEventListener('click', wrapSheet);
+$('wrapBan').addEventListener('click', () => wrapSheet('year'));
 
 /* ---------- 01 홈 ---------- */
 function renderHome(){
@@ -4403,7 +4526,7 @@ function drawMy(){
     ['내 활동', [
       ['#goal', '독서 목표', 'M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.3 2-1.3 3.4-2.6 4C12.9 8 11.6 4.6 9 2c.2 3.6-1.6 5.6-3 7.5C4.8 11 5 12.7 5 15c0 4.2 3 7 7 7z', streakOf() ? bdg(`${streakOf()}일 연속`, 'amber') : ''],
       ['#pay', '결제 · 정산', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 15h2', ps ? bdg(`정산 예정 ${wonN(ps)}`, 'blue') : ''],
-      ['wrap', `${new Date().getFullYear()} 독서 결산 카드`, 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
+      ['wrap', '독서 카드 만들기 (이번 달 · 올해)', 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
       ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', '']]],
