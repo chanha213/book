@@ -220,7 +220,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .chk .dot{width:24px;height:24px;border-radius:12px;border:2px solid #C3CDD8;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .chk[aria-checked=true] .dot{background:var(--acc);border-color:var(--acc)}
 .chk .tick{stroke:#C3CDD8}.chk[aria-checked=true] .tick{stroke:var(--acc)}
-.chk em{font-style:normal;font-weight:700;color:#5F6B79}.chk em.req{color:var(--acc)}
+.chk em{font-style:normal;font-weight:700;color:#5F6B79}.chk em.rq{color:var(--acc)}
 .trow{display:flex;align-items:center}.trow .chk{flex:1}
 .trow button.more{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:flex-end}
 .btn[disabled]{background:#DCE2E9;border-color:#DCE2E9;color:#5F6B79}
@@ -1502,7 +1502,7 @@ $('hSearch').addEventListener('submit', e => {
 $('browseBtn').addEventListener('click', () => { store.set('browse', true); location.hash = 'home'; });
 document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => showDoc(b.dataset.doc)));
 function renderSignup(){
-  $('via').textContent = sbUser ? `${PROV[signupVia] || '계정'}으로 로그인했어요 · 닉네임만 정하면 끝나요` : signupVia === 'email' ? '이 기기에서 시작해요' : `${PROV[signupVia]}로 시작 · 계정 연결은 준비 중이라 이 기기에 저장돼요`;
+  $('via').textContent = sbUser ? `${PROV[signupVia] || '계정'}${euro(PROV[signupVia] || '계정')} 로그인했어요 · 닉네임만 정하면 끝나요` : signupVia === 'email' ? '이 기기에서 시작해요' : `${PROV[signupVia]}로 시작 · 계정 연결은 준비 중이라 이 기기에 저장돼요`;
   if (!$('nick').value){ const m = sbUser?.user_metadata || {}; $('nick').value = (profile?.nick || m.nickname || m.name || m.full_name || m.preferred_username || '책벌레').slice(0, 10); }
   renderTerms();
 }
@@ -1510,7 +1510,7 @@ function renderTerms(){
   const all = TERMS.every(([id]) => agree[id]);
   const tick = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="tick" d="M6 12.5l4 4L18 8.5"/></svg>';
   $('terms').innerHTML = `<button class="chk all" role="checkbox" aria-checked="${all}" data-t="all"><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>약관 전체 동의</button>` +
-    TERMS.map(([id, req, label]) => `<div class="trow"><button class="chk" role="checkbox" aria-checked="${!!agree[id]}" data-t="${id}">${tick}<span><em class="${req ? 'req' : ''}">${req ? '[필수]' : '[선택]'}</em> ${esc(label)}</span></button>
+    TERMS.map(([id, req, label]) => `<div class="trow"><button class="chk" role="checkbox" aria-checked="${!!agree[id]}" data-t="${id}">${tick}<span><em class="${req ? 'rq' : ''}">${req ? '[필수]' : '[선택]'}</em> ${esc(label)}</span></button>
       <button class="more" data-doc2="${id}" aria-label="${esc(label)} 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8793A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>`).join('');
   const nick = $('nick').value.trim();
   $('nickLen').textContent = `${$('nick').value.length}/10`;
@@ -2357,6 +2357,7 @@ const avOf = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pipeBytes(u8, stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+const euro = w => { const c = (w || '').charCodeAt(w.length - 1), j = (c - 0xAC00) % 28; return c >= 0xAC00 && c <= 0xD7A3 && j && j !== 8 ? '으로' : '로'; };   // '네이버로', '이메일로', '계정으로'
 const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
 async function inviteURL(){
   const books = lib.filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 200)
