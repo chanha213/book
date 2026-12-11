@@ -812,6 +812,15 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .sc-acts button.pri{background:var(--acc);border-color:var(--acc);color:#fff}.sc-acts button.undo{background:#334155;border-color:#334155}
 .sc-acts:has(button:only-child){grid-template-columns:1fr}
 .sc-done{align-self:center;font-size:14px;font-weight:700;color:var(--acc);padding:4px}
+.agebox{display:flex;flex-direction:column;gap:8px;margin-top:18px}.agebox .lb{font-size:14px;font-weight:700}
+.grd{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.grd p{margin:0;font-size:13px;line-height:1.6;color:#334155}.grd small{font-size:12px;color:var(--mute);line-height:1.5}
+.gw{display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;padding-top:calc(var(--st) + 56px)}
+.gw h1{margin:0;font-size:22px}.gw p{margin:0;font-size:14px;line-height:1.7;color:#334155}
+.gw-ic{align-self:center;width:64px;height:64px;border-radius:32px;background:#DDE7FA;color:var(--acc);font-size:28px;display:flex;align-items:center;justify-content:center}.gw-ic.deny{background:#FBE3E6;color:#A1263A}
+.gw-link{background:#fff;border:1px dashed #C3CDD8;border-radius:12px;padding:10px 12px;font-size:12px;color:var(--mute);word-break:break-all}
+.gw-acts{display:flex;flex-direction:column;gap:8px}.gw-acts a.sbtn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.gw-note{font-size:13px!important;color:var(--mute)!important}
+.gw-sub{display:flex;justify-content:center;gap:8px;color:var(--mute)}.gw-sub button,.gw-out{border:0;background:none;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline;padding:8px}
 /* ---------- 태블릿 · PC 레이아웃 ---------- */
 nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{display:none}
 @media (min-width:768px){
@@ -907,6 +916,13 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
       <label for="nick" style="font-size:14px;font-weight:700">닉네임</label>
       <div class="nickbox"><input id="nick" type="text" maxlength="10" autocomplete="nickname"><span id="nickLen">0/10</span></div>
       <span style="font-size:12px;color:var(--mute)">서재와 독서 기록에 표시돼요. 나중에 바꿀 수 있어요.</span>
+    </div>
+    <div class="agebox"><span class="lb">나이</span>
+      <div class="seg" role="radiogroup" aria-label="나이" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" role="radio" aria-checked="false" data-age="adult">만 14세 이상</button><button type="button" role="radio" aria-checked="false" data-age="kid">만 14세 미만</button></div>
+      <div class="grd hide" id="grdBox"><p>만 14세 미만은 <b>보호자(법정대리인)의 동의</b>가 있어야 가입할 수 있어요. 보호자께 동의 링크를 보내 드릴게요.</p>
+        <input class="inp" id="gName" maxlength="30" placeholder="보호자 성함" aria-label="보호자 성함" autocomplete="off">
+        <input class="inp" id="gContact" maxlength="80" placeholder="보호자 휴대폰 번호 또는 이메일" aria-label="보호자 휴대폰 번호 또는 이메일" autocomplete="off">
+        <small>보호자 정보는 동의를 받는 데에만 써요. 5일 안에 동의를 받지 못하면 가입 정보와 함께 지워져요.</small></div>
     </div>
     <div class="terms" id="terms"></div>
   </div>
@@ -1240,6 +1256,8 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
   <div class="co-foot" id="coFoot"></div>
 </section>
 
+<section class="view" id="v-gwait"><div class="pad gw" id="gwBody"></div></section>
+
 <nav class="tabs" aria-label="주요 메뉴">
   <a href="#home" class="nav-logo" aria-label="꽂다 홈"><svg width="30" height="30" viewBox="0 0 44 44" aria-hidden="true"><rect x="9" y="11" width="6" height="20" rx="1.5" fill="#2A56C6"/><rect x="17" y="8" width="6" height="23" rx="1.5" fill="#2A56C6"/><rect x="27" y="11" width="6" height="20" rx="1.5" fill="#6FB4F6" transform="rotate(14 30 31)"/><rect x="6" y="32" width="32" height="3" rx="1.5" fill="#0E1621"/></svg><b>꽂다</b></a>
   <a href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
@@ -1406,7 +1424,8 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait'];
+let gPend = null;   // 만 14세 미만 · 보호자 동의 대기 중
 const SPLIT = { result: ['library', 'home', 'reviews', 'my', 'friends', 'groups'], rpost: ['reviews', 'home', 'my', 'library'], gq: ['groups'], glog: ['groups'], gcorr: ['groups'], gassign: ['groups'] };
 const SPLIT_PH = { library: '책을 고르면 여기에서 바로 볼 수 있어요', reviews: '독후감을 고르면 여기에서 읽을 수 있어요' };
 const wideQ = matchMedia('(min-width:1024px)'), midQ = matchMedia('(min-width:768px)');
@@ -1419,7 +1438,9 @@ function route(){
   if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId) || (h === 'checkout' && !coId)){
     h = 'home'; if (raw !== 'home') history.replaceState(null, '', location.pathname + location.search + '#home');   // 주소도 홈으로 맞춰야 다음 이동이 먹혀요
   }
-  if ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia)){
+  if (gPend && h !== 'gwait'){ h = 'gwait'; history.replaceState(null, '', location.pathname + location.search + '#gwait'); }
+  if (!gPend && h === 'gwait') h = 'home';
+  if (h !== 'gwait' && ((!profile && !store.get('browse', false) && h !== 'login' && h !== 'signup') || (h === 'signup' && !signupVia))){
     if (raw !== 'login'){ location.replace('#login'); return; }
     h = 'login';
   }
@@ -1448,12 +1469,12 @@ function route(){
   document.body.classList.toggle('rwide', split && ['gq', 'glog', 'gcorr', 'gassign'].includes(h));
   document.body.classList.toggle('splitPh', ph);
   if (ph) $('splitPhT').textContent = SPLIT_PH[h];
-  document.body.classList.toggle('noNav', ['scan', 'login', 'signup'].includes(h));
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr'].includes(h));
+  document.body.classList.toggle('noNav', ['scan', 'login', 'signup', 'gwait'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const th = split ? splitLeft : h, tab = th === 'friends' ? 'my' : th === 'market' ? 'reviews' : ['groups', 'gq', 'glog', 'gcorr', 'gassign', 'gcreate'].includes(th) ? (midQ.matches ? 'groups' : 'reviews') : th;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait })[h]();
   updateReqDot(); drawNavMe();
   if (split) $('v-' + h).scrollTop = 0;
   if (!(split && splitLeft === prevLeft) && !(wide && !split && h === prevLeft && prevView !== h && SPLIT[prevView])) window.scrollTo(0, 0);
@@ -1471,7 +1492,7 @@ document.querySelector('nav.tabs a[data-tab=library]').addEventListener('click',
    어떤 버튼으로 시작했는지만 기억하고, 프로필(닉네임·약관 동의)은 이 기기에 저장해요. */
 let profile = store.get('profile', null), signupVia = '', agree = {};
 const PROV = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 'Apple', email: '이메일' };
-const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['age', true, '만 14세 이상입니다'], ['marketing', false, '신간·이벤트 소식 받기']];
+const TERMS = [['tos', true, '서비스 이용약관'], ['privacy', true, '개인정보 수집·이용 동의'], ['marketing', false, '신간·이벤트 소식 받기']];
 const DOCS = {
   tos: ['서비스 이용약관', '꽂다는 책 기록·독후감·모임·수업 서비스와 도서 판매, 회원 간 중고 거래 중개를 제공해요. 회원이 쓴 글의 저작권은 회원에게 있고, 회원 간 중고 거래에서 꽂다는 중개자예요. 구매한 책은 받은 날부터 7일 안에 반품할 수 있어요. 책 정보는 외부 자료에서 가져와 정확하지 않을 수 있어요. 자세한 내용은 전문을 확인해 주세요.'],
   privacy: ['개인정보 수집·이용 동의', '로그인하면 계정 정보(이메일 또는 소셜 계정 식별값), 닉네임, 서재·독후감 기록을 Supabase 서버에 저장해 여러 기기에서 불러와요. 독후감은 공개 범위에 맞게 보여요: 전체 공개는 로그인한 모든 사용자, 친구 공개는 친구, 나만 보기는 나만. 독후감 사진도 서버에 올라가요(주소를 아는 사람은 볼 수 있으니 민감한 사진은 올리지 마세요). 좋아요와 댓글은 그 글을 볼 수 있는 사람에게 보여요. 수업에서 선생님이 AI 첨삭 초안을 쓰면 독서록 본문이 Anthropic(Claude)으로 보내지며, 학습에는 쓰이지 않아요. 둘러보기로 쓰면 이 기기에만 저장돼요. 기기에 넣은 API 키는 이 기기에만 저장돼요. 마이에서 회원 탈퇴하면 서버의 정보가 모두 지워져요.'],
@@ -1514,9 +1535,13 @@ function renderTerms(){
       <button class="more" data-doc2="${id}" aria-label="${esc(label)} 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8793A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>`).join('');
   const nick = $('nick').value.trim();
   $('nickLen').textContent = `${$('nick').value.length}/10`;
-  const ready = TERMS.filter(t => t[1]).every(([id]) => agree[id]) && nick.length > 0;
+  document.querySelectorAll('[data-age]').forEach(b => b.setAttribute('aria-checked', b.dataset.age === ageSel));
+  $('grdBox').classList.toggle('hide', ageSel !== 'kid');
+  const kid = ageSel === 'kid', gOk = !kid || ($('gName').value.trim() && contactOk($('gContact').value));
+  const terms = TERMS.filter(t => t[1]).every(([id]) => agree[id]);
+  const ready = terms && nick.length > 0 && !!ageSel && gOk;
   $('startBtn').disabled = !ready;
-  $('startBtn').textContent = ready ? '내 서재 시작하기' : nick ? '필수 약관에 동의해 주세요' : '닉네임을 입력해 주세요';
+  $('startBtn').textContent = ready ? (kid && sbUser ? '보호자에게 동의 요청하기' : '내 서재 시작하기') : !nick ? '닉네임을 입력해 주세요' : !ageSel ? '나이를 골라 주세요' : !gOk ? '보호자 정보를 적어 주세요' : '필수 약관에 동의해 주세요';
 }
 $('terms').addEventListener('click', e => {
   const d = e.target.closest('[data-doc2]'); if (d) return showDoc(d.dataset.doc2);
@@ -1526,17 +1551,78 @@ $('terms').addEventListener('click', e => {
   renderTerms();
 });
 $('nick').addEventListener('input', renderTerms);
+let ageSel = '';
+const contactOk = v => { v = String(v || '').trim(); return /^01[016789][- ]?\d{3,4}[- ]?\d{4}$/.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); };
+document.querySelector('.agebox').addEventListener('click', e => { const b = e.target.closest('[data-age]'); if (!b) return; ageSel = b.dataset.age; renderTerms(); if (ageSel === 'kid') setTimeout(() => $('gName').focus(), 50); });
+$('gName').addEventListener('input', renderTerms); $('gContact').addEventListener('input', renderTerms);
 $('startBtn').addEventListener('click', async () => {
   if (sbUser){
     const nick = $('nick').value.trim();
     $('startBtn').disabled = true; $('startBtn').textContent = '저장 중…';
     const { error } = await sb.from('profiles').update({ nick, marketing: !!agree.marketing, agreed_at: new Date().toISOString() }).eq('id', sbUser.id);
     if (error){ toast('저장하지 못했어요: ' + error.message); renderTerms(); return; }
+    if (ageSel === 'kid'){   // 만 14세 미만: 보호자 동의를 받을 때까지 기다려요(서재 동기화 등은 하지 않아요)
+      const { error: ge } = await sb.rpc('request_guardian', { p_name: $('gName').value.trim(), p_contact: $('gContact').value.trim() });
+      if (ge){ toast('보호자 동의 요청을 만들지 못했어요: ' + (/request_guardian/.test(ge.message) ? 'Supabase에서 17_guardian.sql을 실행해 주세요' : ge.message)); renderTerms(); return; }
+      gPend = { nick }; location.hash = 'gwait'; return;
+    }
     await afterCloudProfile({ nick, marketing: !!agree.marketing }); return;
   }
   profile = { nick: $('nick').value.trim(), via: signupVia, marketing: !!agree.marketing, agreedAt: Date.now() };
   store.set('profile', profile); store.set('lastProv', signupVia); store.set('browse', false);
   toast(`${profile.nick}님, 환영해요!`); location.hash = 'home';
+});
+
+/* ---------- 만 14세 미만: 보호자 동의 대기 (17_guardian.sql) ---------- */
+let gwRow = null, gwPoll = 0;
+const gwUrl = t => location.origin + location.pathname.replace(/[^/]*$/, '') + 'guardian.html?t=' + t;
+async function renderGWait(){
+  const box = $('gwBody');
+  if (!sbUser){ box.innerHTML = '<p>로그인 정보를 불러오는 중…</p>'; return; }
+  const { data } = await sb.from('guardian_consents').select('token,guardian_name,guardian_contact,status,requested_at').eq('user_id', sbUser.id).maybeSingle();
+  gwRow = data;
+  if (!data){ box.innerHTML = `<h1>보호자 정보를 다시 적어 주세요</h1><p>보호자 동의 요청을 찾지 못했어요.</p><button class="sbtn" id="gwEdit">보호자 정보 적기</button><button class="gw-out" id="gwOut">로그아웃</button>`; return; }
+  const left = Math.max(0, Math.ceil((new Date(data.requested_at).getTime() + 5 * 864e5 - Date.now()) / 864e5));
+  const url = gwUrl(data.token), phone = /^01/.test(data.guardian_contact) ? data.guardian_contact.replace(/\D/g, '') : '', mail = /@/.test(data.guardian_contact) ? data.guardian_contact : '';
+  const msg = `[꽂다] ${gPend?.nick || profile?.nick || ''}이(가) 독서 앱 꽂다에 가입하려고 해요. 만 14세 미만이라 보호자님의 동의가 필요해요. 아래 링크에서 내용을 확인하고 동의해 주세요.\n${url}`;
+  box.innerHTML = data.status === 'denied'
+    ? `<div class="gw-ic deny">✕</div><h1>보호자가 동의하지 않았어요</h1><p>보호자 동의 없이는 꽂다 계정을 쓸 수 없어요. 가입 정보는 곧 지워져요.<br>보호자와 이야기한 뒤 다시 요청할 수 있어요.</p>
+       <button class="sbtn" id="gwEdit">다시 요청하기</button><div class="gw-sub"><button id="gwOut">로그아웃</button><span aria-hidden="true">·</span><button id="gwDel">가입 취소</button></div>`
+    : `<div class="gw-ic">✉</div><h1>보호자 동의를 기다리고 있어요</h1>
+       <p><b>${esc(data.guardian_name)}</b>님께 아래 링크를 보내 주세요. 보호자가 동의하면 바로 꽂다를 쓸 수 있어요.</p>
+       <div class="gw-link"><span>${esc(url)}</span></div>
+       <div class="gw-acts">${phone ? `<a class="sbtn" href="sms:${phone}?body=${encodeURIComponent(msg)}">문자로 보내기</a>` : ''}${mail ? `<a class="sbtn" href="mailto:${esc(mail)}?subject=${encodeURIComponent('[꽂다] 보호자 동의 요청')}&body=${encodeURIComponent(msg)}">이메일로 보내기</a>` : ''}
+         <button class="sbtn ghostb" id="gwShare">${navigator.share ? '카카오톡 등으로 공유' : '링크 복사'}</button></div>
+       <p class="gw-note">동의 기한: <b>${left}일</b> 남았어요. 기한 안에 동의가 없으면 가입 정보가 지워져요.</p>
+       <button class="sbtn ghostb" id="gwCheck">보호자가 동의했는지 확인</button>
+       <div class="gw-sub"><button id="gwEdit">보호자 정보 고치기</button><span aria-hidden="true">·</span><button id="gwOut">로그아웃</button><span aria-hidden="true">·</span><button id="gwDel">가입 취소</button></div>`;
+  clearInterval(gwPoll); gwPoll = setInterval(() => { if (view === 'gwait' && !document.hidden) gwCheck(true); else if (view !== 'gwait') clearInterval(gwPoll); }, 15000);
+  box.dataset.msg = msg;
+}
+async function gwCheck(quiet){
+  if (!sbUser) return;
+  const { data: prof } = await sb.from('profiles').select('*').eq('id', sbUser.id).maybeSingle();
+  if (prof?.guardian_ok){ clearInterval(gwPoll); toast('보호자 동의가 끝났어요! 이제 꽂다를 쓸 수 있어요'); gPend = null; await afterCloudProfile(prof); location.hash = 'home'; return; }
+  if (!quiet){ toast('아직 동의 전이에요. 보호자에게 링크를 보냈는지 확인해 주세요'); renderGWait(); }
+  else if (gwRow?.status === 'pending'){ const { data } = await sb.from('guardian_consents').select('status').eq('user_id', sbUser.id).maybeSingle(); if (data?.status === 'denied') renderGWait(); }
+}
+function gwEditSheet(){
+  sheet(`<h3>보호자 정보</h3><p style="margin:0 0 10px;color:var(--mute);font-size:14px">새 동의 링크가 만들어지고, 전에 보낸 링크는 쓸 수 없게 돼요.</p>
+    <form id="gwForm" style="display:flex;flex-direction:column;gap:8px"><input class="inp" id="gwN" maxlength="30" placeholder="보호자 성함" value="${esc(gwRow?.guardian_name || '')}" aria-label="보호자 성함"><input class="inp" id="gwC" maxlength="80" placeholder="보호자 휴대폰 번호 또는 이메일" value="${esc(gwRow?.guardian_contact || '')}" aria-label="보호자 연락처"><button class="sbtn">새 링크 만들기</button></form>`, s => s.querySelector('#gwForm').addEventListener('submit', async ev => {
+      ev.preventDefault(); const n = s.querySelector('#gwN').value.trim(), c = s.querySelector('#gwC').value.trim();
+      if (!n || !contactOk(c)) return toast('보호자 성함과 휴대폰 번호(또는 이메일)를 확인해 주세요');
+      const { error } = await sb.rpc('request_guardian', { p_name: n, p_contact: c });
+      if (error) return toast('실패했어요: ' + error.message);
+      closeSheet(); toast('새 동의 링크를 만들었어요'); renderGWait();
+    }));
+}
+$('gwBody').addEventListener('click', async e => {
+  if (e.target.closest('#gwShare')){ const msg = $('gwBody').dataset.msg || ''; if (navigator.share){ try { await navigator.share({ title: '꽂다 보호자 동의 요청', text: msg }); } catch {} } else navigator.clipboard?.writeText(msg).then(() => toast('링크를 복사했어요. 보호자에게 붙여 넣어 보내 주세요'), () => toast(msg)); return; }
+  if (e.target.closest('#gwCheck')) return gwCheck(false);
+  if (e.target.closest('#gwEdit')) return gwEditSheet();
+  if (e.target.closest('#gwOut')){ clearInterval(gwPoll); gPend = null; try { await sb.auth.signOut(); } catch {} clearCloudLocal(); profile = null; store.set('profile', null); store.set('browse', false); location.hash = 'login'; }
+  if (e.target.closest('#gwDel')) return sheet(`<h3>가입을 취소할까요?</h3><p style="margin:0;color:var(--mute)">지금까지 적은 정보(닉네임, 보호자 정보)가 바로 지워져요.</p><div class="acts"><button class="sbtn ghostb" data-x>아니요</button><button class="sbtn" id="gwDelGo" style="background:#B3261E">가입 취소</button></div>`,
+    s2 => s2.querySelector('#gwDelGo').addEventListener('click', async () => { const { error } = await sb.rpc('delete_me'); if (error) return toast('실패했어요: ' + error.message); clearInterval(gwPoll); gPend = null; await sb.auth.signOut().catch(() => {}); clearCloudLocal(); profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); toast('가입을 취소하고 정보를 지웠어요'); location.hash = 'login'; }));
 });
 
 /* ---------- 01 홈 ---------- */
@@ -3426,9 +3512,11 @@ async function onAuth(session){
     location.hash = 'signup'; if (view === 'signup') renderSignup();
     return;
   }
+  if (prof.under14 && !prof.guardian_ok){ gPend = { nick: prof.nick }; if (view !== 'gwait') location.hash = 'gwait'; else renderGWait(); return; }
   await afterCloudProfile(prof);
 }
 async function afterCloudProfile(prof){
+  gPend = null;
   profile = { nick: prof.nick, via: (sbUser.app_metadata?.provider || 'email').replace(/^custom:/, ''), marketing: !!prof.marketing, uid: sbUser.id };
   store.set('profile', profile); store.set('browse', false); store.set('cloudUid', sbUser.id);
   PC[sbUser.id] = { ...PC[sbUser.id], ...prof }; pop.checked = 0;
