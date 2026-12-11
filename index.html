@@ -821,6 +821,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .gw-acts{display:flex;flex-direction:column;gap:8px}.gw-acts a.sbtn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .gw-note{font-size:13px!important;color:var(--mute)!important}
 .gw-sub{display:flex;justify-content:center;gap:8px;color:var(--mute)}.gw-sub button,.gw-out{border:0;background:none;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline;padding:8px}
+.wrap-ban{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:14px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#0E1621,#2A56C6);color:#fff;text-align:left;font:inherit}
+.wrap-ban>span:first-child{font-size:24px}.wrap-ban .tx{flex:1;display:flex;flex-direction:column;gap:2px}.wrap-ban b{font-size:15px}.wrap-ban small{font-size:12px;opacity:.8}
+.wrap-prev{display:flex;justify-content:center;background:var(--soft);border-radius:16px;padding:10px;min-height:200px;align-items:center}.wrap-prev img{width:min(100%,260px);border-radius:12px;box-shadow:0 8px 24px rgba(14,22,33,.25)}
+.wrap-opt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.wrap-note{margin:6px 0 0;font-size:12px;color:var(--mute)}
 /* ---------- 태블릿 · PC 레이아웃 ---------- */
 nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{display:none}
 @media (min-width:768px){
@@ -949,6 +953,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
   </div>
   <div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
   <div class="shelf" id="recent"></div>
+  <button class="wrap-ban hide" id="wrapBan" type="button"><span>🎉</span><span class="tx"><b id="wrapBanT">올해 독서 결산</b><small>읽은 책·쪽수·가장 많이 읽은 달을 카드로 만들어 공유해요</small></span><span aria-hidden="true">›</span></button>
   <div id="readingCard"></div>
   <div id="popSec" class="hide"><div class="sec"><h2>분야별 인기 도서</h2><small id="popAt" style="color:var(--mute);font-size:12px"></small></div>
     <div class="chips pop-chips" id="popChips" role="tablist" aria-label="분야"></div>
@@ -1298,7 +1303,11 @@ const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
 let sb = null, sbUser = null, sbProviders = {}, syncState = '동기화 준비 중', pushT = 0, pushing = null;
 let pushed = store.get('cloudPushed', { b: {}, r: {} });
 let lib = store.get('library', []);
-const saveLib = () => { store.set('library', lib); schedulePush(); };
+const saveLib = () => {
+  // 다 읽은 날(doneAt): 독서 결산 카드에 써요. 예전 기록은 마지막으로 고친 날로 채워요
+  for (const b of lib){ if (b.status === 'done'){ if (!b.doneAt) b.doneAt = b.touched || b.addedAt || Date.now(); } else if (b.doneAt) delete b.doneAt; }
+  store.set('library', lib); schedulePush();
+};
 const findBook = isbn => lib.find(b => b.isbn === isbn);
 const STATUS = [['want', '읽고 싶어요', '읽고 싶음'], ['reading', '읽는 중', '읽는 중'], ['done', '다 읽었어요', '다 읽음']];
 const badgeOf = s => (STATUS.find(x => x[0] === s) || STATUS[0])[2];
@@ -1625,8 +1634,97 @@ $('gwBody').addEventListener('click', async e => {
     s2 => s2.querySelector('#gwDelGo').addEventListener('click', async () => { const { error } = await sb.rpc('delete_me'); if (error) return toast('실패했어요: ' + error.message); clearInterval(gwPoll); gPend = null; await sb.auth.signOut().catch(() => {}); clearCloudLocal(); profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); toast('가입을 취소하고 정보를 지웠어요'); location.hash = 'login'; }));
 });
 
+/* ---------- 연말 독서 결산 카드 (1080×1920 · 인스타 스토리 크기) ----------
+   평균 비교: 2023 국민 독서실태조사(문화체육관광부) · 학생 연 36권, 성인 연 3.9권 */
+const WRAP_TIERS = [[100, '100권 클럽', '상위 다독가'], [52, '일주일에 한 권', '다독가'], [36, '학생 평균 넘음', '열혈 독서가'], [12, '한 달에 한 권 이상', '꾸준한 독서가'], [1, '책과 친해지는 중', '새싹 독서가'], [0, '이제 시작이에요', '첫 장을 넘길 차례']];
+function wrapData(Y = new Date().getFullYear()){
+  const done = lib.filter(b => owns(b) || b.status === 'done').filter(b => b.status === 'done' && new Date(b.doneAt || b.touched || b.addedAt || 0).getFullYear() === Y)
+    .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
+  const months = Array(12).fill(0); done.forEach(b => months[new Date(b.doneAt || b.touched || b.addedAt).getMonth()]++);
+  const pages = done.reduce((t, b) => t + (parseInt(b.pages, 10) || 0), 0), noPages = done.filter(b => !parseInt(b.pages, 10)).length;
+  const revs = reviews.filter(r => r.status === 'pub' && new Date(r.at).getFullYear() === Y).length;
+  const authors = {}; done.forEach(b => (b.authors || []).slice(0, 1).forEach(a => { a = String(a).replace(/\s*\(.*?\)\s*/g, '').trim(); if (a) authors[a] = (authors[a] || 0) + 1; }));
+  const topA = Object.entries(authors).sort((a, b) => b[1] - a[1])[0];
+  const best = months.indexOf(Math.max(...months));
+  const n = done.length, tier = WRAP_TIERS.find(([k]) => n >= k);
+  return { Y, n, done, months, pages, noPages, revs, topA: topA && topA[1] > 1 ? topA : null, best: n ? best : -1, tier };
+}
+function wrapCompare(n){
+  if (n >= 36) return `학생 평균(36권)보다 ${n - 36}권 더 읽었어요`;
+  if (n >= 4) return `성인 평균(3.9권)의 ${(n / 3.9).toFixed(1)}배를 읽었어요`;
+  return n ? '내년엔 한 달에 한 권 어때요?' : '올해 첫 책을 꽂아 볼까요?';
+}
+async function wrapDraw(d, opt){
+  try { await document.fonts.load('700 80px "Noto Sans KR"'); await document.fonts.ready; } catch {}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), F = (w, sz) => `${w} ${sz}px "Noto Sans KR", system-ui, sans-serif`;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0E1621'); g.addColorStop(.55, '#16295A'); g.addColorStop(1, '#2A56C6'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+  // 머리
+  [[96, 118, 26, 86, '#6FB4F6'], [130, 104, 26, 100, '#6FB4F6']].forEach(([X, Y, w, h, col]) => { x.fillStyle = col; rr(X, Y, w, h, 6); x.fill(); });
+  x.save(); x.translate(184, 204); x.rotate(.24); x.fillStyle = '#9DD0FF'; rr(-14, -88, 26, 88, 6); x.fill(); x.restore();
+  x.fillStyle = '#fff'; x.fillRect(88, 210, 120, 10);
+  x.font = F(700, 52); x.fillText('꽂다', 230, 200);
+  x.font = F(500, 40); x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'right'; x.fillText(`${d.Y} 독서 결산`, W - 96, 196); x.textAlign = 'left';
+  x.fillStyle = '#fff'; x.font = F(700, 64); x.fillText(opt.showNick && profile?.nick ? `${profile.nick}님의 ${d.Y}년` : `나의 ${d.Y}년`, 96, 360);
+  // 큰 숫자
+  x.font = F(700, 300); const nw = x.measureText(String(d.n)).width; x.fillText(String(d.n), 90, 660);
+  x.font = F(700, 96); x.fillText('권', 110 + nw, 660);
+  x.font = F(500, 44); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('다 읽었어요', 100, 740);
+  // 등급
+  x.font = F(700, 46); const tt = `${d.tier[1]} · ${d.tier[2]}`, tw = x.measureText(tt).width;
+  x.fillStyle = '#F4D35E'; rr(96, 790, tw + 72, 92, 46); x.fill(); x.fillStyle = '#0E1621'; x.fillText(tt, 132, 853);
+  // 숫자 3칸
+  const stats = [[d.pages ? d.pages.toLocaleString('ko-KR') : '-', d.pages ? '쪽 읽음' : '쪽수 정보 없음'], [String(d.revs), '독후감'], [d.best >= 0 ? `${d.best + 1}월` : '-', '가장 많이 읽은 달']];
+  stats.forEach(([v, l], i) => { const X = 96 + i * 304; x.fillStyle = 'rgba(255,255,255,.1)'; rr(X, 940, 280, 200, 28); x.fill();
+    x.fillStyle = '#fff'; x.font = F(700, v.length > 6 ? 56 : 72); x.fillText(v, X + 30, 1040); x.fillStyle = 'rgba(255,255,255,.7)'; x.font = F(500, 32); x.fillText(l, X + 30, 1100); });
+  // 월별 막대
+  const mx = Math.max(1, ...d.months), bw = 888 / 12;
+  d.months.forEach((m, i) => { const h = m ? 24 + 136 * m / mx : 8, X = 96 + i * bw; x.fillStyle = i === d.best ? '#F4D35E' : 'rgba(255,255,255,.45)'; rr(X + 10, 1490 - h, bw - 20, h, 10); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 26); x.textAlign = 'center'; x.fillText(String(i + 1), X + bw / 2, 1530); x.textAlign = 'left'; });
+  // 책장 (최대 14권, 표지 대신 책등)
+  const shelf = d.done.slice(-14);
+  if (shelf.length){
+    const sw = Math.min(64, 888 / shelf.length - 6);
+    shelf.forEach((b, i) => { const [bg, ink] = palOf(b), h = 160 + ((i * 37) % 40), X = 96 + i * (sw + 6), Y = 1770 - h;
+      x.fillStyle = bg; rr(X, Y, sw, h, 6); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(X, Y, 6, h);
+      x.save(); x.translate(X + sw / 2 + 9, Y + 18); x.rotate(Math.PI / 2); x.fillStyle = ink; x.font = F(700, Math.min(26, sw * .45));
+      let t = String(b.title || ''); while (t.length > 1 && x.measureText(t).width > h - 36) t = t.slice(0, -1); if (t !== (b.title || '')) t = t.slice(0, -1) + '…'; x.fillText(t, 0, 0); x.restore(); });
+    x.fillStyle = '#fff'; x.fillRect(80, 1772, 920, 12);
+  } else { x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 40); x.fillText('아직 다 읽은 책이 없어요', 96, 1700); }
+  // 꼬리
+  x.fillStyle = '#fff'; x.font = F(700, 40); x.fillText(wrapCompare(d.n), 96, 1218);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(500, 26); x.fillText('평균: 2023 국민 독서실태조사(문화체육관광부)', 96, 1262);
+  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = F(500, 32); x.textAlign = 'center'; x.fillText('kkotda.raphaintelligence.com', W / 2, 1866); x.textAlign = 'left';
+  return c;
+}
+let wrapOpt = { showNick: true };
+async function wrapSheet(){
+  const d = wrapData();
+  sheet(`<h3>${d.Y} 독서 결산</h3><div class="wrap-prev"><p>카드를 만드는 중…</p></div>
+    <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${wrapOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
+    ${d.noPages ? `<p class="wrap-note">쪽수 정보가 없는 책 ${d.noPages}권은 쪽수 합계에서 빠졌어요.</p>` : ''}
+    <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>`, async s => {
+    let blob = null;
+    const draw = async () => { const c = await wrapDraw(d, wrapOpt); blob = await new Promise(r => c.toBlob(r, 'image/png')); const u = URL.createObjectURL(blob);
+      s.querySelector('.wrap-prev').innerHTML = `<img src="${u}" alt="${d.Y}년 독서 결산 카드: ${d.n}권">`; };
+    await draw();
+    s.querySelector('#wrapNick').addEventListener('change', async e => { wrapOpt.showNick = e.target.checked; await draw(); });
+    const fname = `kkotda-${d.Y}-wrap.png`;
+    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
+    s.querySelector('#wrapSave').addEventListener('click', save);
+    s.querySelector('#wrapShare').addEventListener('click', async () => {
+      const file = new File([blob], fname, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })){ try { await navigator.share({ files: [file], title: `${d.Y} 독서 결산`, text: `올해 ${d.n}권 읽었어요 📚 #꽂다 #독서결산` }); } catch {} }
+      else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
+    });
+  });
+}
+$('wrapBan').addEventListener('click', wrapSheet);
+
 /* ---------- 01 홈 ---------- */
 function renderHome(){
+  { const mo = new Date().getMonth(); $('wrapBan').classList.toggle('hide', !(mo === 11 || mo === 0)); $('wrapBanT').textContent = `${new Date().getFullYear() - (mo === 0 ? 1 : 0)} 독서 결산 카드 만들기`; }
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
@@ -4215,6 +4313,7 @@ function drawMy(){
     ['내 활동', [
       ['#goal', '독서 목표', 'M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.3 2-1.3 3.4-2.6 4C12.9 8 11.6 4.6 9 2c.2 3.6-1.6 5.6-3 7.5C4.8 11 5 12.7 5 15c0 4.2 3 7 7 7z', streakOf() ? bdg(`${streakOf()}일 연속`, 'amber') : ''],
       ['#pay', '결제 · 정산', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 15h2', ps ? bdg(`정산 예정 ${wonN(ps)}`, 'blue') : ''],
+      ['wrap', `${new Date().getFullYear()} 독서 결산 카드`, 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
       ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', '']]],
@@ -4229,6 +4328,7 @@ $('v-my').addEventListener('click', e => {
   if (e.target.closest('#myOut')) return logoutSheet();
   const b = e.target.closest('[data-my]'); if (!b) return;
   if (b.dataset.my === 'trades') openTrades();
+  if (b.dataset.my === 'wrap') wrapSheet();
   if (b.dataset.my === 'liked'){ mk = { official: false, near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
 });
 
