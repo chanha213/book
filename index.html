@@ -825,6 +825,8 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .wrap-ban>span:first-child{font-size:24px}.wrap-ban .tx{flex:1;display:flex;flex-direction:column;gap:2px}.wrap-ban b{font-size:15px}.wrap-ban small{font-size:12px;opacity:.8}
 .wrap-prev{display:flex;justify-content:center;background:var(--soft);border-radius:16px;padding:10px;min-height:200px;align-items:center}.wrap-prev img{width:min(100%,260px);border-radius:12px;box-shadow:0 8px 24px rgba(14,22,33,.25)}
 .wrap-opt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.wrap-note{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.gchips{margin-top:-4px}.gchips button{font-size:12px;min-height:30px;padding:0 10px}.gchips button span{opacity:.6}
+.gtag{align-self:center;margin-top:-4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;color:#334155}.gtag:disabled{opacity:1;cursor:default}
 /* ---------- 태블릿 · PC 레이아웃 ---------- */
 nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{display:none}
 @media (min-width:768px){
@@ -1020,6 +1022,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" id="q" placeholder="제목, 저자로 내 책 찾기" aria-label="서재 검색"></label>
   <div class="chips" role="tablist" aria-label="읽기 상태 필터" id="filters"></div>
+  <div class="chips gchips" aria-label="장르" id="genreChips"></div>
   <div class="meta"><span id="shownCount">0권</span><button id="sortBtn"><span id="sortLabel">최근 추가순</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div id="books"></div>
 </div></section>
@@ -1410,13 +1413,27 @@ async function seojiDoc(isbn, key = getSeoji()){
   return d.docs?.[0] || null;
 }
 const pagesOf = s => { const m = String(s || '').replace(/,/g, '').match(/(\d{2,5})\s*(p|쪽|페이지)/i) || String(s || '').match(/^\s*(\d{2,5})\s*$/); return m ? +m[1] : 0; };
+/* 장르: ISBN 부가기호(EA_ADD_CODE, 예: 03810)의 끝 세 자리(한국십진분류)와 첫 자리(독자 대상)로 나눠요. 없으면 KDC를 써요 */
+const GENRES = ['한국문학', '외국문학', '시', '에세이', '어린이', '인문', '사회', '경제·경영', '교육', '과학', '기술·실용', '예술', '언어', '역사', '여행', '종교', '학습', '총류'];
+function genreOf(add, kdc){
+  const a = String(add || '').replace(/\D/g, ''); let c3 = '', rd = '';
+  if (a.length === 5){ rd = a[0]; c3 = a.slice(2); }
+  else { const k = String(kdc || '').match(/^\d{1,3}/); if (k) c3 = k[0].padEnd(3, '0'); }
+  if (!/^\d{3}$/.test(c3)) return '';
+  if (rd === '7') return '어린이';
+  if (rd === '5' || rd === '6') return '학습';
+  const [d1, d2, d3] = c3;
+  if (d1 === '8'){ if (d3 === '1') return '시'; if (d3 === '4' || d3 === '6') return '에세이'; return d2 === '1' ? '한국문학' : '외국문학'; }
+  return { 0: '총류', 1: '인문', 2: '종교', 3: d2 === '2' ? '경제·경영' : d2 === '7' ? '교육' : '사회', 4: '과학', 5: '기술·실용', 6: '예술', 7: '언어', 9: d2 === '8' ? '여행' : '역사' }[d1] || '';
+}
 const nlDoc = async isbn => getSeoji() ? seojiDoc(isbn) : (await srvInfo(isbn))?.nl || null;
 async function fromSeoji(isbn){
   if (!getSeoji() && !srvLook.nl) return null;
   const v = await nlDoc(isbn); if (!v) return null;
   const dt = String(v.PUBLISH_PREDATE || v.REAL_PUBLISH_DATE || '');
   return { src: '국립중앙도서관', title: v.TITLE, authors: v.AUTHOR ? [String(v.AUTHOR).replace(/\s*(지음|저|글|著).*$/, '')] : [], publisher: v.PUBLISHER,
-    date: dt.length >= 8 ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : dt, pages: pagesOf(v.PAGE) || undefined, cover: v.TITLE_URL || undefined, price: v.PRE_PRICE ? won(+String(v.PRE_PRICE).replace(/\D/g, '')) : undefined };
+    date: dt.length >= 8 ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : dt, pages: pagesOf(v.PAGE) || undefined, cover: v.TITLE_URL || undefined, price: v.PRE_PRICE ? won(+String(v.PRE_PRICE).replace(/\D/g, '')) : undefined,
+    addCode: v.EA_ADD_CODE || undefined, genre: genreOf(v.EA_ADD_CODE, v.KDC) || undefined };
 }
 async function lookup(isbn){
   const res = await Promise.allSettled([fromKakao(isbn), fromGoogle(isbn), fromOpenLibrary(isbn), fromSeoji(isbn)]);
@@ -1867,11 +1884,12 @@ async function drawYear(x, d, opt, bmOf){
   x.fillStyle = '#fff'; x.font = '700 29px "Noto Serif KR", serif'; x.fillText(`${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요`, 32, 752); x.restore();
   // 숫자 3칸
   const bm2 = d.best >= 0 ? d.months[d.best] : 0, season = d.best === 6 || d.best === 7 ? '여름방학 독서' : [11, 0, 1].includes(d.best) ? '겨울방학 독서' : '한 달 최고 기록';
-  const fav = d.topA ? [`${d.topA[0]}`, `${d.topA[1]}권 · 가장 많이 읽은 작가`] : d.thickest ? [`${parseInt(d.thickest.pages, 10)}쪽`, '가장 두꺼운 책'] : ['-', ''];
+  const gcnt = {}; d.done.forEach(b => { if (b.genre) gcnt[b.genre] = (gcnt[b.genre] || 0) + 1; }); const topG = Object.entries(gcnt).sort((a, b) => b[1] - a[1])[0];
+  const fav = topG ? [topG[0], `${topG[1]}권 · ${Math.round(topG[1] / d.n * 100)}%`] : d.topA ? [`${d.topA[0]}`, `${d.topA[1]}권 · 가장 많이 읽은 작가`] : d.thickest ? [`${parseInt(d.thickest.pages, 10)}쪽`, '가장 두꺼운 책'] : ['-', ''];
   const one = d.oneBook ? [`『${d.oneBook.title}』`, d.oneBook.why] : ['-', ''];
   const bw = (492 - 16) / 3, by = 960 - 70 - 76;
   statBox(x, 24, by, bw, 76, '가장 많이 읽은 달', d.best >= 0 ? `${d.best + 1}월 · ${bm2}권` : '-', d.best >= 0 ? season : '', false);
-  statBox(x, 24 + bw + 8, by, bw, 76, d.topA ? '최애 작가' : '가장 긴 여행', fav[0], fav[1], false);
+  statBox(x, 24 + bw + 8, by, bw, 76, topG ? '최애 장르' : d.topA ? '최애 작가' : '가장 긴 여행', fav[0], fav[1], false);
   statBox(x, 24 + (bw + 8) * 2, by, bw, 76, '올해의 한 권', one[0], one[1], false);
   x.fillStyle = 'rgba(255,240,220,.85)'; x.font = '400 13px "Noto Sans KR"'; const me = sbUser ? PC[sbUser.id] : null;
   const left = `${opt.showNick && profile?.nick ? `@${profile.nick}` : '나의 책장'}${me?.pages != null ? ` · 책 두께 ${me.pages}쪽` : ''}`;
@@ -2454,6 +2472,7 @@ function renderResult(){
     ${cover(b)}
     <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
+    ${b.genre || isOwned ? `<button class="gtag" id="genreBtn" type="button"${isOwned ? '' : ' disabled'}>${esc(b.genre || '장르 정하기')}${isOwned ? ' ▾' : ''}</button>` : ''}
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
     <div class="field"><span>이 책을</span><div class="seg" role="radiogroup" aria-label="소장 여부" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <button role="radio" aria-checked="${owns(b)}" data-own="1">가지고 있어요</button><button role="radio" aria-checked="${!owns(b)}" data-own="0">아직 없어요</button></div></div>
@@ -2503,6 +2522,8 @@ $('res').addEventListener('click', e => {
   const ow = e.target.closest('[data-own]');
   if (ow){ const v = ow.dataset.own === '1'; if (owns(current) === v) return; current.own = v; touch(); renderResult(); if (isOwned) toast(v ? '내 서재로 옮겼어요' : '갖고 싶은 책으로 옮겼어요'); return; }
   if (e.target.closest('#shelfBtn')) pickShelf();
+  if (e.target.closest('#genreBtn') && isOwned) sheet(`<h3>장르</h3><div class="chips" style="flex-wrap:wrap">${GENRES.map(g => `<button type="button" data-pg="${g}" aria-pressed="${current.genre === g}">${g}</button>`).join('')}</div>`,
+    s => s.addEventListener('click', ev => { const c = ev.target.closest('[data-pg]'); if (!c) return; current.genre = c.dataset.pg; current.genreSet = true; touch(); closeSheet(); renderResult(); toast(`장르를 「${current.genre}」(으)로 바꿨어요`); }));
   if (e.target.closest('#toLib')){ libBook = current; libFrom = 'result'; location.hash = 'libfind'; }
 });
 $('res').addEventListener('input', e => {
@@ -2595,16 +2616,20 @@ function renderLib(){
   if (sbUser && Date.now() - (loansAt || 0) > 30e3){ loansAt = Date.now(); loadLoans().then(() => { if (view === 'library'){ drawLibLoans(); renderLib(); } }).catch(() => {}); }
   const q = $('q').value.trim().toLowerCase();
   const match = lib.filter(b => !q || (b.title || '').toLowerCase().includes(q) || authorsOf(b).toLowerCase().includes(q));
-  let shown = match.filter(b => libIn(b, libFilter));
+  let shown = match.filter(b => libIn(b, libFilter) && (!libGenre || (b.genre || '기타') === libGenre));
   shown = libSort === 'title' ? shown.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko')) : shown.sort((a, b) => b.addedAt - a.addedAt);
   $('filters').innerHTML = FILTERS.map(([id, label]) => `<button role="tab" data-f="${id}" aria-selected="${libFilter === id}"${id === 'wish' ? ' class="wishc"' : ''}>${id === 'wish' ? '♡ ' : ''}${label} <span>${match.filter(b => libIn(b, id)).length}</span></button>`).join('');
+  { const own = match.filter(b => libIn(b, libFilter)), cnt = {}; own.forEach(b => { if (b.genre) cnt[b.genre] = (cnt[b.genre] || 0) + 1; }); const un = own.filter(b => !b.genre).length;
+    const gs2 = Object.entries(cnt).sort((a, b) => b[1] - a[1]); if (libGenre && !cnt[libGenre] && !(libGenre === '기타' && un)) libGenre = '';
+    $('genreChips').innerHTML = gs2.length ? [`<button data-g="" aria-pressed="${!libGenre}">모든 장르</button>`, ...gs2.map(([g, n]) => `<button data-g="${esc(g)}" aria-pressed="${libGenre === g}">${esc(g)} <span>${n}</span></button>`), un ? `<button data-g="기타" aria-pressed="${libGenre === '기타'}">분류 전 <span>${un}</span></button>` : ''].join('') : ''; }
   $('shownCount').textContent = shown.length + '권';
+  genreFill();
   $('sortLabel').textContent = libSort === 'title' ? '제목순' : '최근 추가순';
   $('gridBtn').setAttribute('aria-pressed', libMode === 'grid'); $('listBtn').setAttribute('aria-pressed', libMode === 'list');
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : lib.length ? '서재에 해당하는 책이 없어요' : '서재가 비어 있어요'}<br><a href="#scan">바코드로 추가하기</a></div></div>`; return; }
   $('books').innerHTML = libMode === 'grid'
     ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}"><span class="cvw">${cover(b, ownBadge(b))}${loanTag(b)}</span><span class="t">${esc(b.title)}</span><span class="s">${esc((owns(b) && b.shelf) || authorsOf(b))}</span></button>`).join('')}</div>`
-    : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}${b.shelf ? ' · ' + esc(b.shelf) : ''}</small></span><em>${esc(ownBadge(b))}</em></button>`).join('')}</div>`;
+    : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.genre, b.shelf].filter(Boolean).join(' · '))}</small></span><em>${esc(ownBadge(b))}</em></button>`).join('')}</div>`;
 }
 /* ---------- 서재: 상호 대출 줄 · 책 빠른 메뉴 ---------- */
 let loansAt = 0;
@@ -2659,6 +2684,18 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
   }));
 }
 $('q').addEventListener('input', renderLib);
+let libGenre = '', gfBusy = false;
+$('genreChips').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; libGenre = b.dataset.g; renderLib(); });
+async function genreFill(){   // 장르가 없는 책을 국립중앙도서관 서지로 천천히 채워요(한 번에 30권, 실패한 책은 7일 뒤 다시)
+  if (gfBusy || (!getSeoji() && !srvLook.nl)) return;
+  const todo = lib.filter(b => !b.genre && /^97[89]\d{10}$/.test(b.isbn || '') && !(b.genreTried > Date.now() - 7 * 864e5)).slice(0, 30); if (!todo.length) return;
+  gfBusy = true; let got = 0;
+  for (const b of todo){
+    try { const v = await nlDoc(b.isbn); const g = v ? genreOf(v.EA_ADD_CODE, v.KDC) : ''; if (g){ b.genre = g; b.addCode = v.EA_ADD_CODE; got++; } else b.genreTried = Date.now(); } catch { b.genreTried = Date.now(); }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  gfBusy = false; saveLib(); if (got && view === 'library') renderLib();
+}
 $('filters').addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f){ libFilter = f.dataset.f; renderLib(); } });
 $('sortBtn').addEventListener('click', () => { libSort = libSort === 'recent' ? 'title' : 'recent'; renderLib(); });
 $('gridBtn').addEventListener('click', () => { libMode = 'grid'; store.set('libMode', libMode); renderLib(); });
