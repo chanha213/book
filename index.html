@@ -3355,7 +3355,6 @@ async function sbInit(){
 async function cloudLogin(prov){
   store.set('lastProv', prov);
   if (prov === 'email') return emailSheet();
-  if (prov === 'naver') return toast('네이버 로그인은 Supabase가 기본으로 지원하지 않아 준비 중이에요. 카카오·Google·이메일을 써주세요');
   if (sbProviders[prov] === false) return toast(`${PROV[prov]} 로그인은 아직 설정 중이에요. 이메일로 먼저 시작해 주세요`);
   // Google은 카카오톡·인스타 같은 앱 안의 브라우저에서 로그인을 막아요(403 disallowed_useragent) → 기본 브라우저로 열어요
   const ua = navigator.userAgent, here = location.origin + location.pathname + '#login';
@@ -3365,8 +3364,9 @@ async function cloudLogin(prov){
     return sheet(`<h3>Safari에서 열어주세요</h3><p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">Google은 앱 안의 브라우저에서 로그인을 막아요. 오른쪽 위 ··· 메뉴에서 <b>Safari로 열기</b>를 누르거나, 주소를 복사해 Safari에 붙여넣어 주세요.</p><button class="sbtn" id="cpUrl" style="width:100%">주소 복사</button>`,
       s => s.querySelector('#cpUrl').addEventListener('click', () => navigator.clipboard?.writeText(here).then(() => toast('주소를 복사했어요'), () => toast(here))));
   }
-  const { error } = await sb.auth.signInWithOAuth({ provider: prov, options: { redirectTo: location.origin + location.pathname } });
-  if (error) toast('로그인을 시작하지 못했어요: ' + error.message);
+  // 네이버는 Supabase 기본 목록에 없어서 '사용자 지정 OIDC 공급자(custom:naver)'로 연결해요
+  const { error } = await sb.auth.signInWithOAuth({ provider: prov === 'naver' ? 'custom:naver' : prov, options: { redirectTo: location.origin + location.pathname } });
+  if (error) toast(prov === 'naver' && /provider|not enabled|unsupported/i.test(error.message) ? '네이버 로그인은 아직 설정 중이에요. 카카오나 이메일로 먼저 시작해 주세요' : '로그인을 시작하지 못했어요: ' + error.message);
 }
 function emailSheet(mode = 'in'){
   const up = mode === 'up';
@@ -3421,14 +3421,14 @@ async function onAuth(session){
   if (store.get('cloudUid', '') && store.get('cloudUid', '') !== u.id) clearCloudLocal();
   if (prof?.friend_code){ myCode = prof.friend_code; store.set('friendCode', myCode); }
   if (!prof?.nick){
-    signupVia = u.app_metadata?.provider || 'email'; agree = { tos: false, privacy: false, age: false, marketing: false };
+    signupVia = (u.app_metadata?.provider || 'email').replace(/^custom:/, ''); agree = { tos: false, privacy: false, age: false, marketing: false };
     location.hash = 'signup'; if (view === 'signup') renderSignup();
     return;
   }
   await afterCloudProfile(prof);
 }
 async function afterCloudProfile(prof){
-  profile = { nick: prof.nick, via: sbUser.app_metadata?.provider || 'email', marketing: !!prof.marketing, uid: sbUser.id };
+  profile = { nick: prof.nick, via: (sbUser.app_metadata?.provider || 'email').replace(/^custom:/, ''), marketing: !!prof.marketing, uid: sbUser.id };
   store.set('profile', profile); store.set('browse', false); store.set('cloudUid', sbUser.id);
   PC[sbUser.id] = { ...PC[sbUser.id], ...prof }; pop.checked = 0;
   loadGoalCloud().catch(() => {});
