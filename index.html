@@ -4270,6 +4270,21 @@ function drawSaseo(){
   $('saseoRows').innerHTML = cats.map(([k, l]) => `<div class="sas-cat"><h3>${l}<small>${lists[k].length}권</small></h3>
     <div class="pop-row">${lists[k].map((b, i) => `<button class="pop-bk" data-sas="${k}:${i}">${cover(b, b.isbn && findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(b.title)}</span><span class="a">${esc([b.authors.join(', '), b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div></div>`).join('');
 }
+/* 홈의 추천·인기 책 줄: 몇 초마다 한 권씩 저절로 넘어가요. 손으로 만지거나 마우스를 올리면 잠깐 멈춰요 */
+const autoRow = { tick: 0, hold: new WeakMap() };
+const holdRow = (row, ms = 8000) => autoRow.hold.set(row, Date.now() + ms);
+for (const ev of ['pointerdown', 'touchstart', 'wheel', 'focusin']) $('v-home').addEventListener(ev, e => { const r = e.target.closest?.('.pop-row'); if (r) holdRow(r); }, { passive: true });
+$('v-home').addEventListener('pointerover', e => { const r = e.target.closest?.('.pop-row'); if (r && e.pointerType === 'mouse') holdRow(r, 4000); });
+setInterval(() => {
+  if (view !== 'home' || document.hidden || $('veil').classList.contains('on') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  autoRow.tick++;
+  [...document.querySelectorAll('#v-home .pop-row')].filter(r => r.offsetParent && r.scrollWidth > r.clientWidth + 8).forEach((r, i) => {
+    if ((autoRow.tick + i) % 3 || (autoRow.hold.get(r) || 0) > Date.now()) return;   // 줄마다 1.2초씩 엇갈려서 3.6초마다
+    const card = r.querySelector('.pop-bk'); if (!card) return;
+    const step = card.offsetWidth + 12, end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8;
+    r.scrollTo({ left: end ? 0 : Math.round((r.scrollLeft + step) / step) * step, behavior: 'smooth' });
+  });
+}, 1200);
 $('saseoRows').addEventListener('click', async e => {
   const t = e.target.closest('[data-sas]'); if (!t) return;
   const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
