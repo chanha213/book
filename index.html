@@ -827,6 +827,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .wrap-opt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.wrap-note{margin:6px 0 0;font-size:12px;color:var(--mute)}
 .gchips{margin-top:-4px}.gchips button{font-size:12px;min-height:30px;padding:0 10px}.gchips button span{opacity:.6}
 .gtag{align-self:center;margin-top:-4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;color:#334155}.gtag:disabled{opacity:1;cursor:default}
+.co-toss{display:flex;flex-direction:column;gap:6px;margin-top:18px}.co-toss[hidden]{display:none}#tossPM{margin:0 -20px}
 /* ---------- 태블릿 · PC 레이아웃 ---------- */
 nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{display:none}
 @media (min-width:768px){
@@ -1260,7 +1261,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 
 <section class="view" id="v-checkout">
   <div class="sub-top"><a class="ib" href="#market" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>안전결제</h1></div>
-  <div class="pad co-body" id="coBody"></div>
+  <div class="pad co-body" id="coBody"><div id="coMain" style="display:flex;flex-direction:column;gap:18px"></div><div id="tossBox" class="co-toss" hidden><div id="tossPM"></div><div id="tossAG"></div></div></div>
   <div class="co-foot" id="coFoot"></div>
 </section>
 
@@ -1291,6 +1292,9 @@ const KAKAO_KEY = '';
    비워 두면 세 서점 모두 일반 검색 링크로 열려요(수수료 없음). 하나라도 넣으면 제휴된 서점만 보이고 광고 안내 문구가 표시돼요. */
 const AFFIL = { aladin: '', yes24: '', kyobo: '' };
 /* 꽂다 공식 판매 사업자 정보 (전자상거래법상 판매 화면에 표시해야 해요) */
+/* 토스페이먼츠 결제위젯 클라이언트 키(공개돼도 되는 키). 지금은 토스 문서의 공개 테스트 키예요 → 내 상점 키로 바꾸면 돼요.
+   시크릿 키는 Supabase private.app_secrets 'toss_secret_key' 에만 넣어요 (18_toss.sql) */
+const TOSS_CK = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
 const SHOP = { name: '꽂다', ceo: '박찬하', bizNo: '833-47-01234', mailOrderNo: '신고 면제 (간이과세자)', addr: '제주특별자치도 제주시 조천읍 조천18길 23-2', tel: '010-8782-5208', email: '1010@bmrschool.org' };
 /* Supabase 프로젝트 주소와 anon(public) 키. anon 키는 공개돼도 되는 키예요(데이터는 RLS 규칙으로 보호). service_role 키는 절대 넣지 마세요. */
 const SB_URL = 'https://kxvryczwhcyxbcxifhln.supabase.co';
@@ -1298,6 +1302,9 @@ const SB_KEY = 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tossRet = (() => { const q = new URLSearchParams(location.search); const t = q.get('toss'); if (!t) return null;
+  const r = { t, paymentKey: q.get('paymentKey'), orderId: q.get('orderId'), amount: +q.get('amount'), code: q.get('code'), message: q.get('message') };
+  history.replaceState(null, '', location.pathname + '#home'); return r; })();
 const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
@@ -3872,7 +3879,24 @@ async function afterCloudProfile(prof){
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   if (['login', 'signup'].includes(view)){ toast(`${profile.nick}님, 반가워요!`); location.hash = 'home'; }
   else route();
-  refreshBadges(); checkPendingAdd();
+  refreshBadges(); checkPendingAdd(); tossReturn();
+}
+let tossDone = false;
+async function tossReturn(){   // 토스 결제창에서 돌아왔을 때: 서버가 결제를 승인해요
+  if (!tossRet || tossDone || !sbUser) return; tossDone = true;
+  if (tossRet.t !== 'ok'){
+    if (tossRet.orderId) await sb.rpc('abandon_order', { p_order: tossRet.orderId }).catch(() => {});
+    toast(tossRet.code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요' : '결제하지 못했어요: ' + (tossRet.message || tossRet.code || '')); location.hash = 'market'; return;
+  }
+  toast('결제를 확인하는 중…');
+  const { data, error } = await sb.rpc('confirm_payment', { p_order: tossRet.orderId, p_key: tossRet.paymentKey, p_amount: tossRet.amount });
+  if (error){ toast('결제 승인에 실패했어요: ' + error.message); location.hash = 'market'; return; }
+  const { data: o } = await sb.from('orders').select('*').eq('id', tossRet.orderId).maybeSingle();
+  const { data: l } = await sb.from('listings').select('*').eq('id', data.listing_id).maybeSingle();
+  coId = data.listing_id; coState = { l: l || { id: data.listing_id, price: o?.price || 0, book: o?.book || {}, meet: true, ship: true }, way: o?.way || 'meet', addr: '', paid: data.status === 'paid', receipt: o?.receipt_url, test: o?.test };
+  if (data.status !== 'paid') toast('입금을 기다리고 있어요. 입금되면 결제가 완료돼요');
+  try { await loadOrders(); } catch {}
+  location.hash = 'checkout'; if (view === 'checkout') renderCheckout(); updateReqDot();
 }
 function clearCloudLocal(){
   cf = { friends: [], incoming: [], outgoing: [], books: {}, at: 0 }; loans = []; market = []; sell = null;
@@ -4513,7 +4537,7 @@ async function loadOrders(){
   if (!sbUser) return;
   const uid = sbUser.id;
   const [oq, fq, aq] = await Promise.all([
-    sb.from('orders').select('*').or(`buyer.eq.${uid},seller.eq.${uid}`).order('created_at', { ascending: false }).limit(200),
+    sb.from('orders').select('*').or(`buyer.eq.${uid},seller.eq.${uid}`).neq('status', 'pending').order('created_at', { ascending: false }).limit(200),
     sb.from('fees').select('*').or(`payer.eq.${uid},payee.eq.${uid}`).order('created_at', { ascending: false }).limit(100),
     sb.from('pay_accounts').select('*').eq('user_id', uid).maybeSingle()]);
   if (oq.error) throw oq.error;
@@ -4709,11 +4733,11 @@ function orderSheet(o, l){
 
 /* 15 중고 안전결제 */
 async function renderCheckout(){
-  if (!sbUser){ $('coFoot').innerHTML = ''; return needLogin($('coBody'), '안전결제'); }
+  if (!sbUser){ $('coFoot').innerHTML = ''; $('tossBox').hidden = true; return needLogin($('coMain'), '안전결제'); }
   if (!coState || coState.l.id !== coId){
-    $('coBody').innerHTML = '<div class="mk-empty">불러오는 중…</div>'; $('coFoot').innerHTML = '';
+    $('coMain').innerHTML = '<div class="mk-empty">불러오는 중…</div>'; $('coFoot').innerHTML = ''; $('tossBox').hidden = true;
     const { data: l, error } = await sb.from('listings').select('*').eq('id', coId).maybeSingle();
-    if (error || !l){ $('coBody').innerHTML = '<div class="mk-empty">판매글을 찾지 못했어요</div>'; return; }
+    if (error || !l){ $('coMain').innerHTML = '<div class="mk-empty">판매글을 찾지 못했어요</div>'; return; }
     await loadProfiles([l.seller]);
     coState = { l, way: l.meet ? 'meet' : 'ship', method: 'card', addr: '', paid: false };
   }
@@ -4722,15 +4746,17 @@ async function renderCheckout(){
 function drawCheckout(){
   const { l, way, method, paid } = coState, ship = way === 'ship' ? SHIP_FEE : 0, total = l.price + ship, d = distTo(l);
   if (paid){
-    $('coBody').innerHTML = `<div class="co-done"><span class="ck"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1D3F8F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    $('tossBox').hidden = true;
+    $('coMain').innerHTML = `<div class="co-done"><span class="ck"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1D3F8F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <b style="font-size:20px">결제가 완료됐어요</b><span style="font-size:14px;line-height:1.6;color:var(--mute)">${wonN(total)}을 결제대행사(PG)가 안전하게 보관하고 있어요.<br>책을 받고 '구매 확정'을 누르면 판매자에게 전달돼요.</span>
-      <small style="color:#7A4A0C;margin-top:6px">테스트 모드라 실제로 결제되지는 않았어요</small></div>`;
+      ${coState.receipt ? `<a href="${esc(coState.receipt)}" target="_blank" rel="noopener" style="margin-top:8px;font-size:14px;color:var(--acc);text-decoration:underline">영수증 보기</a>` : ''}
+      ${coState.test !== false ? '<small style="color:#7A4A0C;margin-top:6px">테스트 결제라 실제 돈은 나가지 않았어요</small>' : ''}</div>`;
     $('coFoot').className = 'co-foot two';
     $('coFoot').innerHTML = '<a class="gh" href="#pay">결제 내역</a><a class="dk" href="#market">마켓으로</a>';
     return;
   }
   $('coFoot').className = 'co-foot';
-  $('coBody').innerHTML = `${TESTBAN}
+  $('coMain').innerHTML = `${TOSS_CK.startsWith('test_') ? TOSS_TEST : ''}
     <div class="co-item"><span class="sp" style="background:${palOf({ ...l.book, isbn: l.isbn })[0]};border-radius:2px 6px 6px 2px;box-shadow:inset 4px 0 0 rgba(0,0,0,.12)"></span>
       <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="tg ${l.cond}" style="align-self:flex-start">상태 ${COND[l.cond][0]}</span><b style="font-size:16px">${esc(l.book.title)}</b>
         <small style="color:var(--mute)">${isOff(l.seller) ? '꽂다 공식 · 검수 완료' : `${esc(nickOf(l.seller))} ${pagesB(l.seller)}${d != null ? ' · ' + fmtKm(d) : ''}`}</small></div></div>
@@ -4739,12 +4765,28 @@ function drawCheckout(){
       ${way === 'ship' ? `<textarea class="inp" id="coAddr" maxlength="200" placeholder="배송지 (주소 · 받는 사람 · 연락처)" aria-label="배송지" style="font-family:inherit;font-size:14px;min-height:64px">${esc(coState.addr)}</textarea><small style="color:var(--mute)">배송지는 판매자에게만 보여요</small>` : ''}</div>
     <div class="co-sum"><div><span>상품 금액</span><span>${wonN(l.price)}</span></div><div><span>배송비</span><span>${wonN(ship)}</span></div><div><span>결제 수수료</span><span>0원</span></div><hr>
       <div><b>총 결제 금액</b><b style="font-size:20px;color:var(--acc)">${wonN(total)}</b></div></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">결제 수단</b>
-      <div class="co-pm" role="radiogroup" aria-label="결제 수단">${[['card', '신용카드', '기본'], ['easy', '간편결제', ''], ['bank', '계좌이체', '']].map(([k, lb, sub]) => `<button role="radio" aria-checked="${method === k}" data-pm="${k}"><span class="rd"></span><span class="lb" style="flex:1">${lb}</span><small style="color:#5F6B79">${sub}</small></button>`).join('')}</div></div>
     <div style="display:flex;flex-direction:column;gap:8px;padding:2px 4px"><b style="font-size:13px;color:#334155">안전결제는 이렇게 진행돼요</b>
       <div class="co-steps"><span><b>1 결제</b><br>결제대행사가 보관해요</span><span><b>2 책 받기</b><br>상태를 확인해요</span><span><b>3 구매 확정</b><br>판매자에게 전달돼요</span></div></div>
     ${isOff(l.seller) ? `<p class="refund">${REFUND}</p><p class="shopinfo" style="margin:0">${shopLine()}</p>` : ''}`;
-  $('coFoot').innerHTML = `<button type="button" id="coPay">${wonN(total)} 결제하기</button>`;
+  $('coFoot').innerHTML = `<button type="button" id="coPay" disabled>결제 수단을 불러오는 중…</button>`;
+  tossMount(total).then(ok => { const b = $('coPay'); if (!b || coState?.paid) return; b.disabled = !ok; b.textContent = ok ? `${wonN(total)} 결제하기` : '결제창을 불러오지 못했어요'; });
+}
+/* 토스페이먼츠 결제위젯 v2: 결제 수단 · 약관을 그려 주고, 금액이 바뀌면 setAmount만 해요 */
+let tossW = null, tossFor = '';
+const TOSS_TEST = '<div class="testban"><span aria-hidden="true">🧪</span><span><b>테스트 결제</b> · 결제창은 진짜와 같지만 실제로 돈이 빠져나가지 않아요.</span></div>';
+function tossSdk(){ return window.TossPayments ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://js.tosspayments.com/v2/standard'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); }
+async function tossMount(total){
+  $('tossBox').hidden = false;
+  try {
+    await tossSdk();
+    if (!tossW || tossFor !== sbUser.id){
+      $('tossPM').innerHTML = ''; $('tossAG').innerHTML = '';
+      tossW = window.TossPayments(TOSS_CK).widgets({ customerKey: sbUser.id }); tossFor = sbUser.id;
+      await tossW.setAmount({ currency: 'KRW', value: total });
+      await Promise.all([tossW.renderPaymentMethods({ selector: '#tossPM', variantKey: 'DEFAULT' }), tossW.renderAgreement({ selector: '#tossAG', variantKey: 'AGREEMENT' })]);
+    } else await tossW.setAmount({ currency: 'KRW', value: total });
+    return true;
+  } catch (e){ $('tossPM').innerHTML = `<p class="mk-empty" style="margin:0">결제창을 불러오지 못했어요<br><small>${esc(e?.message || '')}</small></p>`; return false; }
 }
 $('coBody').addEventListener('click', e => {
   if (!coState || coState.paid) return;
@@ -4756,10 +4798,19 @@ $('coBody').addEventListener('input', e => { if (e.target.id === 'coAddr') coSta
 $('coFoot').addEventListener('click', async e => {
   const b = e.target.closest('#coPay'); if (!b || !coState) return;
   if (coState.way === 'ship' && !coState.addr.trim()) return $('coAddr')?.focus(), toast('배송지를 적어주세요');
-  b.disabled = true; b.textContent = '결제하는 중…';
-  const { error } = await sb.rpc('place_order', { lid: coState.l.id, way: coState.way, method: coState.method, addr: coState.way === 'ship' ? coState.addr.trim() : null });
-  if (error){ b.disabled = false; drawCheckout(); return toast('결제하지 못했어요: ' + (/place_order/.test(error.message) ? 'Supabase에서 03_trust_pay.sql을 실행해 주세요' : error.message)); }
-  coState.paid = true; drawCheckout(); updateReqDot();
+  if (!tossW) return toast('결제창을 아직 불러오는 중이에요');
+  b.disabled = true; b.textContent = '결제창을 여는 중…';
+  const { data: od, error } = await sb.rpc('start_order', { lid: coState.l.id, way: coState.way, addr: coState.way === 'ship' ? coState.addr.trim() : null });
+  if (error){ b.disabled = false; b.textContent = '다시 결제하기'; return toast('주문을 만들지 못했어요: ' + (/start_order/.test(error.message) ? 'Supabase에서 18_toss.sql을 실행해 주세요' : error.message)); }
+  const back = location.origin + location.pathname;
+  try {
+    await tossW.setAmount({ currency: 'KRW', value: od.amount });   // 금액은 서버가 정한 값으로
+    await tossW.requestPayment({ orderId: od.order_id, orderName: od.order_name, successUrl: back + '?toss=ok', failUrl: back + '?toss=fail', customerName: profile?.nick || undefined });
+  } catch (e){   // 결제창을 닫았거나 실패하면 주문을 풀어요
+    await sb.rpc('abandon_order', { p_order: od.order_id }).catch(() => {});
+    b.disabled = false; b.textContent = '다시 결제하기';
+    toast(e?.code === 'USER_CANCEL' ? '결제를 취소했어요' : '결제하지 못했어요: ' + (e?.message || ''));
+  }
 });
 
 /* ---------- 홈: 분야별 인기 도서 (도서관 정보나루 인기 대출, 05_popular.sql) ----------
