@@ -4393,7 +4393,8 @@ async function listingSheet(l){
       <span>판매자</span><span style="color:var(--ink)">${isOff(l.seller) ? '<b style="color:var(--acc)">꽂다 공식</b> · 검수 완료 <button data-shop style="border:0;background:none;padding:0;color:var(--mute);text-decoration:underline;font-size:13px">사업자 정보</button>' : `${esc(nickOf(l.seller))}${PC[l.seller]?.pages != null ? ` · 책 두께 ${pagesB(l.seller)}` : ''}`}</span></div>
     ${isOff(l.seller) ? `<p class="refund">${REFUND}</p>` : ''}
     ${ord ? `<button class="req" data-ord="${ord.id}" style="width:100%;border:1px solid #9DB5EC;background:#F4F7FD;text-align:left;margin:4px 0 8px"><span class="grow"><b>안전결제 ${mineL ? `· ${esc(nickOf(ord.buyer))}님 구매` : '· 내 주문'}</b><small>${ORDER_ST[ord.status][mineL ? 1 : 0]}</small></span><small>›</small></button>`
-      : !mineL && l.status === 'on' ? '<button class="sbtn" id="lsBuy" style="width:100%;margin:4px 0 4px">안전결제로 구매</button>' : ''}
+      : !mineL && l.status === 'on' && isOff(l.seller) ? '<button class="sbtn" id="lsBuy" style="width:100%;margin:4px 0 4px">결제하기</button>'
+      : !mineL && l.status === 'on' ? '<p style="margin:4px 0 8px;font-size:13px;color:var(--mute);line-height:1.6">회원끼리의 안전결제는 준비 중이에요. 아래 구매 문의로 판매자와 이야기해 직거래해 주세요.</p>' : ''}
     ${l.note ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(l.note)}</p>` : ''}
     <div id="lsOffers">${(offers || []).map(o => `<div class="req" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px"><small><b>${esc(nickOf(o.buyer))}</b>${o.price != null ? ` · 제안 ${o.price.toLocaleString('ko-KR')}원` : ''}</small><span style="font-size:14px">${esc(o.message)}</span>
       ${o.reply ? `<small style="color:var(--acc)">판매자 답장: ${esc(o.reply)}</small>` : mineL ? `<form class="inrow" data-reply="${o.id}"><input class="inp" maxlength="300" placeholder="답장 (연락 방법 등)" aria-label="답장"><button class="sbtn">답장</button></form>` : '<small style="color:var(--mute)">답장을 기다리는 중</small>'}</div>`).join('')}</div>
@@ -4523,7 +4524,7 @@ const METHOD = { card: '신용카드', easy: '간편결제', bank: '계좌이체
 const PRAISE = { time: '약속 시간을 잘 지켜요', asdesc: '책 상태가 설명과 같아요', clean: '책을 깨끗하게 돌려줬어요', pack: '포장이 꼼꼼해요' };
 const TIERS = [[700, '전집'], [400, '양장본'], [150, '단행본'], [0, '문고본']];
 const tierOf = p => TIERS.find(([m]) => p >= m)[1];
-const feeOf = o => Math.round(o.price * FEE_RATE), netOf = o => o.price + o.ship_fee - feeOf(o);
+const feeOf = o => isOff(o.seller) ? 0 : Math.round(o.price * FEE_RATE), netOf = o => o.price + o.ship_fee - feeOf(o);
 const wonN = n => n.toLocaleString('ko-KR') + '원';
 const mdShort = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const TESTBAN = '<div class="testban"><span aria-hidden="true">🧪</span><span><b>테스트 모드</b> · 결제대행사(PG)와 연결하기 전이라 실제로 돈이 오가지 않아요. 결제·정산 흐름과 기록만 확인할 수 있어요.</span></div>';
@@ -4651,9 +4652,9 @@ function drawPay(){
   const uid = sbUser.id, list = [];
   for (const o of orders){
     const t = `『${o.book?.title || '책'}』`;
-    if (o.buyer === uid) list.push({ kind: 'pay', at: o.created_at, id: o.id, amt: -(o.price + o.ship_fee), label: t + ' 구매', sub: `${mdShort(o.created_at)} · ${METHOD[o.method]} (테스트)`,
-      state: { paid: ['안전 보관 중', '#1D3F8F'], sent: ['안전 보관 중', '#1D3F8F'], confirmed: ['결제 완료', '#556270'], canceled: ['취소 · 환불', '#556270'] }[o.status] });
-    else list.push({ kind: 'settle', at: o.created_at, id: o.id, amt: netOf(o), label: t + ' 판매 대금', sub: `${wonN(o.price)}${o.ship_fee ? ` + 배송비 ${wonN(o.ship_fee)}` : ''} · 수수료 ${wonN(feeOf(o))}`,
+    if (o.buyer === uid) list.push({ kind: 'pay', at: o.created_at, id: o.id, amt: -(o.price + o.ship_fee), label: t + ' 구매', sub: `${mdShort(o.created_at)} · ${o.pay_method || METHOD[o.method] || '결제'}${o.test ? ' (테스트)' : ''}`,
+      state: { paid: ['결제 완료', '#1D3F8F'], sent: ['배송 중', '#1D3F8F'], confirmed: ['구매 확정', '#556270'], canceled: ['취소 · 환불', '#556270'] }[o.status] });
+    else list.push({ kind: 'settle', at: o.created_at, id: o.id, amt: netOf(o), label: t + ' 판매 대금', sub: `${wonN(o.price)}${o.ship_fee ? ` + 배송비 ${wonN(o.ship_fee)}` : ''}${feeOf(o) ? ` · 수수료 ${wonN(feeOf(o))}` : ''}${o.test ? ' · 테스트' : ''}`,
       state: { paid: ['정산 예정', '#7A4A0C'], sent: ['정산 예정', '#7A4A0C'], confirmed: ['정산 완료', '#556270'], canceled: ['거래 취소', '#556270'] }[o.status], dim: o.status === 'canceled' });
   }
   for (const f of fees){
@@ -4663,19 +4664,18 @@ function drawPay(){
   }
   list.sort((a, b) => a.at < b.at ? 1 : -1);
   const shown = list.filter(r => payFilter === 'all' || r.kind === payFilter);
-  $('payBody').innerHTML = `${TESTBAN}
-    <div class="pay-hero"><div style="display:flex;flex-direction:column;gap:4px"><small>정산 예정 금액</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">구매자가 구매 확정하면 정산 계좌로 입금돼요</small></div>
+  const off = isOff(uid), sells = orders.some(o => o.seller === uid);
+  $('payBody').innerHTML = `${TOSS_CK.startsWith('test_') ? TOSS_TEST : ''}
+    ${off ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:4px"><small>꽂다 공식 판매 · 정산 예정</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">토스페이먼츠가 정산 주기에 맞춰 사업자 정산 계좌로 입금해요</small></div>
+      <a class="pay-acct" href="https://app.tosspayments.com" target="_blank" rel="noopener" style="color:#fff"><span>토스페이먼츠 상점 관리자에서 정산 확인</span><span aria-hidden="true">›</span></a></div>`
+    : sells ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:4px"><small>정산 예정 금액 (테스트)</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">회원 간 안전결제는 준비 중이라 실제 입금은 없어요</small></div>
       <div class="pay-acct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg>
-        <span>${payAcct ? `정산 계좌 ${esc(payAcct.bank)} ••••${esc(payAcct.last4)}` : '정산 계좌를 등록해 주세요'}</span><button type="button" id="acctBtn">${payAcct ? '변경' : '등록'}</button></div></div>
-    <section class="my-group" style="margin:0"><h2>결제 수단</h2><div class="rows">
-      <div><span class="card-ic" style="background:var(--acc)"></span><span class="lb">신용카드 (테스트)</span>${bdg('기본', 'blue')}</div>
-      <div><span class="card-ic" style="background:#334155"></span><span class="lb">간편결제 (테스트)</span><small style="color:var(--mute)">연결됨</small></div>
-      <button type="button" id="addPm" style="color:var(--acc);font-weight:700;font-size:14px">+ 결제수단 추가</button></div></section>
+        <span>${payAcct ? `정산 계좌 ${esc(payAcct.bank)} ••••${esc(payAcct.last4)}` : '정산 계좌를 등록해 주세요'}</span><button type="button" id="acctBtn">${payAcct ? '변경' : '등록'}</button></div></div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">내역</h2><div class="fl" id="payFl">${[['all', '전체'], ['pay', '결제'], ['settle', '정산']].map(([k, l]) => `<button aria-pressed="${payFilter === k}" data-pf="${k}">${l}</button>`).join('')}</div></div>
     <div class="list2">${shown.length ? shown.map(r => `<div ${r.id ? `data-oid="${r.id}" style="cursor:pointer"` : ''}><span class="tx"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span><small>${esc(r.sub)}</small></span>
         <span class="v"><span style="font-size:15px;color:${r.amt > 0 ? 'var(--acc)' : 'var(--ink)'};${r.dim ? 'text-decoration:line-through;opacity:.5' : ''}">${r.amt > 0 ? '+' : '−'}${wonN(Math.abs(r.amt))}</span><small style="font-size:11px;font-weight:700;color:${r.state[1]}">${r.state[0]}</small></span></div>`).join('')
       : '<div><span class="tx"><small>아직 내역이 없어요. 중고 마켓에서 안전결제로 사고팔면 여기에 쌓여요.</small></span></div>'}</div>
-    <p class="foot-note">결제와 정산은 결제대행사(PG)를 통해 처리돼요. 중고 판매 대금은 수수료 1%를 뺀 뒤 정산되고, 구매자에게는 수수료가 없어요. 연체료는 반납이 확인되면 빌린 사람의 기본 결제수단으로 청구돼요. 지금은 테스트 모드라 실제 결제·입금·청구는 일어나지 않아요.</p>`;
+    <p class="foot-note">꽂다 공식 판매는 토스페이먼츠로 결제돼요. 카드 영수증은 주문을 누르면 볼 수 있고, 취소하면 결제한 수단으로 환불돼요. 회원끼리의 안전결제와 연체료 청구는 준비 중이라, 지금 보이는 연체료는 기록으로만 남아요.</p>`;
 }
 $('payBody').addEventListener('click', e => {
   const f = e.target.closest('[data-pf]'); if (f){ payFilter = f.dataset.pf; return drawPay(); }
@@ -4698,19 +4698,20 @@ function orderSheet(o, l){
   if (!o) return;
   const buyer = o.buyer === sbUser.id, other = buyer ? o.seller : o.buyer, t = o.book?.title || '책', tags = new Set();
   const canConfirm = buyer && ['paid', 'sent'].includes(o.status);
-  sheet(`<h3 style="margin-bottom:4px">「${esc(t)}」 안전결제</h3><small style="color:var(--mute)">${ORDER_ST[o.status][buyer ? 0 : 1]}</small>
+  sheet(`<h3 style="margin-bottom:4px">「${esc(t)}」 ${o.method === 'toss' ? '주문' : '안전결제'}</h3><small style="color:var(--mute)">${ORDER_ST[o.status][buyer ? 0 : 1]}</small>
     <div class="kv"><span>${buyer ? '판매자' : '구매자'}</span><span style="color:var(--ink)">${esc(nickOf(other))}${PC[other]?.pages != null ? ` · 책 두께 ${pagesB(other)}` : ''}</span>
       <span>받는 방법</span><span style="color:var(--ink)">${o.way === 'ship' ? '택배' : '직거래'}</span>
       ${o.address && !buyer ? `<span>배송지</span><span style="color:var(--ink);white-space:pre-wrap">${esc(o.address)}</span>` : ''}
-      <span>${buyer ? '결제 금액' : '정산 예정'}</span><b>${wonN(buyer ? o.price + o.ship_fee : netOf(o))}${buyer ? '' : ` <small style="color:var(--mute);font-weight:400">수수료 ${wonN(feeOf(o))}</small>`}</b>
-      <span>결제일</span><span style="color:var(--ink)">${mdShort(o.created_at)} · ${METHOD[o.method]} (테스트)</span></div>
+      <span>${buyer ? '결제 금액' : o.status === 'confirmed' ? '정산 금액' : '정산 예정'}</span><b>${wonN(buyer ? o.price + o.ship_fee : netOf(o))}${buyer || !feeOf(o) ? '' : ` <small style="color:var(--mute);font-weight:400">수수료 ${wonN(feeOf(o))}</small>`}</b>
+      <span>결제일</span><span style="color:var(--ink)">${mdShort(o.paid_at || o.created_at)} · ${esc(o.pay_method || METHOD[o.method] || '결제')}${o.test ? ' (테스트)' : ''}</span>
+      ${o.receipt_url ? `<span>영수증</span><a href="${esc(o.receipt_url)}" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">영수증 보기</a>` : ''}</div>
     ${canConfirm ? `<b style="display:block;margin-top:10px;font-size:14px">책을 받았다면 칭찬을 남겨 주세요 <small style="font-weight:400;color:var(--mute)">선택</small></b>
       <div class="praise">${['time', 'asdesc', 'pack'].map(k => `<button aria-pressed="false" data-tag="${k}">${PRAISE[k]}</button>`).join('')}</div>
       <small style="color:var(--mute)">칭찬을 남기면 판매자 책 두께에 +4쪽이 쌓여요</small>` : ''}
     <div class="acts" style="flex-wrap:wrap">${o.status === 'paid' ? '<button class="sbtn ghostb" id="odCancel" style="color:#C0392B">주문 취소</button>' : ''}
       ${!buyer && o.status === 'paid' ? `<button class="sbtn" id="odSend">${o.way === 'ship' ? '택배로 보냈어요' : '직접 전달했어요'}</button>` : ''}
       ${canConfirm ? '<button class="sbtn" id="odOk">구매 확정</button>' : ''}${!canConfirm && !(o.status === 'paid') ? '<button class="sbtn ghostb" data-x>닫기</button>' : ''}</div>
-    <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">연락은 판매글의 구매 문의로 주고받아요. 구매 확정 전까지 대금은 보관돼요(테스트 모드).</p>`, s => {
+    <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">연락은 판매글의 구매 문의로 주고받아요. ${o.method === 'toss' ? '취소하면 결제한 수단으로 환불돼요.' : '연습용(테스트) 주문이라 실제 돈은 오가지 않았어요.'}</p>`, s => {
     s.querySelector('.praise')?.addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (!b) return; const on = !tags.has(b.dataset.tag); on ? tags.add(b.dataset.tag) : tags.delete(b.dataset.tag); b.setAttribute('aria-pressed', on); });
     const act = (id, fn, args, msg) => s.querySelector(id)?.addEventListener('click', async ev => {
       const btn = ev.currentTarget; btn.disabled = true;
