@@ -34,8 +34,9 @@ const saveLib = () => {
 const findBook = isbn => lib.find(b => b.isbn === isbn);
 const STATUS = [['want', '읽고 싶어요', '읽고 싶음'], ['reading', '읽는 중', '읽는 중'], ['done', '다 읽었어요', '다 읽음']];
 const badgeOf = s => (STATUS.find(x => x[0] === s) || STATUS[0])[2];
-const owns = b => b?.own !== false && !b?.gone;   // own false = 아직 없는 책(갖고 싶은 책), gone = 팔았거나 준 책(읽은 기록만 남김)
-const ownBadge = b => b.gone ? '떠나보냄' : owns(b) ? badgeOf(b.status) : b.status === 'want' ? '갖고 싶음' : badgeOf(b.status) + ' · 없음';
+const owns = b => b?.own !== false && !b?.gone;
+const reads = b => owns(b) || (!!b?.borrowed && !b?.gone);   // 빌려 읽는 책(도서관 · 친구 · 전자책)도 읽기 기록은 해요   // own false = 아직 없는 책(갖고 싶은 책), gone = 팔았거나 준 책(읽은 기록만 남김)
+const ownBadge = b => b.gone ? '떠나보냄' : !owns(b) && b.borrowed ? badgeOf(b.status) + ' · 빌림' : owns(b) ? badgeOf(b.status) : b.status === 'want' ? '갖고 싶음' : badgeOf(b.status) + ' · 없음';
 let toastT;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
@@ -1216,6 +1217,7 @@ function renderResult(){
   const q = encodeURIComponent(b.isbn);
   $('res').innerHTML = `
     ${b.gone ? `<div class="tag wishg">떠나보낸 책 · ${esc(GONE_WHY[b.gone.why] || '')} · ${mdShort(b.gone.at)}</div>`
+      : isOwned && reads(b) && !owns(b) ? `<button type="button" class="tag here" id="boughtTag" aria-label="샀어요, 내 책으로 옮기기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>빌려 읽는 책이에요<span class="chg">샀어요</span></button>`
       : isOwned && !owns(b) ? `<div class="tag wishg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>갖고 싶은 책 목록에 있어요</div>`
       : isOwned ? `<button type="button" class="tag here" id="hereTag" aria-label="꽂은 곳 바꾸기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>${b.shelf ? `${esc(b.shelf)}에 꽂혀 있어요` : '내 서재에 있어요 · 꽂은 곳 정하기'}<span class="chg">바꾸기</span></button>`
       : `<div class="tag new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>책을 찾았어요</div>`}
@@ -1224,17 +1226,17 @@ function renderResult(){
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
     ${b.genre || isOwned ? `<button class="gtag" id="genreBtn" type="button"${isOwned ? '' : ' disabled'}>${esc(b.genre || '장르 정하기')}${isOwned ? ' ▾' : ''}</button>` : ''}
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
-    ${isOwned && owns(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
-    ${isOwned && owns(b) ? `<div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
+    ${isOwned && reads(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
+    ${isOwned && reads(b) ? `<div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>` : ''}
-    ${isOwned && owns(b) && b.status === 'reading' ? (() => {   // 진행은 보여 주기만, 기록은 아래 큰 버튼 한 곳에서
+    ${isOwned && reads(b) && b.status === 'reading' ? (() => {   // 진행은 보여 주기만, 기록은 아래 큰 버튼 한 곳에서
       const cur = +b.pages ? curPage(b) : +b.page || 0, pct = +b.pages ? Math.round(cur / b.pages * 100) : 0;
       return `<button type="button" class="rd-prog" id="rdProg"><span class="rd-row"><b>${+b.pages ? `${cur} / ${b.pages}쪽` : cur ? `${cur}쪽까지 읽었어요` : '아직 기록이 없어요'}</b><small>${+b.pages ? (b.pages - cur > 0 ? `${pct}% · ${b.pages - cur}쪽 남았어요` : '끝까지 읽었어요') : '전체 쪽수를 넣으면 진행 막대가 보여요'}</small></span>${+b.pages ? `<span class="rd-bar"><i style="width:${pct}%"></i></span>` : ''}</button>`; })() : ''}
     ${isOwned && owns(b) ? `<div class="bk-acts"><button type="button" data-bk="lend">빌려주기</button><button type="button" data-bk="sell">중고로 팔기</button><button type="button" data-bk="brag">자랑하기</button></div>` : ''}
     ${reviews.some(r => isMyRevFor(r, b) && r.status === 'draft') && !reviews.some(r => isMyRevFor(r, b) && r.status === 'pub') ? revPrompt(b) : ''}
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    ${isOwned && owns(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
+    ${isOwned && reads(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
     <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
@@ -1246,7 +1248,7 @@ function renderResult(){
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
   $('shelfBtn').classList.toggle('hide', !owns(b) || isOwned);   // 서재에 있는 책은 맨 위 '꽂혀 있어요'에서 바꿔요
   const myPub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
-  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (owns(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : '내 서재에 꽂기';
+  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (reads(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : '내 서재에 꽂기';
   $('resAlt').classList.toggle('hide', isOwned);
   const gap = !b.pages || !b.price || !b.publisher || !b.date;
   if (gap && !b.pgTried && (getSeoji() || (sb && (srvLook.nl || srvLook.kakao)))){   // 비어 있는 쪽수·정가·출판사·출간일을 채워요
@@ -1346,13 +1348,13 @@ function pickShelf(bk = current, done = () => { touch(); renderResult(); }){
 }
 $('primary').addEventListener('click', () => {
   if (current.gone){ delete current.gone; current.own = true; touch(); renderResult(); return toast('다시 서재에 꽂았어요 · 읽은 기록은 그대로예요'); }
-  if (isOwned && owns(current)){   // 지금 할 일: 읽기 시작 → 쪽 기록 → 한 줄 독후감
+  if (isOwned && reads(current)){   // 지금 할 일: 읽기 시작 → 쪽 기록 → 한 줄 독후감
     const b = current, pub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
     if (b.status === 'done'){ if (pub){ rpKey = 'm:' + pub.id; rpFrom = 'result'; location.hash = 'rpost'; } else quickReview(b); return; }
     if (b.status !== 'reading'){ b.status = 'reading'; touch(); renderResult(); toast('읽기 시작했어요 · 홈에서 진도를 챙겨 드릴게요'); }
     return recordSheet(b);
   }
-  if (isOwned && !owns(current)){ current.own = true; current.status = current.status || 'want'; touch(); renderResult(); return toast('서재에 꽂았어요'); }
+  if (isOwned && !owns(current)){ delete current.borrowed; current.own = true; current.status = current.status || 'want'; touch(); renderResult(); return toast('서재에 꽂았어요'); }
   if (!isOwned){
     current.own = true; current.addedAt = Date.now(); current.touched = Date.now();
     lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
@@ -1361,17 +1363,31 @@ $('primary').addEventListener('click', () => {
   libFilter = owns(current) ? 'all' : 'wish'; location.hash = 'library';
 });
 $('delBtn').addEventListener('click', () => removeSheet(current));
-$('resAlt').addEventListener('click', () => {   // 아직 없는 책: 갖고 싶은 책으로 담아요
+$('resAlt').addEventListener('click', () => {   // 내 책이 아니에요: 빌려 읽는 중 · 예전에 읽음 · 갖고 싶음
   if (isOwned || !current) return;
-  current.own = false; current.status = 'want'; current.addedAt = Date.now(); current.touched = Date.now();
-  lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib(); isOwned = true;
-  toast(`『${current.title}』${josa(current.title, '을', '를')} 갖고 싶은 책에 담았어요`); renderResult();
+  sheet(`<h3>『${esc(current.title)}』${josa(current.title, '을', '를')} 어떻게 기록할까요?</h3>
+    <div class="fr-pick" style="max-height:none">
+      <button type="button" data-nb="read"><span class="tx"><b>빌려서 읽고 있어요</b><br><small style="color:var(--mute)">도서관 · 친구 · 전자책 · 읽은 쪽과 독후감을 남겨요</small></span></button>
+      <button type="button" data-nb="done"><span class="tx"><b>예전에 읽었어요</b><br><small style="color:var(--mute)">갖고 있지 않아도 읽은 책으로 기록해요</small></span></button>
+      <button type="button" data-nb="wish"><span class="tx"><b>♡ 갖고 싶어요</b><br><small style="color:var(--mute)">나중에 사거나 빌릴 책으로 담아요</small></span></button></div>
+    <button class="fl-link" data-x style="width:100%">취소</button>`, s => s.querySelector('.fr-pick').addEventListener('click', e => {
+    const x = e.target.closest('[data-nb]'); if (!x) return;
+    const k = x.dataset.nb, b = current, t = `『${b.title}』`;
+    b.own = false; b.addedAt = Date.now(); b.touched = Date.now();
+    if (k === 'wish'){ delete b.borrowed; b.status = 'want'; } else { b.borrowed = true; b.status = k === 'done' ? 'done' : 'reading'; if (k === 'done') b.progress = 100; }
+    lib = lib.filter(y => y.isbn !== b.isbn); lib.unshift(b); saveLib(); isOwned = true; closeSheet(); renderResult();
+    toast(k === 'wish' ? `${t}${josa(b.title, '을', '를')} 갖고 싶은 책에 담았어요` : k === 'done' ? `${t}${josa(b.title, '을', '를')} 읽은 책으로 기록했어요` : `${t} 읽기를 시작했어요 · 빌려 읽는 책으로 기록해요`);
+  }));
+});
+$('res').addEventListener('click', e => {   // 빌려 읽던 책을 샀어요 → 내 책으로
+  if (!e.target.closest('#boughtTag') || !current) return;
+  delete current.borrowed; current.own = true; touch(); renderResult(); toast('내 책으로 옮겼어요 · 꽂은 곳을 정해 보세요');
 });
 
 /* ---------- 04 서재 ---------- */
 let libSort = 'recent', libMode = store.get('libMode', 'grid');
 const FILTERS = [['all', '전체'], ['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음'], ['wish', '갖고 싶은 책'], ['gone', '떠나보낸 책']];
-const libIn = (b, f) => f === 'gone' ? !!b.gone : f === 'wish' ? !owns(b) && !b.gone : owns(b) && (f === 'all' || b.status === f);
+const libIn = (b, f) => f === 'gone' ? !!b.gone : f === 'wish' ? !reads(b) && !b.gone : reads(b) && (f === 'all' || b.status === f);
 function renderLib(){
   drawLibLoans();
   if (sbUser && Date.now() - (loansAt || 0) > 30e3){ loansAt = Date.now(); loadLoans().then(() => { if (view === 'library'){ drawLibLoans(); renderLib(); } }).catch(() => {}); }
@@ -4893,7 +4909,7 @@ function todoCards(){
   }
   if (uid && P.has('club')) for (const a of gAlerts.filter(a => a.act || !seenA[a.k]).slice(0, 2))
     add({ k: 'g:' + a.k, u: a.act ? 2 : 1, tag: ['모임 · 수업', ''], th: ic('📝'), t: a.t.replace(/^.*? · /, ''), s: a.t.split(' · ')[0], acts: [['첨삭 보기', 'go:groups', 'pri']] });
-  const r = lib.filter(b => owns(b) && b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
+  const r = lib.filter(b => reads(b) && b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
   if (r && (P.has('log') || P.has('shelf'))){ const tot = +r.pages || 0, pg = tot ? curPage(r) : +r.page || 0, pct = tot ? Math.round(pg / tot * 100) : 0;
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;

@@ -174,9 +174,9 @@ describe('개선한 사용자 흐름', () => {
     assert.equal(await p.locator('#res [data-st]').count(), 0, '서재에 없는 책은 읽기 상태를 고르지 않아요');
     const y = async sel => (await p.locator(sel).boundingBox()).y;
     assert.ok(await y('#toLib') < await y('#bookRevs'), '도서관 찾기가 독후감보다 위에 있어야 해요');
-    assert.equal(await text(p, '#resAlt'), '♡ 갖고 싶어요');
+    assert.equal(await text(p, '#resAlt'), '내 책이 아니에요');
     assert.equal(await text(p, '#primary'), '내 서재에 꽂기');
-    await p.click('#resAlt'); await p.waitForTimeout(300);
+    await p.click('#resAlt'); await p.waitForSelector('[data-nb=wish]'); await p.click('[data-nb=wish]'); await p.waitForTimeout(300);
     let b = (await libOf(p))[0]; assert.equal(b.own, false);
     assert.ok(!(await p.locator('#resAlt').isVisible()));
     assert.equal(await text(p, '#primary'), '샀어요 · 서재에 꽂기');
@@ -184,6 +184,30 @@ describe('개선한 사용자 흐름', () => {
     b = (await libOf(p))[0]; assert.equal(b.own, true);
     assert.ok(await p.locator('#res [data-st]').count() === 3, '서재에 꽂으면 읽기 상태가 보여요');
     assert.equal(await text(p, '#primary'), '읽기 시작하기');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('가지지 않은 책도 빌려 읽는 책으로 기록하고, 샀으면 내 책으로 옮겨요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [] } });
+    await p.fill('#hsIn', '9788934972464'); await p.press('#hsIn', 'Enter');
+    await p.waitForSelector('#res #toLib', { timeout: 8000 });
+    await p.click('#resAlt'); await p.waitForSelector('[data-nb=read]'); await p.click('[data-nb=read]'); await p.waitForTimeout(300);
+    let b = (await libOf(p))[0];
+    assert.equal(b.own, false); assert.equal(b.borrowed, true); assert.equal(b.status, 'reading');
+    assert.equal(await p.locator('#res [data-st]').count(), 3, '빌려 읽는 책도 읽기 상태를 골라요');
+    assert.equal(await p.locator('[data-bk=lend]').count(), 0, '빌린 책은 빌려주기 · 팔기가 없어요');
+    assert.equal(await text(p, '#primary'), '오늘 읽은 쪽 기록하기');
+    assert.match(await text(p, '#boughtTag'), /빌려 읽는 책/);
+    // 서재 전체에 '빌림'으로 보이고, 갖고 싶은 책에는 안 보여요
+    await p.evaluate(() => { location.hash = 'library'; }); await p.waitForTimeout(400);
+    assert.match(await text(p, '#books'), /읽는 중 · 빌림/);
+    assert.match(await text(p, '#filters'), /읽는 중 1/);
+    // 샀어요 → 내 책
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(500);
+    await p.click('#boughtTag'); await p.waitForTimeout(300);
+    b = (await libOf(p))[0]; assert.equal(b.own, true); assert.ok(!b.borrowed);
+    assert.ok(await p.locator('[data-bk=lend]').count() === 1);
     assert.deepEqual(E.errors, []);
   });
 });
