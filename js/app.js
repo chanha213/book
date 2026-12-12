@@ -8,7 +8,7 @@ const AFFIL = { aladin: '', yes24: '', kyobo: '' };
 /* 토스페이먼츠 결제위젯 클라이언트 키(공개돼도 되는 키). 지금은 토스 문서의 공개 테스트 키예요 → 내 상점 키로 바꾸면 돼요.
    시크릿 키는 Supabase private.app_secrets 'toss_secret_key' 에만 넣어요 (18_toss.sql) */
 const TOSS_CK = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
-const SHOP = { name: '꽂다', ceo: '박찬하', bizNo: '833-47-01234', mailOrderNo: '신고 면제 (간이과세자)', addr: '제주특별자치도 제주시 조천읍 조천18길 23-2', tel: '010-8782-5208', email: '1010@bmrschool.org' };
+const SHOP = { name: '꽂다', ceo: '박찬하', bizNo: '833-47-01234', mailOrderNo: '신고 면제 (간이과세자)', addr: '제주특별자치도 제주시 조천읍 조천18길 23-2', tel: '',email: '1010@bmrschool.org' };
 /* Supabase 프로젝트 주소와 anon(public) 키. anon 키는 공개돼도 되는 키예요(데이터는 RLS 규칙으로 보호). service_role 키는 절대 넣지 마세요. */
 const SB_URL = 'https://kxvryczwhcyxbcxifhln.supabase.co';
 const SB_KEY = 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';
