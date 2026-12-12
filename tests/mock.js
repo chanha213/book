@@ -4,16 +4,19 @@
 
 function createMock(){
 const AI = { started: 0, polls: 0 };
-const DB = { guardian_consents: [], profiles: [], books: [], friendships: [], loans: [], listings: [], listing_likes: [], listing_offers: [], reviews: [], trust_events: [], praises: [], fees: [], orders: [], pay_accounts: [], popular_books: [], review_likes: [], review_comments: [], groups: [], group_members: [], assignments: [], assign_progress: [], group_questions: [], question_votes: [], question_replies: [], reading_logs: [], group_nudges: [], user_state: [], saseo_books: [] };
+const DB = { guardian_consents: [], profiles: [], books: [], friendships: [], loans: [], listings: [], listing_likes: [], listing_offers: [], reviews: [], trust_events: [], praises: [], fees: [], orders: [], pay_accounts: [], popular_books: [], review_likes: [], review_comments: [], groups: [], group_members: [], assignments: [], assign_progress: [], group_questions: [], question_votes: [], question_replies: [], reading_logs: [], group_nudges: [], user_state: [], saseo_books: [], points: [] };
 let seq = 1;
 function run(spec, uid){
   const t = (DB[spec.table] ||= []); let rows = t.filter(r => spec.filters.every(f => test(r, f)));
   if (spec.op === 'select' && spec.table === 'orders') rows = rows.filter(r => r.buyer === uid || r.seller === uid);
   if (spec.op === 'select' && spec.table === 'trust_events') rows = rows.filter(r => r.user_id === uid);
+  if (spec.op === 'select' && spec.table === 'points') rows = rows.filter(r => r.user_id === uid);
   if (spec.op === 'insert'){ const out = []; for (const r0 of spec.rows){ const r = { ...r0 };
       if (spec.table === 'friendships'){ if (t.some(x => x.requester === r.requester && x.addressee === r.addressee)) return { error: { message: 'duplicate key' } }; r.status ||= 'pending'; }
       if (spec.table === 'loans'){ r.id ||= 'L' + seq++; r.status ||= 'requested'; r.created_at = new Date().toISOString(); }
-      if (spec.table === 'listings'){ r.seller ||= uid; r.status ||= 'on'; r.created_at = new Date().toISOString(); }
+      if (spec.table === 'listings'){ r.seller ||= uid; r.status ||= 'on'; r.created_at = new Date().toISOString();
+        if (DB.profiles.find(p => p.id === r.seller)?.is_official) r.buyback = false;
+        if (r.buyback){ if (r.price < 1000) return { error: { message: '꽂다에 팔기는 1,000원부터 할 수 있어요' } }; r.payout = payoutOf(r.price); r.ship = true; r.meet = false; r.offer = false; } }
       if (spec.table === 'listing_likes' || spec.table === 'review_likes') r.user_id ||= uid;
       if (['assignments', 'reading_logs'].includes(spec.table)){ r.id ||= spec.table[0] + seq++; r.created_at ||= new Date().toISOString(); r.created_by ||= uid; if (spec.table === 'reading_logs'){ r.user_id ||= uid; r.status ||= 'wait'; r.notes ||= []; r.revision ||= 1; r.submitted_at = new Date().toISOString(); } }
       if (['group_questions', 'question_replies', 'group_nudges'].includes(spec.table)){ r.id = seq++; r.user_id ||= uid; r.from_user ||= uid; r.created_at = new Date().toISOString(); r.pinned ??= false; }
@@ -44,6 +47,11 @@ function orTest(r, expr){
 function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
 
 const iso = d => d.toISOString().slice(0, 10);
+const payoutOf = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
+const ptBal = id => DB.points.filter(x => x.user_id === id).reduce((a, x) => a + x.delta, 0);
+const addPt = (user_id, delta, kind, label, ref) => { if (ref && DB.points.some(x => x.user_id === user_id && x.kind === kind && x.ref === ref)) return; DB.points.push({ id: 'P' + seq++, user_id, delta, kind, label, ref, created_at: new Date().toISOString() }); };
+const refundPts = o => { if (o.points_used > 0) addPt(o.buyer, o.points_used, 'refund', '『' + o.book.title + '』 주문 취소 · 포인트 되돌림', o.id); if (o.buyback) o.payout_status = 'void'; };
+const settle = o => { if (!o.buyback || o.payout_status === 'paid') return; addPt(o.seller, Math.round(o.payout * 1.2) + o.ship_fee, 'buyback', '『' + o.book.title + '』 꽂다 매입 · 택배비 포함', o.id); o.payout_status = 'paid'; };
 function rpc(fn, a, uid){
   const ev = (user_id, delta, kind, label, other, ref) => DB.trust_events.push({ id: seq++, user_id, delta, kind, label, other, ref, created_at: new Date().toISOString() });
   if (fn === 'lent_isbns') return { data: DB.loans.filter(l => l.lender === a.owner && l.status === 'active').map(l => l.isbn), error: null };
@@ -59,11 +67,13 @@ function rpc(fn, a, uid){
     if (a.way === 'ship' && !a.addr) return { error: { message: '배송지를 적어주세요' } };
     const o = { id: 'O' + seq++, listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, method: a.method, address: a.addr, status: 'paid', created_at: new Date().toISOString() };
     DB.orders.push(o); l.status = 'reserved'; return { data: o.id, error: null }; }
-  if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } }; o.status = 'sent'; return { error: null }; }
-  if (fn === 'cancel_order'){ const o = DB.orders.find(x => x.id === a.oid); if (o.status !== 'paid') return { error: { message: '취소 불가' } }; o.status = 'canceled'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; return { error: null }; }
-  if (fn === 'confirm_order'){ const o = DB.orders.find(x => x.id === a.oid && x.buyer === uid); if (!o || !['paid', 'sent'].includes(o.status)) return { error: { message: '확정 불가' } };
+  if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } };
+    if (o.buyback && !String(a.p_ship || '').trim()) return { error: { message: '송장 번호를 적어 주세요' } }; if (a.p_ship) o.ship_no = a.p_ship.trim(); o.status = 'sent'; return { error: null }; }
+  if (fn === 'my_points') return { data: ptBal(uid), error: null };
+  if (fn === 'cancel_order'){ const o = DB.orders.find(x => x.id === a.oid); if (o.status !== 'paid') return { error: { message: '취소 불가' } }; o.status = 'canceled'; refundPts(o); const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; return { error: null }; }
+  if (fn === 'confirm_order'){ const o = DB.orders.find(x => x.id === a.oid && x.buyer === uid); if (!o || !(o.buyback ? ['sent'] : ['paid', 'sent']).includes(o.status)) return { error: { message: '확정 불가' } };
     o.status = 'confirmed'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'sold'; const tg = (a.tags || []).filter(x => ['time', 'asdesc', 'pack'].includes(x));
-    for (const x of tg) DB.praises.push({ to_user: o.seller, from_user: uid, tag: x, ref: o.id }); if (tg.length) ev(o.seller, 4, 'trade_review', '『' + o.book.title + '』 중고 거래 후기', uid, o.id); return { error: null }; }
+    for (const x of tg) DB.praises.push({ to_user: o.seller, from_user: uid, tag: x, ref: o.id }); if (tg.length) ev(o.seller, 4, 'trade_review', '『' + o.book.title + '』 중고 거래 후기', uid, o.id); settle(o); return { error: null }; }
   if (fn === 'ai_status') return { data: true, error: null };
   if (fn === 'ai_correct_start'){ AI.started++; AI.polls = 0; return { data: 'started', error: null }; }
   if (fn === 'ai_correct_get'){ if (!AI.started) return { data: { status: 'none' }, error: null }; AI.polls++; if (AI.polls < 3) return { data: { status: 'pending' }, error: null };
@@ -82,9 +92,14 @@ function rpc(fn, a, uid){
   if (fn === 'book_info'){ const k = BOOKS[a.p_isbn]; return { data: k ? { kakao: k.kakao, nl: k.add ? { TITLE: k.kakao.title, EA_ADD_CODE: k.add } : null } : null, error: null }; }
   if (fn === 'request_guardian'){ const t = 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); DB.guardian_consents = DB.guardian_consents.filter(g => g.user_id !== uid); DB.guardian_consents.push({ user_id: uid, token: t, guardian_name: a.p_name, guardian_contact: a.p_contact, status: 'pending', requested_at: new Date().toISOString() }); const p = DB.profiles.find(x => x.id === uid); if (p){ p.under14 = true; p.guardian_ok = false; } return { data: t, error: null }; }
   if (fn === 'start_order'){ const l = DB.listings.find(x => x.id === a.lid); if (!l || l.status !== 'on') return { error: { message: '이미 예약됨' } }; if (l.seller === uid) return { error: { message: '내 책' } };
-    const o = { id: '7d3f0a52-1111-4222-8333-' + String(seq++).padStart(12, '0'), listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, address: a.addr, status: 'pending', created_at: new Date().toISOString() };
-    DB.orders.push(o); l.status = 'reserved'; return { data: { order_id: o.id, amount: o.price + o.ship_fee, order_name: l.book.title }, error: null }; }
-  if (fn === 'confirm_payment'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid); if (!o) return { error: { message: '주문을 찾을 수 없어요' } }; if (Number(a.p_amount) !== o.price + o.ship_fee) return { error: { message: '결제 금액이 주문과 달라요' } };
+    if (!DB.profiles.find(p => p.id === l.seller)?.is_official && !l.buyback) return { error: { message: '회원끼리의 안전결제는 아직 준비 중이에요. 구매 문의로 판매자와 이야기해 주세요' } };
+    if (l.buyback && a.way !== 'ship') return { error: { message: '꽂다 매입 상품은 택배로만 받을 수 있어요' } };
+    const o = { id: '7d3f0a52-1111-4222-8333-' + String(seq++).padStart(12, '0'), listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, address: a.addr, status: 'pending', created_at: new Date().toISOString(),
+      buyback: !!l.buyback, payout: l.buyback ? l.payout : null, payout_status: l.buyback ? 'pending' : null, points_used: 0 };
+    const total = o.price + o.ship_fee; o.points_used = Math.max(0, Math.min(a.p_points || 0, ptBal(uid), Math.floor(total * 0.5)));
+    if (o.points_used) addPt(uid, -o.points_used, 'use', '『' + l.book.title + '』 결제에 사용', o.id);
+    DB.orders.push(o); l.status = 'reserved'; return { data: { order_id: o.id, amount: total - o.points_used, points_used: o.points_used, order_name: l.book.title }, error: null }; }
+  if (fn === 'confirm_payment'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid); if (!o) return { error: { message: '주문을 찾을 수 없어요' } }; if (Number(a.p_amount) !== o.price + o.ship_fee - (o.points_used || 0)) return { error: { message: '결제 금액이 주문과 달라요' } };
     if (o.status === 'pending'){ o.status = 'paid'; o.pay_key = a.p_key; o.pay_method = '간편결제'; o.paid_at = new Date().toISOString(); o.receipt_url = 'https://example.test/receipt'; } return { data: { listing_id: o.listing_id, status: o.status }, error: null }; }
   if (fn === 'lend_offer'){ if (!DB.friendships.some(f => f.status === 'accepted' && ((f.requester === uid && f.addressee === a.p_borrower) || (f.addressee === uid && f.requester === a.p_borrower)))) return { error: { message: '친구에게만 빌려줄 수 있어요' } };
     if (DB.loans.some(l => l.lender === uid && l.isbn === a.p_isbn && ['active', 'offered'].includes(l.status))) return { error: { message: '이미 빌려주고 있거나 빌려주기로 한 책이에요' } };
@@ -92,7 +107,7 @@ function rpc(fn, a, uid){
   if (fn === 'lend_answer'){ const l = DB.loans.find(x => x.id === a.p_loan && x.borrower === uid && x.status === 'offered'); if (!l) return { error: { message: '받은 제안이 아니에요' } };
     if (a.p_ok){ l.status = 'active'; l.accepted_at = new Date().toISOString(); l.due = iso(new Date(Date.now() + l.weeks * 7 * 864e5)); } else l.status = 'declined'; return { data: l.status, error: null }; }
   if (fn === 'lend_withdraw'){ const l = DB.loans.find(x => x.id === a.p_loan && x.lender === uid && x.status === 'offered'); if (!l) return { error: { message: '보낸 제안이 아니에요' } }; l.status = 'canceled'; return { error: null }; }
-  if (fn === 'abandon_order'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid && x.status === 'pending'); if (o){ o.status = 'canceled'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; } return { error: null }; }
+  if (fn === 'abandon_order'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid && x.status === 'pending'); if (o){ o.status = 'canceled'; refundPts(o); const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; } return { error: null }; }
   return { error: null };
 }
   const rpcLog = [];

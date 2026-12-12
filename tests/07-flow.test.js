@@ -108,14 +108,16 @@ describe('개선한 사용자 흐름', () => {
     await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelector('[data-qa=info]')?.click()); await p.waitForTimeout(500);
     await p.click('[data-bk=sell]'); await p.waitForSelector('#slGo');
-    assert.equal(await text(p, '#slGo'), '11,000원에 올리기');   // 정가 22,000원 × 상(50%)
+    assert.equal(await text(p, '#slGo'), '11,000원에 꽂다에 팔기');   // 정가 22,000원 × 상(50%) · 기본은 꽂다에 팔기
+    assert.match(await text(p, '#slBB'), /9,900원에 사요 → 11,880P/);   // 11,000 − 10% → 포인트 +20%
+    await p.click('[data-bb=false]'); assert.equal(await text(p, '#slGo'), '11,000원에 올리기');
     await p.click('[data-cd=best]'); assert.equal(await text(p, '#slGo'), '13,000원에 올리기');
     await p.click('[data-pd="-500"]'); assert.equal(await text(p, '#slGo'), '12,500원에 올리기');
     await p.context().grantPermissions([]);
     await p.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
     await p.click('#slGo'); await p.waitForTimeout(1500);
     assert.equal(E.DB.listings.length, 1);
-    assert.equal(E.DB.listings[0].price, 12500); assert.equal(E.DB.listings[0].cond, 'best');
+    assert.equal(E.DB.listings[0].price, 12500); assert.equal(E.DB.listings[0].cond, 'best'); assert.equal(E.DB.listings[0].buyback, false);
     assert.equal(await hash(p), '#market');
     assert.deepEqual(E.errors, []);
   });

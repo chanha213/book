@@ -70,3 +70,73 @@ describe('중고 거래', () => {
     assert.equal(await p.evaluate(() => location.hash), '#market');
   });
 });
+
+/* 꽂다에 팔기: 회원 책을 꽂다가 사서 팔아요. 회원이 바로 택배로 보내고, 매입가 +20%를 포인트로 받아요 */
+const BB = 'aaaaaaaa-0000-4000-8000-000000000003';
+function buyback(E){
+  shop(E);
+  E.DB.listings.push({ id: BB, seller: 'u-b', isbn: '9788934972464', book: { title: '사피엔스', authors: ['유발 하라리'] }, cond: 'good', price: 5000, payout: 4500, buyback: true, offer: false, meet: false, ship: true, photos: [], status: 'on', created_at: new Date().toISOString() });
+}
+const bbOrder = (E, st) => { const o = { id: '7d3f0a52-1111-4222-8333-000000000077', listing_id: BB, buyer: 'u-me', seller: 'u-b', isbn: '9788934972464', book: { title: '사피엔스' }, price: 5000, ship_fee: 3500, way: 'ship', address: '홍길동 · 010-0000-0000 · 제주시 어딘가', status: st, buyback: true, payout: 4500, payout_status: 'pending', points_used: 0, method: 'toss', created_at: new Date().toISOString() };
+  E.DB.orders.push(o); E.DB.listings.find(l => l.id === BB).status = 'reserved'; return o; };
+
+describe('꽂다에 팔기', () => {
+  it('판매 화면: 기본이 꽂다에 팔기이고, 매입가와 포인트를 보여주고 택배로만 올려요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#sell', local: { library: [{ isbn: '9788934972464', title: '사피엔스', authors: ['유발 하라리'], status: 'done', addedAt: 1, own: true }] } });
+    await p.waitForSelector('#bbPick');
+    assert.equal(await p.locator('[data-bb=true]').getAttribute('aria-checked'), 'true');
+    await p.fill('#sbPrice', '5000');
+    assert.match(await text(p, '#sbBB'), /4,500원에 사요 → 5,400P/);
+    await p.click('#sellGo'); await p.waitForTimeout(1500);
+    const l = E.DB.listings[0];
+    assert.equal(l.buyback, true); assert.equal(l.payout, 4500); assert.equal(l.meet, false); assert.equal(l.ship, true); assert.equal(l.lat, null);
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('구매자: 꽂다 판매로 보이고, 포인트를 절반까지 쓰고, 결제창을 닫으면 포인트가 돌아와요', async () => {
+    const E = H.env(); buyback(E);
+    E.DB.points.push({ id: 'P1', user_id: 'u-me', delta: 6000, kind: 'admin', label: '시험', created_at: new Date().toISOString() });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market' });
+    assert.match(await text(p, `[data-li="${BB}"]`), /꽂다 판매/);
+    assert.doesNotMatch(await text(p, `[data-li="${BB}"]`), /도윤/);
+    await openListing(p, BB);
+    assert.doesNotMatch(await text(p, '#sheet'), /도윤/);
+    assert.equal(await p.locator('#ofForm').count(), 0);
+    await p.click('#lsBuy'); await p.waitForSelector('#tossPM [data-fake-toss]', { timeout: 8000 });
+    assert.equal(await p.locator('[data-way]').count(), 0, '꽂다 매입 상품은 택배로만');
+    await p.click('#coPts'); await p.waitForTimeout(300);
+    assert.match(await text(p, '.co-sum'), /−4,250원/);   // (5,000 + 3,500)의 절반
+    await p.fill('#coAddr', '홍길동 · 010-0000-0000 · 제주시 어딘가'); await p.click('#coPay'); await p.waitForTimeout(1500);
+    assert.equal(E.rpcLog.find(r => r.fn === 'start_order').a.p_points, 4250);
+    assert.ok(await p.evaluate(() => window.__toss.calls.some(c => c[0] === 'setAmount' && c[1] === 4250)), '포인트를 뺀 금액으로 결제하지 않았어요');
+    assert.equal(E.DB.orders[0].status, 'canceled');
+    assert.equal(E.DB.points.reduce((a, x) => a + x.delta, 0), 6000, '결제창을 닫았는데 포인트가 돌아오지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('회원: 주문이 오면 송장 번호를 적어 보내고, 구매자가 받으면 포인트(+20%, 택배비 포함)를 받아요', async () => {
+    const E = H.env(); buyback(E); const o = bbOrder(E, 'paid');
+    const p = await E.open({ user: 'u-b', nick: '도윤', hash: '#pay' });
+    await p.click(`[data-oid="${o.id}"]`); await p.waitForTimeout(500);
+    assert.match(await text(p, '#sheet'), /꽂다 매입 주문/);
+    assert.match(await text(p, '#sheet'), /제주시 어딘가/);
+    assert.match(await text(p, '#sheet'), /8,900P/);   // 4,500 × 1.2 + 3,500
+    await p.click('#odSend'); await p.waitForTimeout(300);
+    assert.equal(o.status, 'paid', '송장 번호 없이 보냈어요');
+    await p.fill('#odShip', 'CJ 1234-5678'); await p.click('#odSend'); await p.waitForTimeout(800);
+    assert.equal(o.status, 'sent'); assert.equal(o.ship_no, 'CJ 1234-5678');
+
+    const q = await E.open({ user: 'u-me', nick: '책벌레', hash: '#pay' });
+    await q.click(`[data-oid="${o.id}"]`); await q.waitForTimeout(500);
+    assert.match(await text(q, '#sheet'), /판매자\s*꽂다/);
+    assert.match(await text(q, '#sheet'), /CJ 1234-5678/);
+    await q.click('#odOk'); await q.waitForTimeout(800);
+    assert.equal(o.status, 'confirmed'); assert.equal(o.payout_status, 'paid');
+    assert.equal(E.DB.points.filter(x => x.user_id === 'u-b').reduce((a, x) => a + x.delta, 0), 8900);
+    await p.goto(p.url().replace(/#.*/, '#my')); await p.waitForTimeout(1500);
+    await p.click('[data-my=points]'); await p.waitForTimeout(500);
+    assert.match(await text(p, '#sheet'), /8,900P/);
+    assert.deepEqual(E.errors, []);
+  });
+});
