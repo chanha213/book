@@ -171,7 +171,8 @@ describe('개선한 사용자 흐름', () => {
     await p.fill('#hsIn', '9788936434120'); await p.press('#hsIn', 'Enter');
     await p.waitForSelector('#res #toLib', { timeout: 8000 }); await p.waitForTimeout(300);
     assert.equal(await p.locator('#res [data-own]').count(), 0, '소장 여부 고르기는 없어야 해요');
-    assert.equal(await p.locator('#res [data-st]').count(), 0, '서재에 없는 책은 읽기 상태를 고르지 않아요');
+    assert.equal(await p.locator('#res [data-st]').count(), 3, '처음 보는 책도 읽기 상태를 먼저 골라요');
+    assert.ok((await p.locator('#res [data-st]').first().boundingBox()).y < (await p.locator('#toLib').boundingBox()).y, '읽기 상태가 도서관 · 구매보다 위에 있어야 해요');
     const y = async sel => (await p.locator(sel).boundingBox()).y;
     assert.ok(await y('#toLib') < await y('#bookRevs'), '도서관 찾기가 독후감보다 위에 있어야 해요');
     assert.equal(await text(p, '#resAlt'), '내 책이 아니에요');
@@ -192,7 +193,10 @@ describe('개선한 사용자 흐름', () => {
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [] } });
     await p.fill('#hsIn', '9788934972464'); await p.press('#hsIn', 'Enter');
     await p.waitForSelector('#res #toLib', { timeout: 8000 });
-    await p.click('#resAlt'); await p.waitForSelector('[data-nb=read]'); await p.click('[data-nb=read]'); await p.waitForTimeout(300);
+    await p.click('#res [data-st=reading]'); await p.waitForTimeout(200);
+    await p.click('#resAlt'); await p.waitForSelector('[data-nb=read]');
+    assert.match(await text(p, '#sheet'), /읽는 중인 책으로 기록해요/);
+    await p.click('[data-nb=read]'); await p.waitForTimeout(300);
     let b = (await libOf(p))[0];
     assert.equal(b.own, false); assert.equal(b.borrowed, true); assert.equal(b.status, 'reading');
     assert.equal(await p.locator('#res [data-st]').count(), 3, '빌려 읽는 책도 읽기 상태를 골라요');

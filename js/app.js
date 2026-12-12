@@ -1226,9 +1226,9 @@ function renderResult(){
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
     ${b.genre || isOwned ? `<button class="gtag" id="genreBtn" type="button"${isOwned ? '' : ' disabled'}>${esc(b.genre || '장르 정하기')}${isOwned ? ' ▾' : ''}</button>` : ''}
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
+    ${b.gone ? '' : `<div class="field"><span>${isOwned ? '읽기 상태' : '먼저 읽기 상태를 골라 주세요'}</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
+      ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>`}
     ${isOwned && reads(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
-    ${isOwned && reads(b) ? `<div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
-      ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>` : ''}
     ${isOwned && reads(b) && b.status === 'reading' ? (() => {   // 진행은 보여 주기만, 기록은 아래 큰 버튼 한 곳에서
       const cur = +b.pages ? curPage(b) : +b.page || 0, pct = +b.pages ? Math.round(cur / b.pages * 100) : 0;
       return `<button type="button" class="rd-prog" id="rdProg"><span class="rd-row"><b>${+b.pages ? `${cur} / ${b.pages}쪽` : cur ? `${cur}쪽까지 읽었어요` : '아직 기록이 없어요'}</b><small>${+b.pages ? (b.pages - cur > 0 ? `${pct}% · ${b.pages - cur}쪽 남았어요` : '끝까지 읽었어요') : '전체 쪽수를 넣으면 진행 막대가 보여요'}</small></span>${+b.pages ? `<span class="rd-bar"><i style="width:${pct}%"></i></span>` : ''}</button>`; })() : ''}
@@ -1268,7 +1268,9 @@ function renderResult(){
 function touch(){ current.touched = Date.now(); if (isOwned) saveLib(); }
 $('res').addEventListener('click', e => {
   const st = e.target.closest('[data-st]');
-  if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100; touch(); renderResult(); if (current.status === 'done') $('res').querySelector('.rvp')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100;
+    if (isOwned && !owns(current) && !current.borrowed && !current.gone && current.status !== 'want'){ current.borrowed = true; toast('갖고 있지 않은 책이라 빌려 읽는 책으로 기록해요'); }
+    touch(); renderResult(); if (current.status === 'done') $('res').querySelector('.rvp')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   const ow = e.target.closest('[data-own]');
   if (ow){ const v = ow.dataset.own === '1'; if (owns(current) === v) return; current.own = v; if (v) delete current.gone; touch(); renderResult(); if (isOwned) toast(v ? '내 서재로 옮겼어요' : '갖고 싶은 책으로 옮겼어요'); return; }
   if (e.target.closest('#shelfBtn') || e.target.closest('#hereTag')) pickShelf();
@@ -1365,18 +1367,19 @@ $('primary').addEventListener('click', () => {
 $('delBtn').addEventListener('click', () => removeSheet(current));
 $('resAlt').addEventListener('click', () => {   // 내 책이 아니에요: 빌려 읽는 중 · 예전에 읽음 · 갖고 싶음
   if (isOwned || !current) return;
-  sheet(`<h3>『${esc(current.title)}』${josa(current.title, '을', '를')} 어떻게 기록할까요?</h3>
+  const stL = { want: '읽고 싶은', reading: '읽는 중인', done: '다 읽은' }[current.status] || '읽고 싶은';
+  sheet(`<h3>『${esc(current.title)}』${josa(current.title, '은', '는')} 어떤 책인가요?</h3>
+    <p style="margin:0 0 10px;color:var(--mute);font-size:14px">${stL} 책으로 기록해요. 읽기 상태는 위에서 바꿀 수 있어요.</p>
     <div class="fr-pick" style="max-height:none">
-      <button type="button" data-nb="read"><span class="tx"><b>빌려서 읽고 있어요</b><br><small style="color:var(--mute)">도서관 · 친구 · 전자책 · 읽은 쪽과 독후감을 남겨요</small></span></button>
-      <button type="button" data-nb="done"><span class="tx"><b>예전에 읽었어요</b><br><small style="color:var(--mute)">갖고 있지 않아도 읽은 책으로 기록해요</small></span></button>
+      <button type="button" data-nb="read"><span class="tx"><b>빌렸거나 전자책이에요</b><br><small style="color:var(--mute)">도서관 · 친구 · 전자책 · 읽은 쪽과 독후감을 남겨요</small></span></button>
       <button type="button" data-nb="wish"><span class="tx"><b>♡ 갖고 싶어요</b><br><small style="color:var(--mute)">나중에 사거나 빌릴 책으로 담아요</small></span></button></div>
     <button class="fl-link" data-x style="width:100%">취소</button>`, s => s.querySelector('.fr-pick').addEventListener('click', e => {
     const x = e.target.closest('[data-nb]'); if (!x) return;
     const k = x.dataset.nb, b = current, t = `『${b.title}』`;
     b.own = false; b.addedAt = Date.now(); b.touched = Date.now();
-    if (k === 'wish'){ delete b.borrowed; b.status = 'want'; } else { b.borrowed = true; b.status = k === 'done' ? 'done' : 'reading'; if (k === 'done') b.progress = 100; }
+    if (k === 'wish'){ delete b.borrowed; b.status = 'want'; } else { b.borrowed = true; b.status ||= 'want'; if (b.status === 'done') b.progress = 100; }
     lib = lib.filter(y => y.isbn !== b.isbn); lib.unshift(b); saveLib(); isOwned = true; closeSheet(); renderResult();
-    toast(k === 'wish' ? `${t}${josa(b.title, '을', '를')} 갖고 싶은 책에 담았어요` : k === 'done' ? `${t}${josa(b.title, '을', '를')} 읽은 책으로 기록했어요` : `${t} 읽기를 시작했어요 · 빌려 읽는 책으로 기록해요`);
+    toast(k === 'wish' ? `${t}${josa(b.title, '을', '를')} 갖고 싶은 책에 담았어요` : `${t}${josa(b.title, '을', '를')} 빌려 읽는 책으로 기록했어요`);
   }));
 });
 $('res').addEventListener('click', e => {   // 빌려 읽던 책을 샀어요 → 내 책으로
