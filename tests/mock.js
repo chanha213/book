@@ -1,0 +1,127 @@
+// 테스트용 가짜 Supabase: 메모리 DB + 쿼리 흉내(run) + 서버 함수 흉내(rpc) + 브라우저에 심는 클라이언트(MOCK)
+// 실제 서버(Supabase)에는 절대 연결하지 않아요.
+'use strict';
+
+function createMock(){
+const AI = { started: 0, polls: 0 };
+const DB = { guardian_consents: [], profiles: [], books: [], friendships: [], loans: [], listings: [], listing_likes: [], listing_offers: [], reviews: [], trust_events: [], praises: [], fees: [], orders: [], pay_accounts: [], popular_books: [], review_likes: [], review_comments: [], groups: [], group_members: [], assignments: [], assign_progress: [], group_questions: [], question_votes: [], question_replies: [], reading_logs: [], group_nudges: [], user_state: [], saseo_books: [] };
+let seq = 1;
+function run(spec, uid){
+  const t = (DB[spec.table] ||= []); let rows = t.filter(r => spec.filters.every(f => test(r, f)));
+  if (spec.op === 'select' && spec.table === 'orders') rows = rows.filter(r => r.buyer === uid || r.seller === uid);
+  if (spec.op === 'select' && spec.table === 'trust_events') rows = rows.filter(r => r.user_id === uid);
+  if (spec.op === 'insert'){ const out = []; for (const r0 of spec.rows){ const r = { ...r0 };
+      if (spec.table === 'friendships'){ if (t.some(x => x.requester === r.requester && x.addressee === r.addressee)) return { error: { message: 'duplicate key' } }; r.status ||= 'pending'; }
+      if (spec.table === 'loans'){ r.id ||= 'L' + seq++; r.status ||= 'requested'; r.created_at = new Date().toISOString(); }
+      if (spec.table === 'listings'){ r.seller ||= uid; r.status ||= 'on'; r.created_at = new Date().toISOString(); }
+      if (spec.table === 'listing_likes' || spec.table === 'review_likes') r.user_id ||= uid;
+      if (['assignments', 'reading_logs'].includes(spec.table)){ r.id ||= spec.table[0] + seq++; r.created_at ||= new Date().toISOString(); r.created_by ||= uid; if (spec.table === 'reading_logs'){ r.user_id ||= uid; r.status ||= 'wait'; r.notes ||= []; r.revision ||= 1; r.submitted_at = new Date().toISOString(); } }
+      if (['group_questions', 'question_replies', 'group_nudges'].includes(spec.table)){ r.id = seq++; r.user_id ||= uid; r.from_user ||= uid; r.created_at = new Date().toISOString(); r.pinned ??= false; }
+      if (spec.table === 'question_votes') r.user_id ||= uid;
+      if (spec.table === 'review_comments'){ r.id = seq++; r.user_id ||= uid; r.created_at = new Date().toISOString(); }
+      if (spec.table === 'listing_offers'){ r.id = seq++; r.buyer ||= uid; r.created_at = new Date().toISOString(); }
+      t.push(r); out.push(r); } return { data: out, error: null }; }
+  if (spec.op === 'upsert'){ for (const r of spec.rows){ const k = spec.table === 'books' ? 'isbn' : spec.table === 'assign_progress' ? 'assignment_id' : 'id'; const i = t.findIndex(x => x.user_id === r.user_id && x[k] === r[k]); i >= 0 ? t[i] = r : t.push(r); } return { error: null }; }
+  if (spec.op === 'update'){ rows.forEach(r => Object.assign(r, spec.patch)); return { data: rows, error: null }; }
+  if (spec.op === 'delete'){ DB[spec.table] = t.filter(r => !rows.includes(r)); return { data: null, error: null }; }
+  if (spec.order) rows = [...rows].sort((a, b) => (a[spec.order.k] > b[spec.order.k] ? 1 : -1) * (spec.order.asc ? 1 : -1));
+  if (spec.limit) rows = rows.slice(0, spec.limit);
+  const cols = spec.cols;
+  let data = rows.map(r => { if (!cols || cols === '*') return { ...r }; const o = {}; for (const c of cols.split(',')){ const m = c.match(/^(\w+):data->>(\w+)$/); if (m) o[m[1]] = r.data?.[m[2]] != null ? String(r.data[m[2]]) : null; else o[c] = r[c]; } return o; });
+  if (spec.count) return { count: data.length, data: null, error: null };
+  return { data, error: null };
+}
+function test(r, f){
+  if (f.t === 'eq') return r[f.k] === f.v; if (f.t === 'gte') return String(r[f.k]) >= String(f.v); if (f.t === 'neq') return r[f.k] !== f.v; if (f.t === 'in') return f.v.includes(r[f.k]);
+  if (f.t === 'ilike') return String(r[f.k] || '').toLowerCase().includes(f.v.replace(/%/g, '').toLowerCase());
+  if (f.t === 'or') return orTest(r, f.v);
+}
+function orTest(r, expr){
+  const parts = []; let depth = 0, cur = '';
+  for (const ch of expr){ if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth){ parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur);
+  return parts.some(p => { const m = p.match(/^and\((.*)\)$/); if (m) return m[1].split(',').every(c => cond(r, c)); return cond(r, p); });
+}
+function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
+
+const iso = d => d.toISOString().slice(0, 10);
+function rpc(fn, a, uid){
+  const ev = (user_id, delta, kind, label, other, ref) => DB.trust_events.push({ id: seq++, user_id, delta, kind, label, other, ref, created_at: new Date().toISOString() });
+  if (fn === 'lent_isbns') return { data: DB.loans.filter(l => l.lender === a.owner && l.status === 'active').map(l => l.isbn), error: null };
+  if (fn === 'trust_pages') return { data: a.ids.map(id => ({ id, pages: Math.max(0, 100 + DB.trust_events.filter(e => e.user_id === id).reduce((s, e) => s + e.delta, 0)) })), error: null };
+  if (fn === 'confirm_return'){ const l = DB.loans.find(x => x.id === a.lid); if (!l || l.lender !== uid) return { error: { message: '빌려준 사람만' } }; if (l.status !== 'active') return { error: { message: '대출 중 아님' } };
+    const back = l.return_claimed_at ? new Date(l.return_claimed_at) : new Date(); const late = Math.max(0, Math.round((new Date(iso(back)) - new Date(l.due)) / 864e5)); const t = '『' + l.book.title + '』';
+    l.status = 'returned'; l.returned_at = back.toISOString();
+    if (!late) ev(l.borrower, 6, 'return_ok', t + ' 약속한 날 반납', l.lender, l.id); else { ev(l.borrower, -3 * late, 'return_late', t + ' 반납 ' + late + '일 늦음', l.lender, l.id); DB.fees.push({ id: seq++, loan_id: l.id, payer: l.borrower, payee: l.lender, book: l.book, days: late, amount: 100 * late, created_at: new Date().toISOString() }); }
+    ev(l.lender, 2, 'lent_back', t + ' 돌려받음', l.borrower, l.id);
+    for (const x of a.tags || []) if (['time', 'clean'].includes(x)) DB.praises.push({ to_user: l.borrower, from_user: uid, tag: x, ref: l.id });
+    return { data: late, error: null }; }
+  if (fn === 'place_order'){ const l = DB.listings.find(x => x.id === a.lid); if (l.seller === uid) return { error: { message: '내 책' } }; if (l.status !== 'on') return { error: { message: '이미 예약됨' } };
+    if (a.way === 'ship' && !a.addr) return { error: { message: '배송지를 적어주세요' } };
+    const o = { id: 'O' + seq++, listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, method: a.method, address: a.addr, status: 'paid', created_at: new Date().toISOString() };
+    DB.orders.push(o); l.status = 'reserved'; return { data: o.id, error: null }; }
+  if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } }; o.status = 'sent'; return { error: null }; }
+  if (fn === 'cancel_order'){ const o = DB.orders.find(x => x.id === a.oid); if (o.status !== 'paid') return { error: { message: '취소 불가' } }; o.status = 'canceled'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; return { error: null }; }
+  if (fn === 'confirm_order'){ const o = DB.orders.find(x => x.id === a.oid && x.buyer === uid); if (!o || !['paid', 'sent'].includes(o.status)) return { error: { message: '확정 불가' } };
+    o.status = 'confirmed'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'sold'; const tg = (a.tags || []).filter(x => ['time', 'asdesc', 'pack'].includes(x));
+    for (const x of tg) DB.praises.push({ to_user: o.seller, from_user: uid, tag: x, ref: o.id }); if (tg.length) ev(o.seller, 4, 'trade_review', '『' + o.book.title + '』 중고 거래 후기', uid, o.id); return { error: null }; }
+  if (fn === 'ai_status') return { data: true, error: null };
+  if (fn === 'ai_correct_start'){ AI.started++; AI.polls = 0; return { data: 'started', error: null }; }
+  if (fn === 'ai_correct_get'){ if (!AI.started) return { data: { status: 'none' }, error: null }; AI.polls++; if (AI.polls < 3) return { data: { status: 'pending' }, error: null };
+    return { data: { status: 'done', draft: { notes: [{ quote: '엄청 엄청 놀랐던', kind: 'edit', comment: '같은 말을 반복하지 않으면 더 좋아요', suggestion: '정말 놀랐던' }, { quote: '공감이 무엇인지', kind: 'think', comment: '책 속 어느 장면에서 공감을 느꼈나요?', suggestion: '' }, { quote: '본문에 없는 말', kind: 'good', comment: 'x', suggestion: '' }, { quote: '윤재는 감정을 느끼지 못하는 소년이다', kind: 'good', comment: '첫 문장이 인물을 잘 보여줘요', suggestion: '' }], summary: '공감에 대해 진지하게 생각했어요.', grade: '잘했어요' } }, error: null }; }
+  if (fn === 'create_group'){ const id = 'g' + seq++, code = 'KK-' + String(1000 + seq).slice(-4); DB.groups.push({ id, kind: a.p_kind, name: a.p_name, owner: uid, code, join_mode: a.p_join, book: a.p_book, created_at: new Date().toISOString() }); DB.group_members.push({ group_id: id, user_id: uid, role: 'teacher', joined_at: new Date().toISOString() }); return { data: id, error: null }; }
+  if (fn === 'join_group'){ const g = DB.groups.find(x => a.p_id ? x.id === a.p_id : x.code === String(a.p_code).toUpperCase()); if (!g) return { data: null, error: { message: 'P0001: 초대 코드를 다시 확인해 주세요' } }; if (!DB.group_members.some(m => m.group_id === g.id && m.user_id === uid)) DB.group_members.push({ group_id: g.id, user_id: uid, role: 'member', joined_at: new Date().toISOString() }); return { data: g.id, error: null }; }
+  if (fn === 'my_groups') return { data: DB.group_members.filter(m => m.user_id === uid).map(m => { const g = DB.groups.find(x => x.id === m.group_id); return { ...g, role: m.role, members: DB.group_members.filter(x => x.group_id === g.id).length, owner_nick: DB.profiles.find(p => p.id === g.owner)?.nick }; }), error: null };
+  if (fn === 'review_feed'){
+    const fr = id => DB.friendships.some(f => f.status === 'accepted' && ((f.requester === id && f.addressee === uid) || (f.addressee === id && f.requester === uid)));
+    const rows = DB.reviews.filter(r => r.status === 'pub' && (a.p_kind === 'mine' ? r.user_id === uid : a.p_kind === 'friends' ? r.user_id !== uid && fr(r.user_id) : r.user_id !== uid && r.vis === 'all'));
+    return { data: rows.map(r => ({ author: r.user_id, id: r.id, data: a.p_kind === 'mine' ? null : r.data, nick: DB.profiles.find(p => p.id === r.user_id)?.nick,
+      likes: DB.review_likes.filter(l => l.author === r.user_id && l.review_id === r.id).length, comments: DB.review_comments.filter(c => c.author === r.user_id && c.review_id === r.id).length,
+      liked: DB.review_likes.some(l => l.author === r.user_id && l.review_id === r.id && l.user_id === uid), at: r.created_at || new Date().toISOString() })), error: null };
+  }
+  if (fn === 'lookup_status') return { data: { nl: true, kakao: true, lib: false }, error: null };
+  if (fn === 'book_info'){ const k = BOOKS[a.p_isbn]; return { data: k ? { kakao: k.kakao, nl: k.add ? { TITLE: k.kakao.title, EA_ADD_CODE: k.add } : null } : null, error: null }; }
+  if (fn === 'request_guardian'){ const t = 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); DB.guardian_consents = DB.guardian_consents.filter(g => g.user_id !== uid); DB.guardian_consents.push({ user_id: uid, token: t, guardian_name: a.p_name, guardian_contact: a.p_contact, status: 'pending', requested_at: new Date().toISOString() }); const p = DB.profiles.find(x => x.id === uid); if (p){ p.under14 = true; p.guardian_ok = false; } return { data: t, error: null }; }
+  if (fn === 'start_order'){ const l = DB.listings.find(x => x.id === a.lid); if (!l || l.status !== 'on') return { error: { message: '이미 예약됨' } }; if (l.seller === uid) return { error: { message: '내 책' } };
+    const o = { id: '7d3f0a52-1111-4222-8333-' + String(seq++).padStart(12, '0'), listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, address: a.addr, status: 'pending', created_at: new Date().toISOString() };
+    DB.orders.push(o); l.status = 'reserved'; return { data: { order_id: o.id, amount: o.price + o.ship_fee, order_name: l.book.title }, error: null }; }
+  if (fn === 'confirm_payment'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid); if (!o) return { error: { message: '주문을 찾을 수 없어요' } }; if (Number(a.p_amount) !== o.price + o.ship_fee) return { error: { message: '결제 금액이 주문과 달라요' } };
+    if (o.status === 'pending'){ o.status = 'paid'; o.pay_key = a.p_key; o.pay_method = '간편결제'; o.paid_at = new Date().toISOString(); o.receipt_url = 'https://example.test/receipt'; } return { data: { listing_id: o.listing_id, status: o.status }, error: null }; }
+  if (fn === 'abandon_order'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid && x.status === 'pending'); if (o){ o.status = 'canceled'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; } return { error: null }; }
+  return { error: null };
+}
+  const rpcLog = [];
+  const rpcLogged = (fn, a, uid) => { rpcLog.push({ fn, a, uid }); return rpc(fn, a, uid); };
+  return { DB, AI, run, rpc: rpcLogged, rpcLog };
+}
+
+// 테스트에서 쓰는 책 정보 (카카오 검색 결과 + 국립중앙도서관 부가기호)
+const BOOKS = {
+  '9788936434120': { kakao: { title: '소년이 온다', authors: ['한강'], isbn: '8936434128 9788936434120', publisher: '창비', datetime: '2014-05-19T00:00:00.000+09:00', thumbnail: '', price: 15000, contents: '광주' }, add: '03810' },
+  '9788937460449': { kakao: { title: '데미안', authors: ['헤르만 헤세'], isbn: '8937460440 9788937460449', publisher: '민음사', datetime: '2000-12-20T00:00:00.000+09:00', thumbnail: '', price: 8000, contents: '' }, add: '03850' },
+  '9788934972464': { kakao: { title: '사피엔스', authors: ['유발 하라리'], isbn: '8934972467 9788934972464', publisher: '김영사', datetime: '2015-11-23T00:00:00.000+09:00', thumbnail: '', price: 22000, contents: '' }, add: '03900' },
+  '9791190090018': { kakao: { title: '아몬드', authors: ['손원평'], isbn: '1190090019 9791190090018', publisher: '다즐링', datetime: '2017-03-31T00:00:00.000+09:00', thumbnail: '', price: 12000, contents: '' }, add: '03810' }
+};
+
+// 브라우저 안에서 실행: window.supabase.createClient를 가짜로 바꿔요. 실제 처리는 __q / __rpc(노드 쪽)가 해요.
+const MOCK = () => {
+  const uid = () => JSON.parse(localStorage.getItem('__sess') || 'null')?.user?.id;
+  function q(table){ const spec = { table, filters: [], op: 'select' };
+    const exec = () => window.__q(spec, uid());
+    const o = { select(c, opt){ if (spec.op === 'select'){ spec.cols = c; if (opt?.head) spec.count = true; } return o; }, eq(k, v){ spec.filters.push({ t: 'eq', k, v }); return o; }, gte(k, v){ spec.filters.push({ t: 'gte', k, v }); return o; }, neq(k, v){ spec.filters.push({ t: 'neq', k, v }); return o; },
+      in(k, v){ spec.filters.push({ t: 'in', k, v }); return o; }, or(v){ spec.filters.push({ t: 'or', v }); return o; }, ilike(k, v){ spec.filters.push({ t: 'ilike', k, v }); return o; },
+      order(k, opt){ spec.order = { k, asc: opt?.ascending !== false }; return o; }, limit(n){ spec.limit = n; return o; },
+      insert(rows){ spec.op = 'insert'; spec.rows = Array.isArray(rows) ? rows : [rows]; return o; }, upsert(rows){ spec.op = 'upsert'; spec.rows = Array.isArray(rows) ? rows : [rows]; return o; },
+      update(p){ spec.op = 'update'; spec.patch = p; return o; }, delete(){ spec.op = 'delete'; return o; },
+      single(){ return exec().then(r => ({ data: (r.data || [])[0] || null, error: r.error })); }, maybeSingle(){ return exec().then(r => ({ data: (r.data || [])[0] || null, error: r.error })); }, then(a, b){ return exec().then(a, b); } };
+    return o; }
+  let cb;
+  window.supabase = { createClient: () => ({
+    auth: { onAuthStateChange(f){ cb = f; setTimeout(() => f('INITIAL_SESSION', JSON.parse(localStorage.getItem('__sess') || 'null')), 10); },
+      async signInWithPassword({ email }){ const id = 'u-' + email.split('@')[0]; const sess = { user: { id, email, app_metadata: { provider: 'email' }, user_metadata: {} } }; localStorage.setItem('__sess', JSON.stringify(sess)); cb('SIGNED_IN', sess); return { data: { session: sess }, error: null }; },
+      async signOut(){ localStorage.removeItem('__sess'); cb('SIGNED_OUT', null); return {}; } },
+    from: q,
+    rpc: (fn, args) => window.__rpc(fn, args || {}, uid()),
+    storage: { from: () => ({ upload: async (path) => { (window.__ups ||= []).push(path); localStorage.setItem('__ups', JSON.stringify(window.__ups)); return { error: null }; }, remove: async () => ({}) }) } }) };
+};
+
+module.exports = { createMock, MOCK, BOOKS };

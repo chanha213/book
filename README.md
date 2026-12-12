@@ -1,9 +1,31 @@
-# 책 바코드 스캐너
+# 꽂다
 
-스마트폰 카메라로 책 뒤표지의 ISBN 바코드를 스캔하면 도서 정보를 보여주는 웹페이지입니다.
+책 바코드를 찍어 내 서재를 만들고, 친구와 빌려주고, 독후감·독서 모임·중고 거래까지 하는 웹앱입니다.
+배포 주소: https://kkotda.raphaintelligence.com (GitHub Pages)
 
-- 바코드 인식: html5-qrcode (브라우저 안에서 처리)
-- 도서 정보: 카카오 책 검색 API (기본), Google Books · Open Library (보조)
-- 카카오 REST API 키는 각자의 브라우저(localStorage)에만 저장됩니다.
+- 앱: `index.html` 한 파일 (화면·스타일·동작)
+- 정책: `terms.html` 이용약관, `privacy.html` 개인정보처리방침, `refund.html` 환불 정책, `guardian.html` 보호자 동의
+- 서버: Supabase (`supabase/` 폴더의 SQL을 번호 순서대로 적용, `supabase/functions/`는 Edge Function)
 
-카메라는 https 주소에서만 동작하므로 GitHub Pages로 배포해서 사용하세요.
+## 자동 테스트
+
+실제 서버 대신 가짜 Supabase(메모리 DB)와 가짜 토스 결제위젯을 심은 브라우저로 주요 흐름을 확인합니다.
+바깥 인터넷으로는 요청을 보내지 않습니다.
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+| 파일 | 확인하는 것 |
+| --- | --- |
+| `tests/01-screens.test.js` | 휴대폰·태블릿·PC 크기에서 모든 주요 화면이 오류 없이 열림, 로그인 안 하면 로그인 화면 |
+| `tests/02-library.test.js` | 대출 띠·재촉, 빠른 메뉴로 상태 바꾸기, 장르 자동 분류·필터·직접 바꾸기, 연속 스캔 |
+| `tests/03-signup.test.js` | 만 14세 미만 보호자 동의 대기, 만 14세 이상 가입, 정책 링크 |
+| `tests/04-market.test.js` | 공식 판매만 결제, 서버가 정한 금액, 결제창 닫으면 주문 해제, 토스에서 돌아와 승인 |
+| `tests/05-groups.test.js` | 반 만들기 → 숙제 → 학생 참여·질문·독서록 → AI 첨삭 초안 → 선생님이 돌려주기 |
+| `tests/06-share-card.test.js` | 결산·이번 달 독서 카드 그리기 |
+
+`tests/mock.js`가 가짜 서버, `tests/harness.js`가 테스트용 웹 서버와 브라우저를 띄웁니다.
+GitHub에 올릴 때마다 `.github/workflows/test.yml`이 같은 테스트를 자동으로 돌립니다.

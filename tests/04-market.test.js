@@ -1,0 +1,72 @@
+// 중고 거래: 공식 판매만 토스 결제, 회원끼리는 안전결제 숨김. 결제창을 닫으면 주문이 풀리고, 돌아오면 서버가 승인해요
+'use strict';
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, text } = require('./harness');
+
+let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
+const OFF = 'aaaaaaaa-0000-4000-8000-000000000001', C2C = 'aaaaaaaa-0000-4000-8000-000000000002';
+function shop(E){
+  E.DB.profiles.push({ id: 'u-off', nick: '꽂다 공식', friend_code: 'BOOK-000001', is_official: true }, { id: 'u-b', nick: '도윤', friend_code: 'BOOK-300000' });
+  const at = new Date().toISOString();
+  E.DB.listings.push(
+    { id: OFF, seller: 'u-off', isbn: '9791190090018', book: { title: '아몬드', authors: ['손원평'] }, cond: 'good', price: 7000, offer: false, meet: true, ship: true, photos: [], status: 'on', created_at: at },
+    { id: C2C, seller: 'u-b', isbn: '9788937460449', book: { title: '데미안', authors: ['헤르만 헤세'] }, cond: 'good', price: 4000, offer: true, meet: true, ship: false, photos: [], status: 'on', created_at: at });
+}
+const openListing = async (p, id) => { await p.locator(`[data-li="${id}"]`).first().click(); await p.waitForTimeout(800); };
+
+describe('중고 거래', () => {
+  it('회원끼리 거래에는 결제 버튼 대신 준비 중 안내가 보여요', async () => {
+    const E = H.env(); shop(E);
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market' });
+    await openListing(p, C2C);
+    assert.equal(await p.locator('#lsBuy').count(), 0);
+    assert.match(await text(p, '#sheet'), /안전결제는 준비 중/);
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('공식 판매: 서버가 금액을 정하고, 결제창을 닫으면 주문이 풀려요', async () => {
+    const E = H.env(); shop(E);
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market' });
+    await openListing(p, OFF);
+    await p.click('#lsBuy'); await p.waitForSelector('#tossPM [data-fake-toss]', { timeout: 8000 });
+    assert.equal(await p.evaluate(() => window.__toss.customerKey), 'u-me');
+    await p.click('[data-way=ship]'); await p.waitForTimeout(300);
+    await p.click('#coPay'); await p.waitForTimeout(500);
+    assert.equal(E.DB.orders.length, 0, '배송지 없이 주문이 만들어졌어요');
+    await p.fill('#coAddr', '제주시 어딘가 1'); await p.click('#coPay'); await p.waitForTimeout(1500);
+    const req = await p.evaluate(() => JSON.parse(localStorage.getItem('__tossReq')));
+    const o = E.DB.orders[0];
+    assert.equal(req.orderId, o.id); assert.equal(req.orderName, '아몬드');
+    assert.ok(await p.evaluate(() => window.__toss.calls.some(c => c[0] === 'setAmount' && c[1] === 10500)), '서버 금액(7,000+3,500)으로 맞추지 않았어요');
+    assert.equal(o.status, 'canceled', '결제창을 닫았는데 주문이 남아 있어요');
+    assert.equal(E.DB.listings.find(l => l.id === OFF).status, 'on');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('토스에서 돌아오면 서버가 결제를 승인하고 결제 완료 화면을 보여줘요', async () => {
+    const E = H.env(); shop(E);
+    const oid = '7d3f0a52-1111-4222-8333-000000000099';
+    E.DB.orders.push({ id: oid, listing_id: OFF, buyer: 'u-me', seller: 'u-off', isbn: '9791190090018', book: { title: '아몬드', authors: ['손원평'] }, price: 7000, ship_fee: 0, way: 'meet', status: 'pending', created_at: new Date().toISOString() });
+    E.DB.listings.find(l => l.id === OFF).status = 'reserved';
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market', query: `?toss=ok&paymentKey=tpk_test1&orderId=${oid}&amount=7000`, wait: 2500 });
+    const call = E.rpcLog.find(r => r.fn === 'confirm_payment');
+    assert.ok(call, 'confirm_payment를 부르지 않았어요');
+    assert.equal(call.a.p_key, 'tpk_test1'); assert.equal(Number(call.a.p_amount), 7000);
+    assert.equal(E.DB.orders[0].status, 'paid');
+    assert.ok(!(await p.evaluate(() => location.search)).includes('paymentKey'), '주소창에 결제 키가 남아 있어요');
+    assert.equal(await p.evaluate(() => location.hash), '#checkout');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('결제에 실패하고 돌아오면 주문을 풀어요', async () => {
+    const E = H.env(); shop(E);
+    const oid = '7d3f0a52-1111-4222-8333-000000000098';
+    E.DB.orders.push({ id: oid, listing_id: OFF, buyer: 'u-me', seller: 'u-off', book: { title: '아몬드' }, price: 7000, ship_fee: 0, way: 'meet', status: 'pending', created_at: new Date().toISOString() });
+    E.DB.listings.find(l => l.id === OFF).status = 'reserved';
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market', query: `?toss=fail&code=PAY_PROCESS_CANCELED&message=x&orderId=${oid}`, wait: 2500 });
+    assert.equal(E.DB.orders[0].status, 'canceled');
+    assert.equal(E.DB.listings.find(l => l.id === OFF).status, 'on');
+    assert.equal(await p.evaluate(() => location.hash), '#market');
+  });
+});
