@@ -3,7 +3,8 @@
   "private": true,
   "description": "꽂다 웹앱 자동 테스트",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node scripts/stamp.js --check && node --test tests/*.test.js",
+    "stamp": "node scripts/stamp.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

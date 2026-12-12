@@ -3,7 +3,8 @@
 책 바코드를 찍어 내 서재를 만들고, 친구와 빌려주고, 독후감·독서 모임·중고 거래까지 하는 웹앱입니다.
 배포 주소: https://kkotda.raphaintelligence.com (GitHub Pages)
 
-- 앱: `index.html` 한 파일 (화면·스타일·동작)
+- 앱: `index.html`(화면 뼈대) + `css/app.css`(모양) + `js/app.js`(동작)
+- CSS·JS를 고친 뒤에는 `npm run stamp`로 `index.html`의 `?v=` 값을 새로 매겨야 방문자 브라우저가 새 파일을 받습니다 (테스트가 빠뜨림을 잡아 줍니다)
 - 정책: `terms.html` 이용약관, `privacy.html` 개인정보처리방침, `refund.html` 환불 정책, `guardian.html` 보호자 동의
 - 서버: Supabase (`supabase/` 폴더의 SQL을 번호 순서대로 적용, `supabase/functions/`는 Edge Function)
 
