@@ -138,4 +138,30 @@ describe('개선한 사용자 흐름', () => {
     assert.equal(await p.locator('#todo .td').count(), n - 1);
     assert.deepEqual(E.errors, []);
   });
+
+  it('서재에서 빼기: 팔았어요는 읽은 기록을 남기고, 잘못 꽂았어요는 지우고, 다시 비추면 다시 꽂혀요', async () => {
+    const E = H.env();
+    const LIB2 = [book({ status: 'done', doneAt: Date.now() }), { isbn: '9791190090018', title: '아몬드', authors: ['손원평'], status: 'want', addedAt: 2, own: true }];
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB2 } });
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(300);
+    await p.click('[data-qa=remove]'); await p.waitForSelector('[data-gw=sold]');
+    assert.match(await text(p, '#sheet'), /읽은 기록과 독후감은 결산에 그대로 남아요/);
+    await p.click('[data-gw=sold]'); await p.waitForTimeout(300);
+    let L = await libOf(p);
+    assert.equal(L.find(b => b.isbn === '9788934972464').gone.why, 'sold', '다 읽은 책은 기록이 남아야 해요');
+    assert.equal(await p.locator('#books [data-isbn="9788934972464"]').count(), 0, '서재 목록에서는 빠져야 해요');
+    assert.match(await text(p, '#filters'), /떠나보낸 책 1/);
+    assert.match(await text(p, '#filters'), /전체 1/);
+    // 잘못 꽂은 책은 아예 지워요
+    await p.click('#books [data-isbn="9791190090018"]'); await p.waitForTimeout(300);
+    await p.click('[data-qa=remove]'); await p.waitForSelector('[data-gw=mistake]'); await p.click('[data-gw=mistake]'); await p.waitForTimeout(300);
+    L = await libOf(p);
+    assert.ok(!L.some(b => b.isbn === '9791190090018'));
+    // 떠나보낸 책을 다시 비추면 읽은 기록 그대로 다시 꽂혀요
+    await p.evaluate(() => { location.hash = 'scan'; }); await p.waitForTimeout(600);
+    await p.click('#isbnBtn'); await p.waitForTimeout(300); await p.fill('#qIn', '9788934972464'); await p.press('#qIn', 'Enter'); await p.waitForTimeout(800);
+    L = await libOf(p); const b = L.find(x => x.isbn === '9788934972464');
+    assert.ok(!b.gone); assert.equal(b.status, 'done');
+    assert.deepEqual(E.errors, []);
+  });
 });
