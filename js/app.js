@@ -3672,9 +3672,11 @@ setInterval(() => {
   autoRow.tick++;
   [...document.querySelectorAll('#v-home .pop-row')].filter(r => r.offsetParent && r.scrollWidth > r.clientWidth + 8).forEach((r, i) => {
     if ((autoRow.tick + i) % 3 || (autoRow.hold.get(r) || 0) > Date.now()) return;   // 줄마다 1.2초씩 엇갈려서 3.6초마다
-    const card = r.querySelector('.pop-bk'); if (!card) return;
-    const step = card.offsetWidth + 12, end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8;
-    r.scrollTo({ left: end ? 0 : Math.round((r.scrollLeft + step) / step) * step, behavior: 'smooth' });
+    const cards = [...r.querySelectorAll('.pop-bk')]; if (cards.length < 2) return;
+    // 다음 책의 실제 위치로 넘겨요 (첫 책 기준이라 왼쪽 여백이 그대로 남고, 스냅이 제자리로 되돌리지 않아요)
+    const x0 = cards[0].offsetLeft, next = cards.find(c => c.offsetLeft - x0 > r.scrollLeft + 4);
+    const end = !next || r.scrollLeft + r.clientWidth >= r.scrollWidth - 8;
+    r.scrollTo({ left: end ? 0 : next.offsetLeft - x0, behavior: 'smooth' });
   });
 }, 1200);
 $('saseoRows').addEventListener('click', async e => {
