@@ -968,3 +968,11 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .lrow em.out{background:#FBE3E6;color:#A1263A}
 .tg.out{background:#FBE3E6!important;color:#A1263A!important}
 .res-buy{display:flex;flex-direction:column;gap:0;margin:4px 0 6px}
+/* 서재 분류칸: 읽기 상태는 칩, 장르는 한 단계 가벼운 탭으로. 두 줄 모두 화면 끝까지 밀려요 */
+#filters{margin:14px -20px 0;padding:0 20px 2px;scroll-padding-inline:20px}
+#filters::after,#genreChips::after{content:'';flex:none;width:8px}
+#genreChips{margin:10px -20px 0;padding:0 20px 2px;gap:4px}
+#genreChips:empty{display:none}
+#genreChips button{min-height:34px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:13px;font-weight:700}
+#genreChips button span{opacity:.7;font-weight:500;margin-left:2px}
+#genreChips button[aria-pressed=true]{background:#DDE7FA;color:#1D3F8F}
