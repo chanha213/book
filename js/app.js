@@ -541,7 +541,7 @@ async function drawMonth(x, d, opt, bmOf){
   statBox(x, 28, by, w1, 58, '가장 두꺼운 책', d.thick ? `${d.thick.title} ${parseInt(d.thick.pages, 10) || ''}쪽` : '-', '', true);
   statBox(x, 28 + w1 + 8, by, w2, 58, '독후감', `${d.revs}편`, '', true);
   statBox(x, 28 + w1 + w2 + 16, by, w2, 58, '연속 기록', `${typeof streakOf === 'function' ? streakOf() : 0}일`, '', true);
-  x.fillStyle = 'rgba(246,235,221,.85)'; x.font = '400 13px "Noto Sans KR"'; x.fillText(opt.showNick && profile?.nick ? `@${profile.nick}의 책장` : '나의 책장', 30, 935); x.textAlign = 'right'; x.fillText('꽂다에서 내 책장 쌓기', 510, 935); x.textAlign = 'left';
+  x.fillStyle = 'rgba(246,235,221,.85)'; x.font = '400 13px "Noto Sans KR"'; x.fillText(opt.showNick && profile?.nick ? `@${profile.nick}의 책장` : '나의 책장', 30, 935); x.textAlign = 'right'; x.fillText('꽂다 · kkotda.raphaintelligence.com', 510, 935); x.textAlign = 'left';
   if (opt.showNick && profile?.nick){ x.font = '700 13px "Noto Sans KR"'; x.fillStyle = '#F6EBDD'; x.fillText(`@${profile.nick}`, 30, 935); }
   // 사진 같은 마무리
   rg = x.createRadialGradient(270, 432, 230, 270, 432, 560); rg.addColorStop(0, 'rgba(10,6,2,0)'); rg.addColorStop(1, 'rgba(10,6,2,.42)'); x.fillStyle = rg; x.fillRect(0, 0, 540, 960);
@@ -616,7 +616,7 @@ async function drawYear(x, d, opt, bmOf){
   statBox(x, 24 + (bw + 8) * 2, by, bw, 76, '올해의 한 권', one[0], one[1], false);
   x.fillStyle = 'rgba(255,240,220,.85)'; x.font = '400 13px "Noto Sans KR"'; const me = sbUser ? PC[sbUser.id] : null;
   const left = `${opt.showNick && profile?.nick ? `@${profile.nick}` : '나의 책장'}${me?.pages != null ? ` · 책 두께 ${me.pages}쪽` : ''}`;
-  x.fillText(left, 28, 937); x.textAlign = 'right'; x.fillText('꽂다에서 내 책장 쌓기', 512, 937); x.textAlign = 'left';
+  x.fillText(left, 28, 937); x.textAlign = 'right'; x.fillText('꽂다 · kkotda.raphaintelligence.com', 512, 937); x.textAlign = 'left';
   if (opt.showNick && profile?.nick){ x.fillStyle = '#F4E3C3'; x.font = '700 13px "Noto Sans KR"'; x.fillText(`@${profile.nick}`, 28, 937); }
   grain(x, .1);
 }
@@ -648,7 +648,8 @@ async function wrapSheet(kind){
     <div class="share-opts" id="shOpts"></div>
     <div class="wrap-prev"><p>카드를 만드는 중…</p></div>
     <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${shareOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
-    <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>`, async s => {
+    <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>
+    <div class="ig-tip"><b>인스타 스토리에서 탭하면 꽂다로 오게 하려면</b><span>공유하기를 누르면 꽂다 링크가 복사돼요. 스토리 편집 화면에서 <em>스티커 → 링크 → 붙여넣기</em>를 하면 친구들이 탭해서 들어와요.${sbUser ? ' 내 친구 코드가 들어 있어서, 가입하면 바로 친구 요청이 와요.' : ''}</span><button type="button" class="lk2 strong" id="wrapCopy">링크만 복사하기</button></div>`, async s => {
     let blob = null, d = null, busy = 0;
     const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
       ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
@@ -667,14 +668,25 @@ async function wrapSheet(kind){
     const fname = () => shareOpt.kind === 'month' ? `kkotda-${Y}-${String(shareOpt.M + 1).padStart(2, '0')}.png` : `kkotda-${Y}-year.png`;
     const save = () => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
     s.querySelector('#wrapSave').addEventListener('click', save);
+    const copyLink = async quiet => { const u = cardLink(); try { await navigator.clipboard.writeText(u); if (!quiet) toast('꽂다 링크를 복사했어요 · 스토리에서 스티커 → 링크에 붙여넣어 주세요'); return true; } catch { if (!quiet) sheetLink(u); return false; } };
+    s.querySelector('#wrapCopy').addEventListener('click', () => copyLink(false));
     s.querySelector('#wrapShare').addEventListener('click', async () => {
       if (!blob) return; const file = new File([blob], fname(), { type: 'image/png' });
-      const text = shareOpt.kind === 'month' ? `${shareOpt.M + 1}월엔 ${d?.n ?? 0}권 읽었어요 📚 #꽂다` : `올해 ${d?.n ?? 0}권 읽었어요 📚 #꽂다 #독서결산`;
+      const copied = await copyLink(true), u = cardLink();
+      const text = (shareOpt.kind === 'month' ? `${shareOpt.M + 1}월엔 ${d?.n ?? 0}권 읽었어요 📚 #꽂다` : `올해 ${d?.n ?? 0}권 읽었어요 📚 #꽂다 #독서결산`) + '\n' + u;
+      if (copied) toast('링크를 복사했어요 · 인스타 스토리에서 스티커 → 링크에 붙여넣어 주세요');
       if (navigator.canShare?.({ files: [file] })){ try { await navigator.share({ files: [file], text }); } catch {} } else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
     });
   });
 }
 $('wrapBan').addEventListener('click', () => wrapSheet('year'));
+function cardLink(){
+  const q = new URLSearchParams();
+  if (sbUser && myCode) q.set('add', myCode);
+  q.set('utm_source', 'instagram'); q.set('utm_medium', 'story'); q.set('utm_campaign', 'card');
+  return location.origin + '/?' + q.toString();
+}
+function sheetLink(u){ sheet(`<h3>꽂다 링크</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">길게 눌러 복사한 뒤, 스토리의 링크 스티커에 붙여넣어 주세요.</p><textarea class="inp" readonly style="width:100%">${esc(u)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 
 /* ---------- 01 홈 ---------- */
 function renderHome(){

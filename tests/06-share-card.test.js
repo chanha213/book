@@ -28,4 +28,18 @@ describe('독서 카드', () => {
     assert.equal(c.w * 16, c.h * 9);
     assert.deepEqual(E.errors, []);
   });
+
+  it('인스타 스토리용: 링크 스티커 안내가 있고, 내 친구 코드가 든 꽂다 링크를 복사해요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: LIB } });
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E.base });
+    await p.click('#wrapBan'); await card(p);
+    assert.match((await p.locator('.ig-tip').innerText()).replace(/\s+/g, ' '), /스티커 → 링크 → 붙여넣기/);
+    await p.click('#wrapCopy'); await p.waitForTimeout(300);
+    const u = await p.evaluate(() => navigator.clipboard.readText());
+    const url = new URL(u);
+    assert.equal(url.searchParams.get('add'), E.DB.profiles.find(x => x.id === 'u-me').friend_code);
+    assert.equal(url.searchParams.get('utm_source'), 'instagram');
+    assert.deepEqual(E.errors, []);
+  });
 });
