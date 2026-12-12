@@ -636,8 +636,11 @@ async function shareDraw(kind, opt){
   if (kind === 'year'){   // 올해의 한 권: 별점이 가장 높은 독후감 → 없으면 가장 두꺼운 책
     d.thickest = d.done.reduce((a, b) => (parseInt(b.pages, 10) || 0) > (parseInt(a?.pages, 10) || 0) ? b : a, null);
     const rv = reviews.filter(r => r.status === 'pub' && new Date(r.at).getFullYear() === d.Y && r.book?.title).sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
-    d.oneBook = rv && rv.rating ? { title: rv.book.title, why: ['', '별 한 개', '별 두 개', '별 세 개', '별 네 개', '별 다섯 개'][Math.min(5, rv.rating)] || '' }
+    const STARS = ['', '별 한 개', '별 두 개', '별 세 개', '별 네 개', '별 다섯 개'];
+    d.oneBook = rv && rv.rating ? { title: rv.book.title, why: STARS[Math.min(5, rv.rating)] || '' }
       : d.thickest ? { title: d.thickest.title, why: '가장 두꺼운 책' } : null;
+    const fb = favOf(d.Y, d.done);   // 내가 고른 올해의 한 권이 있으면 그걸로
+    if (fb){ const r = reviews.find(x => x.status === 'pub' && x.isbn === fb.isbn && x.rating); d.oneBook = { title: fb.title, why: r ? `내가 고른 책 · ${STARS[Math.min(5, r.rating)]}` : '내가 고른 책' }; }
   }
   const books = kind === 'month' ? d.done.slice(-9) : d.done.slice(-24);
   await cardFonts(books.map(b => (b.title || '') + (b.authors?.[0] || '')).join('') + (profile?.nick || ''));
@@ -649,6 +652,21 @@ async function shareDraw(kind, opt){
 }
 const YEAR_STATS = [['best', '가장 많이 읽은 달'], ['fav', '최애 장르 · 작가'], ['one', '올해의 한 권'], ['thick', '가장 두꺼운 책'], ['avg', '한 달 평균'], ['revs', '쓴 독후감'], ['streak', '연속 기록']];
 const YEAR_STATS_DEF = ['best', 'fav', 'one'];
+/* 올해의 한 권: 사용자가 직접 고르면 그 책을 써요 (해마다 따로 기억) */
+const favOf = (Y, done) => { const i = store.get('cardFav', {})[Y]; return i ? (done || wrapData(Y).done).find(b => b.isbn === i) || null : null; };
+function favPickSheet(Y, after){
+  const list = wrapData(Y).done.slice().reverse(), cur = store.get('cardFav', {})[Y] || '';
+  if (!list.length) return toast(`${Y}년에 다 읽은 책이 아직 없어요`);
+  sheet(`<h3 style="margin-bottom:4px">올해의 한 권</h3><p style="margin:0;color:var(--mute);font-size:14px">${Y}년에 읽은 책 중 하나를 골라요. 결산 카드의 「올해의 한 권」 칸에 들어가요.</p>
+    <div class="fbooks" style="margin-top:8px"><div data-fav="" style="cursor:pointer"><span>자동으로 골라요<br><small>별점이 가장 높은 독후감 → 없으면 가장 두꺼운 책</small></span>${cur ? '' : '<b style="color:var(--acc)">✓</b>'}</div>
+      ${list.map(b => `<div data-fav="${esc(b.isbn)}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span>${cur === b.isbn ? '<b style="color:var(--acc)">✓</b>' : ''}</div>`).join('')}</div>
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.querySelector('.fbooks').addEventListener('click', e => {
+      const d = e.target.closest('[data-fav]'); if (!d) return;
+      const m = store.get('cardFav', {}); if (d.dataset.fav) m[Y] = d.dataset.fav; else delete m[Y]; store.set('cardFav', m);
+      if (d.dataset.fav && !shareOpt.stats.includes('one')){ shareOpt.stats = [...shareOpt.stats.slice(0, 2), 'one']; store.set('cardStats', shareOpt.stats); }   // 카드에 꼭 보이게
+      closeSheet(); toast(d.dataset.fav ? '올해의 한 권을 골랐어요' : '자동으로 고를게요'); after?.();
+    }));
+}
 let shareOpt = { kind: 'year', showNick: true, wall: 'teal', mood: 'night', M: null, stats: store.get('cardStats', YEAR_STATS_DEF) };
 /* 읽은 때 정리: 예전에 읽은 책이 이번 달로 잡히지 않게, 책마다 다 읽은 달을 고르거나 '예전에'로 빼요 */
 const doneWhenLabel = b => b.doneOld ? '예전에 읽음' : b.doneAt ? `${new Date(b.doneAt).getFullYear()}년 ${new Date(b.doneAt).getMonth() + 1}월` : '모름';
@@ -690,7 +708,8 @@ async function wrapSheet(kind){
     const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
       ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
       : `<div class="chips">${[['night', '밤 조명'], ['day', '오후 햇살']].map(([k, l]) => `<button type="button" data-sd="${k}" aria-pressed="${shareOpt.mood === k}">${l}</button>`).join('')}</div>
-        <small style="display:block;margin:10px 0 4px;color:var(--mute)">카드 아래에 넣을 것 · 3개까지</small><div class="chips" id="shStats">${YEAR_STATS.map(([k, l]) => `<button type="button" data-sx="${k}" aria-pressed="${shareOpt.stats.includes(k)}">${l}</button>`).join('')}</div>`;
+        <small style="display:block;margin:10px 0 4px;color:var(--mute)">카드 아래에 넣을 것 · 3개까지</small><div class="chips" id="shStats">${YEAR_STATS.map(([k, l]) => `<button type="button" data-sx="${k}" aria-pressed="${shareOpt.stats.includes(k)}">${l}</button>`).join('')}</div>
+        <button type="button" class="line-btn" id="shFav" style="margin-top:10px"><span class="k">올해의 한 권</span><span class="v">${esc(favOf(Y)?.title || '자동으로 골라요')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
       const curN = monthData(Y, now.getMonth()).n, fix = lib.filter(b => b.status === 'done' && !b.doneOld && b.doneAt && new Date(b.doneAt).getFullYear() === Y && new Date(b.doneAt).getMonth() === now.getMonth());
       if (curN >= 5) s.querySelector('#shOpts').insertAdjacentHTML('beforeend', `<button type="button" class="wrap-fix" id="wrapFix"><b>이번 달에 ${curN}권을 읽은 걸로 잡혀 있어요</b><span>예전에 읽은 책을 한꺼번에 꽂았다면, 읽은 때를 정리해야 카드 숫자가 맞아요. <em>읽은 때 정리하기 ›</em></span></button>`);
       fixList = fix; };
@@ -710,6 +729,7 @@ async function wrapSheet(kind){
         if (on && shareOpt.stats.length <= 1) return toast('하나는 남겨 주세요');
         shareOpt.stats = on ? shareOpt.stats.filter(x => x !== k) : [...shareOpt.stats, k]; store.set('cardStats', shareOpt.stats); opts(); return draw(); }
       if (e.target.closest('#wrapFix')) return doneFixSheet(fixList, () => wrapSheet());
+      if (e.target.closest('#shFav')) return favPickSheet(Y, () => wrapSheet());
     });
     s.querySelector('#wrapNick').addEventListener('change', async e => { shareOpt.showNick = e.target.checked; await draw(); });
     const fname = () => shareOpt.kind === 'month' ? `kkotda-${Y}-${String(shareOpt.M + 1).padStart(2, '0')}.png` : `kkotda-${Y}-year.png`;

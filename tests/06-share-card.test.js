@@ -76,4 +76,17 @@ describe('독서 카드', () => {
     assert.equal(await p.locator('#wrapFix').count(), 0, '정리했는데 안내가 남아 있어요');
     assert.deepEqual(E.errors, []);
   });
+
+  it('올해의 한 권을 직접 고르면 기억하고, 카드 칸에 꼭 들어가요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: LIB, cardStats: ['best', 'fav', 'avg'] } });
+    await p.click('#wrapBan'); await card(p);
+    assert.match(await p.locator('#shFav').innerText(), /자동으로 골라요/);
+    await p.click('#shFav'); await p.waitForSelector('[data-fav]');
+    await p.click(`[data-fav="${LIB[2].isbn}"]`); await card(p);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.cardFav)[new Date().getFullYear()]), LIB[2].isbn);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.cardStats)), ['best', 'fav', 'one']);
+    assert.match(await p.locator('#shFav').innerText(), /테스트 책 3/);
+    assert.deepEqual(E.errors, []);
+  });
 });
