@@ -2417,7 +2417,7 @@ $('rpMore').addEventListener('click', () => {
    정보나루 인증키가 있으면: 이 책을 가진 도서관(libSrchByBook) + 대출 가능 여부(bookExist).
    없으면: 카카오 로컬로 근처 도서관 위치만. */
 const getNl = () => store.get('nlKey', '');
-let libBook = null, libFrom = 'home', libCache = store.get('libCache', {}), lfRows = [], lfSel = 0, lfOnly = false, lfMap = null, lfLayer = null, lfReq = 0, lfPos = null;
+let lfHas = false, libBook = null, libFrom = 'home', libCache = store.get('libCache', {}), lfRows = [], lfSel = 0, lfOnly = false, lfMap = null, lfLayer = null, lfReq = 0, lfPos = null;
 const REGIONS = [[11, 37.566, 126.978], [21, 35.18, 129.075], [22, 35.871, 128.601], [23, 37.456, 126.705], [24, 35.16, 126.851], [25, 36.35, 127.385], [26, 35.539, 129.311], [29, 36.48, 127.289], [31, 37.4, 127.2], [32, 37.8, 128.2], [33, 36.8, 127.7], [34, 36.5, 126.8], [35, 35.7, 127.1], [36, 34.9, 126.9], [37, 36.4, 128.9], [38, 35.4, 128.3], [39, 33.4, 126.55]];
 const distKm = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
 const fmtKm = k => k < 1 ? Math.round(k * 1000) + 'm' : k.toFixed(1) + 'km';
@@ -2438,7 +2438,8 @@ async function renderLibFind(){
   const [bg] = b ? palOf(b) : ['#DCE4EE'];
   $('lfSp').style.background = bg; $('lfSp').innerHTML = b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : '';
   $('lfTitle').textContent = b ? `${b.title}${authorsOf(b) ? ' · ' + authorsOf(b) : ''}` : '책을 골라주세요';
-  $('lfSmall').textContent = b && getNl() ? '이 책이 있는 도서관' : '근처 도서관';
+  lfHas = !!(b && (getNl() || (sb && srvLook.lib)));   // 정보나루로 찾으면 '이 책을 가진' 도서관만 나와요
+  $('lfSmall').textContent = lfHas ? '이 책이 있는 도서관' : '근처 도서관';
   lfRows = []; lfSel = 0; drawLf('위치를 확인하는 중…');
   const my = ++lfReq;
   try {
@@ -2491,7 +2492,8 @@ async function findByNl(b, my, warn){
     libs.push({ id: l.libCode, name: l.libName, lat: la, lng: lo, km: distKm(lfPos[0], lfPos[1], la, lo), hours: l.operatingTime || '', closed: l.closed || '', home: l.homepage || '', state: 'own' });
   }
   libs.sort((x, y) => x.km - y.km);
-  lfRows = libs.slice(0, 10);
+  const near = libs.filter(l => l.km <= 50);   // 가까운 곳이 있으면 먼 곳(제주에서 본 육지 등)은 빼요
+  lfRows = (near.length ? near : libs).slice(0, 10);
   drawLf(warn + (lfRows.length ? '대출 가능 여부 확인 중…' : `근처에 「${b.title}」${josa(b.title, '을', '를')} 가진 도서관이 없어요.`));
   await Promise.all(lfRows.slice(0, 6).map(async row => {
     try { const r = (await nlGet('bookExist', { libCode: row.id, isbn13: b.isbn })).result || {}; row.state = r.hasBook === 'N' ? 'none' : r.loanAvailable === 'Y' ? 'ok' : r.loanAvailable === 'N' ? 'out' : 'own'; } catch {}
@@ -2500,7 +2502,7 @@ async function findByNl(b, my, warn){
   lfRows = lfRows.filter(r => r.state !== 'none');
   libCache[b.isbn] = lfRows.filter(r => r.state === 'ok').length; store.set('libCache', libCache);
   fitAll();
-  drawLf(warn + (lfRows.length ? '가까운 6곳까지 대출 가능 여부를 확인했어요. 실시간과 하루 정도 차이가 날 수 있어요.' : `근처에 「${b.title}」${josa(b.title, '을', '를')} 가진 도서관이 없어요.`));
+  drawLf(warn + (lfRows.length ? '이 책을 가진 도서관만 보여요. 가까운 6곳까지 대출 가능 여부를 확인했어요(실시간과 하루 정도 차이가 날 수 있어요). 다른 도서관은 상호대차로 받을 수 있어요.' : `근처에 「${b.title}」${josa(b.title, '을', '를')} 가진 도서관이 없어요. 가까운 도서관에 상호대차나 희망도서를 신청해 보세요.`));
 }
 async function findByKakao(my, note){
   drawLf('근처 도서관을 찾는 중…');
@@ -2520,7 +2522,7 @@ function drawLf(note){
   $('lfAvail').classList.toggle('hide', !getNl());
   const rows = lfRows.map((r, i) => ({ r, i })).filter(({ r }) => !lfOnly || r.state === 'ok');
   if (!rows.some(x => x.i === lfSel) && rows.length) lfSel = rows[0].i;
-  $('lfH').innerHTML = `근처 도서관 <span>${rows.length}</span>곳`;
+  $('lfH').innerHTML = `${lfHas ? '이 책이 있는 도서관' : '근처 도서관'} <span>${rows.length}</span>곳`;
   const col = r => r.state === 'ok' ? 'var(--acc)' : r.state === 'out' ? '#C42D45' : '#334155';
   $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${col(r)}">${i + 1}</span>
     <span class="grow" style="min-width:0"><b>${esc(r.name)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmtKm(r.km)}${r.hours ? ' · ' + esc(r.hours) : ''}</small></span><em class="${CHIP[r.state][0]}">${CHIP[r.state][1]}</em></button>`).join('');
