@@ -89,4 +89,30 @@ describe('독서 카드', () => {
     assert.match(await p.locator('#shFav').innerText(), /테스트 책 3/);
     assert.deepEqual(E.errors, []);
   });
+
+  it('비밀 토큰이 든 초대 링크로 들어오면 요청 없이 바로 친구가 되고, 독서 카드 링크에도 토큰이 들어가요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-host', nick: '도윤', friend_code: 'BOOK-424242' });
+    E.DB.tokens = { 'u-host': 'aaaaaaaa-bbbb-4ccc-8ddd-000000000777' };
+    const p = await E.open({ user: 'u-new', nick: '새친구', hash: '#home', query: '?add=BOOK-424242&t=aaaaaaaa-bbbb-4ccc-8ddd-000000000777&utm_source=instagram', wait: 2500 });
+    const f = E.DB.friendships.find(x => x.requester === 'u-host' && x.addressee === 'u-new');
+    assert.equal(f?.status, 'accepted', '바로 친구가 되지 않았어요');
+    assert.equal(await p.evaluate(() => location.hash), '#friends');
+    const qs = await p.evaluate(() => location.search);
+    assert.ok(!qs.includes('t=aaaa') && !qs.includes('add='), '주소창에 초대 토큰이 남아 있어요');
+    // 틀린 토큰이면 친구 요청 창으로
+    const E2 = H.env();
+    E2.DB.profiles.push({ id: 'u-host', nick: '도윤', friend_code: 'BOOK-424242' });
+    E2.DB.tokens = { 'u-host': 'aaaaaaaa-bbbb-4ccc-8ddd-000000000777' };
+    const q = await E2.open({ user: 'u-new', nick: '새친구', hash: '#home', query: '?add=BOOK-424242&t=aaaaaaaa-bbbb-4ccc-8ddd-000000000000', wait: 2500 });
+    assert.equal(E2.DB.friendships.filter(x => x.status === 'accepted').length, 0);
+    assert.equal(await q.locator('#caReq').count(), 1, '친구 요청 창이 안 떴어요');
+    // 내 독서 카드 링크에 토큰
+    const r = await E2.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: LIB } });
+    await r.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E2.base });
+    await r.click('#wrapBan'); await card(r); await r.click('#wrapCopy'); await r.waitForTimeout(300);
+    const u = new URL(await r.evaluate(() => navigator.clipboard.readText()));
+    assert.match(u.searchParams.get('t') || '', /^[0-9a-f-]{36}$/);
+    assert.deepEqual(E.errors, []);
+  });
 });

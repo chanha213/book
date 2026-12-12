@@ -79,6 +79,10 @@ function rpc(fn, a, uid){
   if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } };
     if (o.buyback && !String(a.p_ship || '').trim()) return { error: { message: '송장 번호를 적어 주세요' } }; if (a.p_ship) o.ship_no = a.p_ship.trim(); o.status = 'sent'; return { error: null }; }
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
+  if (fn === 'my_invite_token'){ (DB.tokens ||= {}); DB.tokens[uid] ||= 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); return { data: DB.tokens[uid], error: null }; }
+  if (fn === 'accept_invite_friend'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || (DB.tokens || {})[who.id] !== a.p_token) return { data: 'bad', error: null }; if (who.id === uid) return { data: 'self', error: null };
+    const f = DB.friendships.find(x => (x.requester === who.id && x.addressee === uid) || (x.requester === uid && x.addressee === who.id));
+    if (f) f.status = 'accepted'; else DB.friendships.push({ requester: who.id, addressee: uid, status: 'accepted', created_at: new Date().toISOString() }); return { data: 'ok', error: null }; }
   if (fn === 'claim_invite'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || who.id === uid) return { data: 'none', error: null };
     (DB.invites ||= []); if (!DB.invites.some(i => i.invitee === uid)) DB.invites.push({ invitee: uid, inviter: who.id, rewarded_at: null });
     inviteCheck(uid);

@@ -750,7 +750,7 @@ async function wrapSheet(kind){
 $('wrapBan').addEventListener('click', () => wrapSheet('year'));
 function cardLink(){
   const q = new URLSearchParams();
-  if (sbUser && myCode) q.set('add', myCode);
+  if (sbUser && myCode){ q.set('add', myCode); if (inviteTok) q.set('t', inviteTok); }
   q.set('utm_source', 'instagram'); q.set('utm_medium', 'story'); q.set('utm_campaign', 'card');
   return location.origin + '/?' + q.toString();
 }
@@ -1718,8 +1718,9 @@ $('copyCode').addEventListener('click', async () => {
   $('copyCode').textContent = '복사됨'; setTimeout(() => $('copyCode').textContent = '복사', 1600);
 });
 async function shareInvite(viaKakao){
-  const url = sbUser ? location.origin + location.pathname + '?add=' + myCode : await inviteURL();
-  const text = `${profile?.nick || '독서가'}님이 꽂다에서 친구를 신청했어요 (${myCode}). 링크를 열어 수락하면 서로의 서재를 볼 수 있어요.`;
+  if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
+  const url = sbUser ? location.origin + location.pathname + '?' + inviteQS() : await inviteURL();
+  const text = `${profile?.nick || '독서가'}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
   if (viaKakao && navigator.share){ try { await navigator.share({ title: '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
   catch { sheet(`<h3>초대 링크</h3><p style="margin:0 0 8px;color:var(--mute)">길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
@@ -2759,6 +2760,7 @@ async function afterCloudProfile(prof){
     if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) installIntro(); }, 1800); } }
   else route();
   refreshBadges(); checkPendingAdd(); tossReturn();
+  sb.rpc('my_invite_token').then(r => { if (!r.error && r.data) inviteTok = r.data; }, () => {});   // 내 초대 링크에 넣을 비밀 토큰 (25_invite_friend.sql)
 }
 let tossDone = false;
 async function tossReturn(){   // 토스 결제창에서 돌아왔을 때: 서버가 결제를 승인해요
@@ -2966,16 +2968,33 @@ function cloudAddSheet(prefill = ''){
     if (prefill) go(); else s.querySelector('#caIn').focus();
   });
 }
-function checkPendingAdd(){
-  const code = sessionStorage.getItem('pendingAdd'); if (!code || !sbUser || !profile) return;
-  sessionStorage.removeItem('pendingAdd');
-  if (code === myCode) return;
-  sb.rpc('claim_invite', { p_code: code }).then(() => {}, () => {});   // 새로 가입했으면 초대한 친구에게 포인트(책 3권을 꽂으면)
-  location.hash = 'friends'; setTimeout(() => cloudAddSheet(code), 400);
+/* 초대 링크(?add=친구코드&t=비밀토큰)로 들어오면: 가입·로그인 뒤 바로 친구가 돼요. 토큰이 없거나 틀리면 친구 요청 창을 띄워요.
+   소셜 로그인으로 다른 페이지에 다녀와도 남도록 localStorage에 하루 동안 둬요 */
+let inviteTok = '';
+const inviteQS = () => sbUser && myCode ? `add=${encodeURIComponent(myCode)}${inviteTok ? '&t=' + inviteTok : ''}` : '';
+async function checkPendingAdd(){
+  const p = store.get('pendingAdd', null); if (!p || !sbUser || !profile) return;
+  store.set('pendingAdd', null);
+  if (!p.code || p.code === myCode || Date.now() - (p.at || 0) > 864e5) return;
+  sb.rpc('claim_invite', { p_code: p.code }).then(() => {}, () => {});   // 새로 가입했으면 초대한 친구에게 포인트(책 3권을 꽂으면)
+  if (p.t){
+    const { data, error } = await sb.rpc('accept_invite_friend', { p_code: p.code, p_token: p.t });
+    if (!error && data === 'ok'){
+      const { data: who } = await sb.from('profiles').select('id,nick,friend_code').eq('friend_code', p.code).maybeSingle();
+      if (who) PC[who.id] = { ...(PC[who.id] || {}), ...who };
+      cf.at = 0; try { await loadCloudFriends(); } catch {}
+      toast(`${who?.nick || '친구'}님과 친구가 됐어요! 서로의 서재를 볼 수 있어요`); location.hash = 'friends'; return;
+    }
+  }
+  location.hash = 'friends'; setTimeout(() => cloudAddSheet(p.code), 400);
 }
 (() => {
-  const add = new URLSearchParams(location.search).get('add');
-  if (add && /^BOOK-\d{4,6}$/.test(add)){ sessionStorage.setItem('pendingAdd', add); history.replaceState(null, '', location.pathname + location.hash); if (!SB_URL) toast('친구 추가는 로그인 서버가 연결돼야 해요'); }
+  const q = new URLSearchParams(location.search), add = q.get('add'), t = q.get('t');
+  if (add && /^BOOK-\d{4,6}$/.test(add)){
+    store.set('pendingAdd', { code: add, t: t && /^[0-9a-f-]{36}$/i.test(t) ? t : '', at: Date.now() });
+    q.delete('add'); q.delete('t'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    if (!SB_URL) toast('친구 추가는 로그인 서버가 연결돼야 해요');
+  }
 })();
 
 /* 친구 서재 · 대출 요청 */
