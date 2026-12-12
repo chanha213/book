@@ -270,6 +270,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .lf-list{flex:1;overflow-y:auto;margin:6px -10px 0;padding:0 10px}
 .lrow{display:flex;align-items:center;gap:12px;min-height:72px;padding:6px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:14px;background:transparent;text-align:left}
 .lrow[aria-pressed=true]{background:#F3F6F9}
+.lrow[aria-pressed=true] .no{box-shadow:0 0 0 2px #F3F6F9,0 0 0 4px #0E1621}
 .lrow .no{width:28px;height:28px;border-radius:14px;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
 .lrow .grow{flex:1;display:flex;flex-direction:column;gap:3px}
 .lrow b{font-size:15px}.lrow small{font-size:12px;color:var(--mute)}
@@ -280,7 +281,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .lf-acts .go{border:0;background:var(--acc);color:#fff}
 .pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(14,22,33,.25);display:flex;align-items:center;justify-content:center}
 .pin span{transform:rotate(45deg);color:#fff;font-size:13px;font-weight:700}
-.pin.on{width:40px;height:40px}
+.pin.on{width:40px;height:40px;box-shadow:0 0 0 3px #0E1621,0 6px 14px rgba(14,22,33,.35)}   /* 선택: 색은 대출 상태 그대로, 크기 · 진한 테두리로 표시 */
 .me{width:44px;height:44px;border-radius:22px;background:rgba(42,86,198,.16);display:flex;align-items:center;justify-content:center}
 .me span{width:16px;height:16px;border-radius:8px;background:var(--acc);border:3px solid #fff}
 .leaflet-div-icon{background:none;border:0}

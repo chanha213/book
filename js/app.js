@@ -2522,7 +2522,7 @@ function drawLf(note){
   if (!rows.some(x => x.i === lfSel) && rows.length) lfSel = rows[0].i;
   $('lfH').innerHTML = `근처 도서관 <span>${rows.length}</span>곳`;
   const col = r => r.state === 'ok' ? 'var(--acc)' : r.state === 'out' ? '#C42D45' : '#334155';
-  $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${i === lfSel ? 'var(--acc)' : r.state === 'out' ? '#C42D45' : '#334155'}">${i + 1}</span>
+  $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${col(r)}">${i + 1}</span>
     <span class="grow" style="min-width:0"><b>${esc(r.name)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmtKm(r.km)}${r.hours ? ' · ' + esc(r.hours) : ''}</small></span><em class="${CHIP[r.state][0]}">${CHIP[r.state][1]}</em></button>`).join('');
   const sel = lfRows[lfSel];
   $('lfGo').href = sel ? `https://map.kakao.com/link/to/${encodeURIComponent(sel.name)},${sel.lat},${sel.lng}` : '#';
@@ -2532,7 +2532,7 @@ function drawLf(note){
     if (lfPos) L.marker(lfPos, { icon: L.divIcon({ className: '', html: '<div class="me"><span></span></div>', iconSize: [44, 44], iconAnchor: [22, 22] }), interactive: false }).addTo(lfLayer);
     for (const { r, i } of rows){
       const on = i === lfSel, sz = on ? 40 : 32;
-      L.marker([r.lat, r.lng], { zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: '', html: `<div class="pin${on ? ' on' : ''}" style="background:${on ? 'var(--acc)' : col(r) === 'var(--acc)' ? '#334155' : col(r)}"><span>${i + 1}</span></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz + 4] }) })
+      L.marker([r.lat, r.lng], { zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: '', html: `<div class="pin${on ? ' on' : ''}" style="background:${col(r)}"><span>${i + 1}</span></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz + 4] }) })
         .on('click', () => { lfSel = i; drawLf($('lfNote').textContent); scrollSel(); }).addTo(lfLayer);
     }
   }
