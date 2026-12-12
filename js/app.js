@@ -2553,10 +2553,19 @@ function panSel(){
 $('lfList').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b) return; lfSel = +b.dataset.li; drawLf($('lfNote').textContent); panSel(); });
 $('lfAvail').addEventListener('click', () => { lfOnly = !lfOnly; drawLf($('lfNote').textContent); });
 $('lfGo').addEventListener('click', e => { if (!lfRows[lfSel]) e.preventDefault(); });
+/* 상호대차: 꽂다가 대신 신청할 수는 없어서(도서관 회원 로그인이 필요해요) 신청할 곳과 책 정보를 바로 건네요 */
 $('lfIll').addEventListener('click', () => {
-  const r = lfRows[lfSel]; if (!r) return;
-  if (r.home) open(r.home, '_blank', 'noopener');
-  toast(r.state === 'unk' ? '도서관 홈페이지에서 책이 있는지, 빌릴 수 있는지 확인해 보세요' : '상호대차는 도서관 홈페이지나 「책바다」에서 신청할 수 있어요');
+  const r = lfRows[lfSel], b = libBook;
+  if (!r) return toast('먼저 목록에서 도서관을 골라 주세요');
+  const home = r.home && /^https?:\/\//.test(r.home) ? r.home : `https://search.naver.com/search.naver?query=${encodeURIComponent(r.name + ' 상호대차')}`;
+  const info = b ? `${b.title}${authorsOf(b) ? ' / ' + authorsOf(b) : ''} / ISBN ${b.isbn}` : '';
+  sheet(`<h3 style="margin-bottom:4px">상호대차 신청</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">다른 도서관의 책을 내가 다니는 도서관으로 받아 빌리는 서비스예요. 도서관 회원으로 로그인해서 신청해야 해서, 꽂다에서 바로 신청할 수는 없어요.</p>
+    <div class="list2" style="margin-top:12px">
+      <a href="${esc(home)}" target="_blank" rel="noopener" style="color:var(--ink)"><span class="tx"><span><b>같은 지역 도서관끼리</b> · ${esc(r.name)}</span><small>${r.home ? '도서관 홈페이지' : '도서관 홈페이지 찾기'}에서 로그인 → 자료 검색 → 상호대차 신청 · 보통 무료</small></span><span class="v">›</span></a>
+      <a href="https://books.nl.go.kr" target="_blank" rel="noopener" style="color:var(--ink)"><span class="tx"><span><b>다른 지역 도서관에서</b> · 책바다</span><small>국립중앙도서관 국가상호대차 · 택배비 일부 본인 부담(지역마다 달라요)</small></span><span class="v">›</span></a></div>
+    ${info ? `<button class="sbtn ghostb" id="illCopy" style="width:100%;margin-top:10px">책 정보 복사 (제목 · ISBN)</button>` : ''}
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.querySelector('#illCopy')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(info); toast('책 정보를 복사했어요 · 도서관 검색창에 붙여넣어 주세요'); } catch { toast(info); } }));
 });
 $('lfChange').addEventListener('click', () => {
   const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
