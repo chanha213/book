@@ -2450,7 +2450,7 @@ async function findByKakao(my, note){
   fitAll();
   drawLf(note || '근처 도서관이에요.');
 }
-const CHIP = { ok: ['ok', '대출 가능'], out: ['out', '대출 중'], own: ['', '소장'], unk: ['', '소장 확인 필요'] };
+const CHIP = { ok: ['ok', '대출 가능'], out: ['out', '대출 중'], own: ['', '책 있음 · 대출 여부 모름'], unk: ['', '책 있는지 모름'] };
 function drawLf(note){
   $('lfNote').textContent = note || '';
   $('lfAvail').setAttribute('aria-checked', lfOnly);
@@ -2491,7 +2491,7 @@ $('lfGo').addEventListener('click', e => { if (!lfRows[lfSel]) e.preventDefault(
 $('lfIll').addEventListener('click', () => {
   const r = lfRows[lfSel]; if (!r) return;
   if (r.home) open(r.home, '_blank', 'noopener');
-  toast(r.state === 'unk' ? '도서관 페이지에서 소장·대출을 확인해 보세요' : '상호대차는 도서관 홈페이지나 「책바다」에서 신청할 수 있어요');
+  toast(r.state === 'unk' ? '도서관 홈페이지에서 책이 있는지, 빌릴 수 있는지 확인해 보세요' : '상호대차는 도서관 홈페이지나 「책바다」에서 신청할 수 있어요');
 });
 $('lfChange').addEventListener('click', () => {
   const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
