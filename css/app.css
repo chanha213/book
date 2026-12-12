@@ -276,7 +276,7 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 .lrow b{font-size:15px}.lrow small{font-size:12px;color:var(--mute)}
 .lrow em{font-style:normal;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;background:#E6EBF1;color:var(--mute)}
 .lrow em.ok{background:#DDE7FA;color:#1D3F8F}
-.lf-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0 calc(var(--sb) + 20px)}
+.lf-acts{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 0 calc(var(--sb) + 20px)}
 .lf-acts button,.lf-acts a{min-height:52px;border-radius:14px;border:1px solid #C3CDD8;background:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
 .lf-acts .go{border:0;background:var(--acc);color:#fff}
 .pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 10px rgba(14,22,33,.25);display:flex;align-items:center;justify-content:center}
