@@ -1199,6 +1199,14 @@ function schoolSheet(b){
     });
   });
 }
+function resBanners(b){
+  const q = encodeURIComponent(b.isbn);
+  return `<button class="libbanner" id="toLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span>${libCache[b.isbn] != null ? (libCache[b.isbn] ? `근처 도서관 <b>${libCache[b.isbn]}곳</b>에서 빌릴 수 있어요` : '근처 도서관에서 빌릴 수 있는지 다시 보기') : '근처 도서관에서 빌릴 수 있는지 보기'}</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="libbanner buyb" id="toBuy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+      <span id="buyTxt">이 책 사기 · 새 책 / 꽂다 공식 중고</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+}
 function renderResult(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
@@ -1216,17 +1224,17 @@ function renderResult(){
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
     ${b.genre || isOwned ? `<button class="gtag" id="genreBtn" type="button"${isOwned ? '' : ' disabled'}>${esc(b.genre || '장르 정하기')}${isOwned ? ' ▾' : ''}</button>` : ''}
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
-    <div class="field"><span>이 책을</span><div class="seg" role="radiogroup" aria-label="소장 여부" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button role="radio" aria-checked="${owns(b)}" data-own="1">가지고 있어요</button><button role="radio" aria-checked="${!owns(b)}" data-own="0">아직 없어요</button></div></div>
-    <div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
-      ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>
-    ${b.status === 'reading' ? (b.pages
+    ${isOwned && owns(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
+    ${isOwned && owns(b) ? `<div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
+      ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>` : ''}
+    ${isOwned && owns(b) && b.status === 'reading' ? (b.pages
       ? `<div class="field"><span>얼마나 읽었나요 · ${b.pages - curPage(b) > 0 ? `${b.pages - curPage(b)}쪽 남았어요` : '끝까지 읽었어요'}</span><div class="prog"><input type="range" id="prog" min="0" max="${b.pages}" step="1" value="${curPage(b)}" aria-label="읽은 쪽수"><button id="progV" class="pgbtn" aria-label="쪽수 직접 입력">${curPage(b)} / ${b.pages}쪽</button></div></div>`
       : `<div class="field"><span>얼마나 읽었나요</span><button id="pgNoTotal" class="pgbtn" style="width:100%;justify-content:center">${+b.page > 0 ? `${b.page}쪽까지 읽었어요 · 고치기` : '몇 쪽까지 읽었는지 기록하기'}</button><button class="pgset" id="setPages">전체 쪽수를 넣으면 남은 쪽수와 진행 막대가 보여요 · 입력</button></div>`) : ''}
     ${isOwned && owns(b) ? `<div class="bk-acts"><button type="button" data-bk="lend">빌려주기</button><button type="button" data-bk="sell">중고로 팔기</button><button type="button" data-bk="brag">자랑하기</button></div>` : ''}
     ${reviews.some(r => isMyRevFor(r, b) && r.status === 'draft') && !reviews.some(r => isMyRevFor(r, b) && r.status === 'pub') ? revPrompt(b) : ''}
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    ${isOwned && owns(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
     <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
@@ -1234,17 +1242,12 @@ function renderResult(){
       <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
       <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a>
       ${schoolLink(b)}</div>
-    <button class="libbanner" id="toLib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-      <span>${libCache[b.isbn] != null ? (libCache[b.isbn] ? `근처 도서관 <b>${libCache[b.isbn]}곳</b>에서 빌릴 수 있어요` : '근처 도서관에서 빌릴 수 있는지 다시 보기') : '근처 도서관에서 빌릴 수 있는지 보기'}</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    <button class="libbanner buyb" id="toBuy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
-      <span id="buyTxt">이 책 사기 · 새 책 / 꽂다 공식 중고</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
   $('shelfBtn').classList.toggle('hide', !owns(b));
   const myPub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
-  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (owns(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '갖고 싶은 책 보기') : (owns(b) ? '내 서재에 꽂기' : '갖고 싶은 책에 담기');
-  $('primary').previousElementSibling.classList.toggle('hide', isOwned && owns(b));
+  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (owns(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : '내 서재에 꽂기';
+  $('resAlt').classList.toggle('hide', isOwned);
   const gap = !b.pages || !b.price || !b.publisher || !b.date;
   if (gap && !b.pgTried && (getSeoji() || (sb && (srvLook.nl || srvLook.kakao)))){   // 비어 있는 쪽수·정가·출판사·출간일을 채워요
     b.pgTried = true;
@@ -1348,14 +1351,21 @@ $('primary').addEventListener('click', () => {
     if (b.status !== 'reading'){ b.status = 'reading'; touch(); renderResult(); toast('읽기 시작했어요 · 홈에서 진도를 챙겨 드릴게요'); }
     return recordSheet(b);
   }
+  if (isOwned && !owns(current)){ current.own = true; current.status = current.status || 'want'; touch(); renderResult(); return toast('서재에 꽂았어요'); }
   if (!isOwned){
-    current.addedAt = Date.now(); current.touched = Date.now();
+    current.own = true; current.addedAt = Date.now(); current.touched = Date.now();
     lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
     toast(owns(current) ? `「${current.title}」을(를) 서재에 꽂았어요` : `「${current.title}」을(를) 갖고 싶은 책에 담았어요`);
   }
   libFilter = owns(current) ? 'all' : 'wish'; location.hash = 'library';
 });
 $('delBtn').addEventListener('click', () => removeSheet(current));
+$('resAlt').addEventListener('click', () => {   // 아직 없는 책: 갖고 싶은 책으로 담아요
+  if (isOwned || !current) return;
+  current.own = false; current.status = 'want'; current.addedAt = Date.now(); current.touched = Date.now();
+  lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib(); isOwned = true;
+  toast(`『${current.title}』${josa(current.title, '을', '를')} 갖고 싶은 책에 담았어요`); renderResult();
+});
 
 /* ---------- 04 서재 ---------- */
 let libSort = 'recent', libMode = store.get('libMode', 'grid');

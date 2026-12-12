@@ -164,4 +164,26 @@ describe('개선한 사용자 흐름', () => {
     assert.ok(!b.gone); assert.equal(b.status, 'done');
     assert.deepEqual(E.errors, []);
   });
+
+  it('처음 보는 책: 도서관 · 구매가 위에 있고, 갖고 싶은 책에 담았다가 샀어요로 서재에 꽂아요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [] } });
+    await p.fill('#hsIn', '9788936434120'); await p.press('#hsIn', 'Enter');
+    await p.waitForSelector('#res #toLib', { timeout: 8000 }); await p.waitForTimeout(300);
+    assert.equal(await p.locator('#res [data-own]').count(), 0, '소장 여부 고르기는 없어야 해요');
+    assert.equal(await p.locator('#res [data-st]').count(), 0, '서재에 없는 책은 읽기 상태를 고르지 않아요');
+    const y = async sel => (await p.locator(sel).boundingBox()).y;
+    assert.ok(await y('#toLib') < await y('#bookRevs'), '도서관 찾기가 독후감보다 위에 있어야 해요');
+    assert.equal(await text(p, '#resAlt'), '♡ 갖고 싶어요');
+    assert.equal(await text(p, '#primary'), '내 서재에 꽂기');
+    await p.click('#resAlt'); await p.waitForTimeout(300);
+    let b = (await libOf(p))[0]; assert.equal(b.own, false);
+    assert.ok(!(await p.locator('#resAlt').isVisible()));
+    assert.equal(await text(p, '#primary'), '샀어요 · 서재에 꽂기');
+    await p.click('#primary'); await p.waitForTimeout(300);
+    b = (await libOf(p))[0]; assert.equal(b.own, true);
+    assert.ok(await p.locator('#res [data-st]').count() === 3, '서재에 꽂으면 읽기 상태가 보여요');
+    assert.equal(await text(p, '#primary'), '읽기 시작하기');
+    assert.deepEqual(E.errors, []);
+  });
 });

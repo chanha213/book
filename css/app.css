@@ -967,3 +967,4 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .qs-rm{color:#B42339!important}
 .lrow em.out{background:#FBE3E6;color:#A1263A}
 .tg.out{background:#FBE3E6!important;color:#A1263A!important}
+.res-buy{display:flex;flex-direction:column;gap:0;margin:4px 0 6px}
