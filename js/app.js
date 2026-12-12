@@ -1153,8 +1153,8 @@ function bookRevsHTML(b){
     const [bg, ink] = avc(p);
     return `<button class="brv-item" data-brv="${esc(p.key)}"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span>
       <span class="tx"><b>${esc(p.title || '제목 없음')}</b><span>${esc(plain(p.body).slice(0, 90))}</span>
-      <small>${esc(p.writer)}${p.rating ? ` · ${'★'.repeat(p.rating)}` : ''} · ♥ ${p.likesN || 0} · 댓글 ${p.cmtsN || 0}</small></span></button>`;
-  }).join('');
+      <small>${esc(p.writer)}${badgeHTML(postOwner(p))}${p.rating ? ` · ${'★'.repeat(p.rating)}` : ''} · ♥ ${p.likesN || 0} · 댓글 ${p.cmtsN || 0}</small></span></button>`;
+  }).join('') + (needBadges(list.map(postOwner), () => { if (view === 'result' && current?.isbn === b.isbn) $('bookRevs').innerHTML = bookRevsHTML(current); }), '');
 }
 /* 학교 도서관(독서로): 공개 API가 없어서 '우리 학교 도서검색' 결과 화면으로 바로 연결해요 */
 const R365 = 'https://read365.edunet.net';
@@ -1666,6 +1666,10 @@ $('v-friends').addEventListener('click', e => {
    친구 글은 친구의 초대 링크에, 공개 글 하나는 '공유 링크'에 담겨 전해져요(사진 제외).
    좋아요·댓글도 지금은 이 기기에만 남아요. */
 let reviews = store.get('reviews', []), sharedRevs = store.get('sharedRevs', []), revLikes = store.get('revLikes', {}), revCmts = store.get('revCmts', {});
+{ // 한 줄 독후감 초기 버전이 본문을 <p>…</p>로 저장했던 것을 일반 글로 되돌려요
+  const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  let fixed = false; for (const r of reviews) if (/^<p>[\s\S]*<\/p>$/.test(r.body || '')){ r.body = un(r.body.slice(3, -4)); r.up = Date.now(); fixed = true; }
+  if (fixed) store.set('reviews', reviews); }
 const saveRevs = () => { store.set('reviews', reviews); schedulePush(); };
 let rvTab = 'rec', rpKey = '', rpFrom = 'reviews', draft = null, draftDirty = false;
 const VIS = [['all', '전체 공개'], ['friends', '친구만'], ['me', '나만 보기']];
@@ -1753,6 +1757,19 @@ const shortDate = t => {   // 올린 시각: 방금 · n분 전 · n시간 전 �
   return d.getFullYear() === n.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 };
 const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
+/* 이름 옆 배지: 꽂다 운영자 · 작가 (21_badges.sql, 관리자만 줄 수 있어요) */
+const postOwner = p => p.owner || (p.mine && sbUser ? sbUser.id : '');
+function badgeHTML(id){
+  const b = id && PC[id]; if (!b?.badge) return '';
+  return b.badge === 'author' ? `<span class="nbadge author" title="${esc(b.badge_note || '작가')}">작가</span>` : '<span class="nbadge staff">꽂다 운영자</span>';
+}
+function needBadges(ids, redraw){   // 배지를 아직 모르는 글쓴이만 불러오고, 새로 알게 되면 다시 그려요
+  if (!sbUser) return;
+  const miss = [...new Set(ids)].filter(id => id && !(PC[id] && 'badge' in PC[id]));
+  if (!miss.length) return;
+  for (const id of miss) (PC[id] ||= {}).badge ??= undefined;
+  loadProfiles(miss, false, true).then(() => { for (const id of miss) if (!('badge' in PC[id]) || PC[id].badge === undefined) PC[id].badge = PC[id].badge ?? null; if (miss.some(id => PC[id]?.badge)) redraw(); }).catch(() => {});
+}
 const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
 const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
@@ -1766,12 +1783,13 @@ function renderReviews(){
   const empty = { rec: sbUser ? '아직 전체 공개 독후감이 없어요.<br>첫 번째 공개 독후감을 써보세요.' : '아직 볼 수 있는 공개 독후감이 없어요.<br><small>로그인하면 다른 사람들의 공개 독후감도 볼 수 있어요.</small>',
     friends: (sbUser ? cf.friends.length : friends.length) ? '친구가 아직 독후감을 쓰지 않았어요.<br><small>친구가 전체 공개나 친구 공개로 글을 쓰면 여기에 떠요.</small>' : '아직 친구가 없어요.<br><a class="lk" href="#friends" style="color:var(--acc);font-weight:700">친구 추가하러 가기</a>',
     mine: '아직 쓴 독후감이 없어요.<br>오른쪽 위 <b>글쓰기</b>로 시작해 보세요.' }[rvTab];
+  needBadges(list.map(postOwner), () => { if (view === 'reviews') renderReviews(); });
   $('rvFeed').innerHTML = list.length ? list.map(p => {
     const [bg, ink] = avc(p), liked = p.cloud ? !!p.liked : !!revLikes[p.key], nl = p.cloud ? p.likesN || 0 : liked ? 1 : 0, nc = p.cloud ? p.cmtsN || 0 : (revCmts[p.key] || []).length;
     return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
       <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
       ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt=""></span>` : ''}</button>
-      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b><span>· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
+      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b>${badgeHTML(postOwner(p))}<span>· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
         <span style="flex:1"></span>
         ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${nl}</button>
         <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
@@ -2263,19 +2281,20 @@ function renderPost(){
   const tags = [...new Set([...(p.body || '').matchAll(/#([가-힣A-Za-z0-9_]{1,20})/g)].map(m => m[1]))];
   if (!tags.length && p.book?.authors?.[0]) tags.push(p.book.authors[0].replace(/\s/g, ''));
   const cloudC = p.cloud && sbUser, pc = postCmts[p.key];
+  needBadges([postOwner(p), ...((pc?.list || []).map(c => c.user_id))], () => { if (view === 'rpost' && rpKey === p.key) renderPost(); });
   if (cloudC && (!pc || (!pc.loading && Date.now() - pc.at > 30e3))) loadCmts(p);
   const cm = cloudC ? (pc?.list || []).map(c => ({ t: c.body, at: Date.parse(c.created_at), who: c.user_id, id: c.id, del: c.user_id === sbUser.id || p.owner === sbUser.id }))
     : (revCmts[p.key] || []).map(c => ({ ...c, who: null, del: true }));
   $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
     <div style="display:flex;flex-direction:column;gap:14px"><h1>${esc(p.title)}</h1>
-      <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
+      <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}${badgeHTML(postOwner(p))}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
       ${p.rating ? `<span class="st" aria-label="별점 ${p.rating}점">${'★'.repeat(p.rating)}<span style="color:#C3CDD8">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div></div>
     <div class="rp-hr"></div>
     ${bodyHTML(p)}
     ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
       ${cm.map((c, i) => { const nk = c.who ? nickOf(c.who) : (profile?.nick || '나'), [cb, ci] = c.who && c.who !== sbUser?.id ? avOf(PC[c.who]?.friend_code || c.who) : ['#DDE7FA', '#1D3F8F'];
-        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}</div>`; }).join('')}
+        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}</div>`; }).join('')}
       <p>${cloudC ? '댓글과 좋아요는 글쓴이와 이 글을 볼 수 있는 사람에게 보여요.' : sbUser ? '서버에 올라가기 전 글이라 댓글과 좋아요가 이 기기에만 저장돼요.' : '로그인하면 댓글과 좋아요가 글쓴이에게 전달돼요. 지금은 이 기기에만 저장돼요.'}</p></section>`;
   fillPhotos($('rpArt'));
   const liked = p.cloud ? !!p.liked : !!revLikes[p.key];
@@ -2729,9 +2748,11 @@ const fmtD = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate(
 const dLeft = due => Math.round((new Date(due + 'T00:00:00') - today0()) / 864e5);
 const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(는) 로그인해야 쓸 수 있어요.<br><small>친구·이웃과 책을 주고받으려면 서버에 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
 function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
-async function loadProfiles(ids, fresh = false){
-  const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick);
-  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need); for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p }; }
+async function loadProfiles(ids, fresh = false, badgeOnly = false){
+  const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined);
+  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
+    for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p, badge: p.badge ?? null }; }
+  if (badgeOnly) return;
   const tn = all.filter(id => fresh || PC[id]?.pages == null);
   if (tn.length){ const { data: tp } = await sb.rpc('trust_pages', { ids: tn }); for (const t of tp || []) (PC[t.id] ||= {}).pages = t.pages; }
 }
@@ -3343,7 +3364,7 @@ function drawMy(){
   const me = sbUser ? PC[sbUser.id] : null;
   const dot = { kakao: '#FEE500', naver: '#03C75A', google: '#FFFFFF', apple: '#000000', email: '#2A56C6' }[profile?.via] || '#C3CDD8';
   $('myProf').innerHTML = profile
-    ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><div style="flex:1;min-width:0"><div class="nm"><b>${esc(profile.nick)}</b>${sbUser ? `<a class="tpill" href="#trust">${BOOK_IC}${me?.pages != null ? me.pages + '쪽' : '책 두께'}</a>` : ''}</div>
+    ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><div style="flex:1;min-width:0"><div class="nm"><b>${esc(profile.nick)}</b>${badgeHTML(sbUser?.id)}${sbUser ? `<a class="tpill" href="#trust">${BOOK_IC}${me?.pages != null ? me.pages + '쪽' : '책 두께'}</a>` : ''}</div>
        <span class="sub"><span class="dot" style="background:${dot};border:1px solid rgba(0,0,0,.12)"></span>${sbUser ? `${esc(PROV[profile.via] || '')} 계정 · 친구 코드 ${esc(myCode)}` : '이 기기에만 저장 중'}</span></div><button class="ed" id="myEdit" type="button">편집</button>`
     : `<span class="av">?</span><div style="flex:1;min-width:0"><b style="font-size:17px">둘러보는 중이에요</b><span class="sub">로그인하면 친구·대출·마켓을 쓸 수 있어요</span></div><button class="ed" id="myLogin" type="button">시작하기</button>`;
   $('myStats').innerHTML = `<a href="#library"><b>${lib.filter(owns).length}</b><span>서재</span></a><a href="#reviews"><b>${reviews.length}</b><span>독후감</span></a><a href="#friends"><b>${sbUser ? cf.friends.length : friends.length}</b><span>친구</span></a>`;
@@ -4775,13 +4796,13 @@ function quickReview(b){
     s.querySelector('#qrVis').addEventListener('click', e => { const x = e.target.closest('[data-vis]'); if (!x) return; vis = x.dataset.vis; s.querySelectorAll('[data-vis]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     const line = () => s.querySelector('#qrIn').value.trim();
     s.querySelector('#qrLong').addEventListener('click', () => {
-      draft = newDraft(); draft.isbn = b.isbn; draft.book = pickBook(b); draft.rating = st; draft.vis = vis; draft.body = line() ? `<p>${esc(line())}</p>` : '';
+      draft = newDraft(); draft.isbn = b.isbn; draft.book = pickBook(b); draft.rating = st; draft.vis = vis; draft.body = line();
       draftDirty = !!line(); closeSheet(); location.hash = 'rwrite';
     });
     s.querySelector('#qrGo').addEventListener('click', () => {
       const t = line();
       if (!st && t.length < 2) return toast('별점이나 한 줄을 남겨 주세요');
-      const now = Date.now(), r = { id: now.toString(36), isbn: b.isbn, book: pickBook(b), title: (t || `${STAR_W[st]}`).slice(0, 60), body: `<p>${esc(t || STAR_W[st])}</p>`, rating: st, photos: [], vis, status: 'pub', at: now, up: now, short: true };
+      const now = Date.now(), r = { id: now.toString(36), isbn: b.isbn, book: pickBook(b), title: (t || `${STAR_W[st]}`).slice(0, 60), body: t || STAR_W[st], rating: st, photos: [], vis, status: 'pub', at: now, up: now, short: true };
       reviews.unshift(r); saveRevs(); goalReviewDone(r);
       const M = new Date().getMonth(), Y = new Date().getFullYear(), nth = lib.filter(x => x.status === 'done' && x.doneAt && new Date(x.doneAt).getMonth() === M && new Date(x.doneAt).getFullYear() === Y).length;
       sheet(`<div class="fl-done"><div class="ok">✓</div><h3>독후감을 남겼어요</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">${nth ? `이번 달 ${nth}번째 책이에요.<br>` : ''}${M + 1}월 결산 카드에 함께 담았어요.</p></div>

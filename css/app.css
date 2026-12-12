@@ -985,3 +985,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .rd-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%}.rd-row b{font-size:16px}.rd-row small{color:var(--mute);font-size:13px}
 .rd-bar{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;width:100%}.rd-bar i{display:block;height:100%;background:var(--acc)}
 .bk-acts{width:100%;align-self:stretch}.bk-acts button{width:100%}
+/* 이름 옆 배지 */
+.nbadge{display:inline-flex;align-items:center;margin-left:5px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap}
+.nbadge.staff{background:#DDE7FA;color:#1D3F8F}
+.nbadge.author{background:#FBEBD3;color:#7A4A0C}
