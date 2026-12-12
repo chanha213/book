@@ -54,4 +54,26 @@ describe('독서 카드', () => {
     assert.equal(E.DB.points.filter(x => x.user_id === 'u-host' && x.kind === 'invite').reduce((a, x) => a + x.delta, 0), 300);
     assert.deepEqual(E.errors, []);
   });
+
+  it('결산 카드 아래 숫자를 3개까지 고르고, 예전에 읽은 책은 읽은 때를 정리해 숫자에서 빼요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: LIB } });
+    await p.click('#wrapBan'); await card(p);
+    assert.equal(await p.locator('#shStats [data-sx]').count(), 7);
+    assert.equal(await p.locator('#shStats [aria-pressed=true]').count(), 3);
+    await p.click('[data-sx=avg]'); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#shStats [aria-pressed=true]').count(), 3, '4개째가 들어갔어요');
+    await p.click('[data-sx=best]'); await p.waitForTimeout(200); await p.click('[data-sx=avg]'); await card(p);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.cardStats)), ['fav', 'one', 'avg']);
+    // 이번 달 5권 → 정리 안내
+    assert.equal(await p.locator('#wrapFix').count(), 1);
+    await p.click('#wrapFix'); await p.waitForSelector('#dfSave');
+    assert.equal(await p.locator('[data-df]').count(), 5);
+    await p.click('#dfAllOld'); await p.click('#dfSave'); await p.waitForTimeout(600);
+    const lib = await p.evaluate(() => JSON.parse(localStorage.library));
+    assert.equal(lib.filter(b => b.doneOld).length, 5);
+    await card(p);
+    assert.equal(await p.locator('#wrapFix').count(), 0, '정리했는데 안내가 남아 있어요');
+    assert.deepEqual(E.errors, []);
+  });
 });

@@ -564,10 +564,10 @@ textarea.inp{width:100%;min-height:120px;padding:12px;font-size:13px;font-family
 /* 시트·토스트 */
 .veil{position:fixed;inset:0;background:rgba(11,17,24,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
-.sheet{width:100%;max-width:480px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--sb) + 24px);color:var(--ink)}
+.sheet{width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--sb) + 24px);color:var(--ink)}   /* 긴 시트도 위까지 스크롤돼요 */
 .sheet h3{margin:0 0 12px;font-size:18px}
 .sheet .chips{margin:12px 0 0;flex-wrap:wrap}
-.sheet .acts{display:flex;gap:8px;margin-top:16px}.sheet .acts button{flex:1}
+.sheet .acts{display:flex;gap:8px;margin-top:16px}.sheet .acts button{flex:1;white-space:nowrap}
 .toast{position:fixed;left:var(--cx);bottom:calc(var(--sb) + 104px);transform:translate(-50%,20px);max-width:min(440px,90vw);padding:12px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -995,3 +995,6 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .ig-tip{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.55;color:var(--mute)}
 .ig-tip b{color:var(--ink);font-size:13px}.ig-tip em{font-style:normal;font-weight:700;color:var(--acc)}
 .ig-tip .lk2{align-self:flex-start;margin-top:2px}
+/* 독서 카드: 읽은 때 정리 안내 */
+.wrap-fix{width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:12px;background:#FBEBD3;display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px;line-height:1.55;color:#7A4A0C}
+.wrap-fix b{color:#5A3608;font-size:13px}.wrap-fix em{font-style:normal;font-weight:700;color:#5A3608;text-decoration:underline}

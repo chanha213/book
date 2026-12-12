@@ -28,7 +28,8 @@ let pushed = store.get('cloudPushed', { b: {}, r: {} });
 let lib = store.get('library', []);
 const saveLib = () => {
   // 다 읽은 날(doneAt): 독서 결산 카드에 써요. 예전 기록은 마지막으로 고친 날로 채워요
-  for (const b of lib){ if (b.status === 'done'){ if (!b.doneAt) b.doneAt = b.touched || b.addedAt || Date.now(); } else if (b.doneAt) delete b.doneAt; }
+  // doneOld: '예전에 읽은 책'(가입하면서 옛날 책을 한꺼번에 꽂을 때) → 이번 달 · 올해 결산 숫자에서 빼요
+  for (const b of lib){ if (b.status === 'done'){ if (!b.doneAt) b.doneAt = b.touched || b.addedAt || Date.now(); } else { if (b.doneAt) delete b.doneAt; if (b.doneOld) delete b.doneOld; } }
   store.set('library', lib); schedulePush();
 };
 const findBook = isbn => lib.find(b => b.isbn === isbn);
@@ -378,7 +379,7 @@ $('gwBody').addEventListener('click', async e => {
    평균 비교: 2023 국민 독서실태조사(문화체육관광부) · 학생 연 36권, 성인 연 3.9권 */
 const WRAP_TIERS = [[100, '100권 클럽', '상위 다독가'], [52, '일주일에 한 권', '다독가'], [36, '학생 평균 넘음', '열혈 독서가'], [12, '한 달에 한 권 이상', '꾸준한 독서가'], [1, '책과 친해지는 중', '새싹 독서가'], [0, '이제 시작이에요', '첫 장을 넘길 차례']];
 function wrapData(Y = new Date().getFullYear()){
-  const done = lib.filter(b => owns(b) || b.status === 'done').filter(b => b.status === 'done' && new Date(b.doneAt || b.touched || b.addedAt || 0).getFullYear() === Y)
+  const done = lib.filter(b => owns(b) || b.status === 'done').filter(b => b.status === 'done' && !b.doneOld && new Date(b.doneAt || b.touched || b.addedAt || 0).getFullYear() === Y)
     .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const months = Array(12).fill(0); done.forEach(b => months[new Date(b.doneAt || b.touched || b.addedAt).getMonth()]++);
   const pages = done.reduce((t, b) => t + (parseInt(b.pages, 10) || 0), 0), noPages = done.filter(b => !parseInt(b.pages, 10)).length;
@@ -459,7 +460,7 @@ function bookLook(b, bm){   // 표지가 있으면 표지에서 색을, 없으�
 /* ---- 이번 달: 나무벽 앞 탁자 위에 쌓은 책 ---- */
 const WALLS = { teal: ['#6E9993', '#3E766F', '청록 나무벽'], cream: ['#CBBFA8', '#9C8A6C', '크림 벽'], ink: ['#3A3F45', '#23282D', '먹색 벽'] };
 function monthData(Y, M){
-  const inM = b => { const t = new Date(b.doneAt || b.touched || b.addedAt || 0); return t.getFullYear() === Y && t.getMonth() === M; };
+  const inM = b => { if (b.doneOld) return false; const t = new Date(b.doneAt || b.touched || b.addedAt || 0); return t.getFullYear() === Y && t.getMonth() === M; };
   const done = lib.filter(b => b.status === 'done' && inM(b)).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const pages = done.reduce((t, b) => t + (parseInt(b.pages, 10) || 0), 0), now = new Date();
   const days = Y === now.getFullYear() && M === now.getMonth() ? now.getDate() : new Date(Y, M + 1, 0).getDate();
@@ -610,10 +611,19 @@ async function drawYear(x, d, opt, bmOf){
   const gcnt = {}; d.done.forEach(b => { if (b.genre) gcnt[b.genre] = (gcnt[b.genre] || 0) + 1; }); const topG = Object.entries(gcnt).sort((a, b) => b[1] - a[1])[0];
   const fav = topG ? [topG[0], `${topG[1]}권 · ${Math.round(topG[1] / d.n * 100)}%`] : d.topA ? [`${d.topA[0]}`, `${d.topA[1]}권 · 가장 많이 읽은 작가`] : d.thickest ? [`${parseInt(d.thickest.pages, 10)}쪽`, '가장 두꺼운 책'] : ['-', ''];
   const one = d.oneBook ? [`『${d.oneBook.title}』`, d.oneBook.why] : ['-', ''];
-  const bw = (492 - 16) / 3, by = 960 - 70 - 76;
-  statBox(x, 24, by, bw, 76, '가장 많이 읽은 달', d.best >= 0 ? `${d.best + 1}월 · ${bm2}권` : '-', d.best >= 0 ? season : '', false);
-  statBox(x, 24 + bw + 8, by, bw, 76, topG ? '최애 장르' : d.topA ? '최애 작가' : '가장 긴 여행', fav[0], fav[1], false);
-  statBox(x, 24 + (bw + 8) * 2, by, bw, 76, '올해의 한 권', one[0], one[1], false);
+  const upto = d.Y === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+  const ST = {   // 카드 아래 숫자 칸: 사용자가 3개까지 골라요 (YEAR_STATS)
+    best: ['가장 많이 읽은 달', d.best >= 0 ? `${d.best + 1}월 · ${bm2}권` : '-', d.best >= 0 ? season : ''],
+    fav: [topG ? '최애 장르' : d.topA ? '최애 작가' : '가장 긴 여행', fav[0], fav[1]],
+    one: ['올해의 한 권', one[0], one[1]],
+    thick: ['가장 두꺼운 책', d.thickest ? `${parseInt(d.thickest.pages, 10)}쪽` : '-', d.thickest ? `『${d.thickest.title}』` : ''],
+    avg: ['한 달 평균', `${(d.n / upto).toFixed(1)}권`, `${upto}개월 동안`],
+    revs: ['쓴 독후감', `${d.revs}편`, d.n ? `읽은 책의 ${Math.round(d.revs / d.n * 100)}%` : ''],
+    streak: ['연속 기록', `${typeof streakOf === 'function' ? streakOf() : 0}일`, '하루도 안 빠지고']
+  };
+  const keys = (opt.stats || YEAR_STATS_DEF).filter(k => ST[k]).slice(0, 3);
+  const gap = 8, bw = (492 - gap * (keys.length - 1)) / Math.max(1, keys.length), by = 960 - 70 - 76;
+  keys.forEach((k, i) => statBox(x, 24 + (bw + gap) * i, by, bw, 76, ST[k][0], ST[k][1], ST[k][2], false));
   x.fillStyle = 'rgba(255,240,220,.85)'; x.font = '400 13px "Noto Sans KR"'; const me = sbUser ? PC[sbUser.id] : null;
   const left = `${opt.showNick && profile?.nick ? `@${profile.nick}` : '나의 책장'}${me?.pages != null ? ` · 책 두께 ${me.pages}쪽` : ''}`;
   x.fillText(left, 28, 937); x.textAlign = 'right'; x.fillText('꽂다 · kkotda.raphaintelligence.com', 512, 937); x.textAlign = 'left';
@@ -637,7 +647,33 @@ async function shareDraw(kind, opt){
   if (kind === 'month') await drawMonth(x, d, opt, bmOf); else await drawYear(x, d, opt, bmOf);
   return { c, d };
 }
-let shareOpt = { kind: 'year', showNick: true, wall: 'teal', mood: 'night', M: null };
+const YEAR_STATS = [['best', '가장 많이 읽은 달'], ['fav', '최애 장르 · 작가'], ['one', '올해의 한 권'], ['thick', '가장 두꺼운 책'], ['avg', '한 달 평균'], ['revs', '쓴 독후감'], ['streak', '연속 기록']];
+const YEAR_STATS_DEF = ['best', 'fav', 'one'];
+let shareOpt = { kind: 'year', showNick: true, wall: 'teal', mood: 'night', M: null, stats: store.get('cardStats', YEAR_STATS_DEF) };
+/* 읽은 때 정리: 예전에 읽은 책이 이번 달로 잡히지 않게, 책마다 다 읽은 달을 고르거나 '예전에'로 빼요 */
+const doneWhenLabel = b => b.doneOld ? '예전에 읽음' : b.doneAt ? `${new Date(b.doneAt).getFullYear()}년 ${new Date(b.doneAt).getMonth() + 1}월` : '모름';
+function doneFixSheet(list, after){
+  const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
+  const cur = b => b.doneOld ? 'old' : b.doneAt && new Date(b.doneAt).getFullYear() === Y ? 'm' + new Date(b.doneAt).getMonth() : b.doneAt && new Date(b.doneAt).getFullYear() === Y - 1 ? 'last' : 'old';
+  const opts = [...[...Array(M + 1).keys()].reverse().map(m => ['m' + m, m === M ? `이번 달(${m + 1}월)` : `${m + 1}월`]), ['last', `작년(${Y - 1}년)`], ['old', '그 전 · 모름']];
+  sheet(`<h3 style="margin-bottom:4px">언제 다 읽었어요?</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">예전에 읽은 책을 한꺼번에 꽂으면 모두 이번 달에 읽은 걸로 잡혀요. 읽은 때를 고르면 이번 달 · 올해 카드 숫자가 정확해져요.</p>
+    ${list.length > 1 ? '<button type="button" class="fl-link" id="dfAllOld" style="width:100%;margin-top:8px">모두 「그 전 · 모름」으로</button>' : ''}
+    <div class="fbooks" style="margin-top:8px">${list.map((b, i) => `<div><span style="min-width:0">${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><select class="inp" data-df="${i}" aria-label="『${esc(b.title)}』 다 읽은 때" style="width:auto;max-width:48%;padding:8px">${opts.map(([v, l]) => `<option value="${v}"${cur(b) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}</div>
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="dfSave">저장</button></div>`, s => {
+    s.querySelector('#dfAllOld')?.addEventListener('click', () => s.querySelectorAll('[data-df]').forEach(el => { el.value = 'old'; }));
+    s.querySelector('#dfSave').addEventListener('click', () => {
+      let n = 0;
+      s.querySelectorAll('[data-df]').forEach(el => {
+        const b = list[+el.dataset.df], v = el.value; if (v === cur(b)) return;
+        if (v === 'old') b.doneOld = true;
+        else { delete b.doneOld; b.doneAt = v === 'last' ? new Date(Y - 1, 6, 1).getTime() : (+v.slice(1) === M && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y ? b.doneAt : new Date(Y, +v.slice(1), +v.slice(1) === M ? now.getDate() : 15).getTime()); }
+        b.touched = Date.now(); n++;
+      });
+      if (n) saveLib();
+      closeSheet(); toast(n ? `${n}권의 읽은 때를 바꿨어요` : '바뀐 게 없어요'); after?.();
+    });
+  });
+}
 async function wrapSheet(kind){
   if (kind) shareOpt.kind = kind;
   const now = new Date(), Y = now.getFullYear();
@@ -653,7 +689,12 @@ async function wrapSheet(kind){
     let blob = null, d = null, busy = 0;
     const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
       ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
-      : `<div class="chips">${[['night', '밤 조명'], ['day', '오후 햇살']].map(([k, l]) => `<button type="button" data-sd="${k}" aria-pressed="${shareOpt.mood === k}">${l}</button>`).join('')}</div>`; };
+      : `<div class="chips">${[['night', '밤 조명'], ['day', '오후 햇살']].map(([k, l]) => `<button type="button" data-sd="${k}" aria-pressed="${shareOpt.mood === k}">${l}</button>`).join('')}</div>
+        <small style="display:block;margin:10px 0 4px;color:var(--mute)">카드 아래에 넣을 것 · 3개까지</small><div class="chips" id="shStats">${YEAR_STATS.map(([k, l]) => `<button type="button" data-sx="${k}" aria-pressed="${shareOpt.stats.includes(k)}">${l}</button>`).join('')}</div>`;
+      const curN = monthData(Y, now.getMonth()).n, fix = lib.filter(b => b.status === 'done' && !b.doneOld && b.doneAt && new Date(b.doneAt).getFullYear() === Y && new Date(b.doneAt).getMonth() === now.getMonth());
+      if (curN >= 5) s.querySelector('#shOpts').insertAdjacentHTML('beforeend', `<button type="button" class="wrap-fix" id="wrapFix"><b>이번 달에 ${curN}권을 읽은 걸로 잡혀 있어요</b><span>예전에 읽은 책을 한꺼번에 꽂았다면, 읽은 때를 정리해야 카드 숫자가 맞아요. <em>읽은 때 정리하기 ›</em></span></button>`);
+      fixList = fix; };
+    let fixList = [];
     const draw = async () => { const my = ++busy; s.querySelector('.wrap-prev').innerHTML = '<p>카드를 만드는 중…</p>';
       const r = await shareDraw(shareOpt.kind, { ...shareOpt, Y }); if (my !== busy) return; d = r.d; blob = await new Promise(res => r.c.toBlob(res, 'image/png'));
       s.querySelector('.wrap-prev').innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="독서 카드">`; };
@@ -663,6 +704,12 @@ async function wrapSheet(kind){
       const m = e.target.closest('[data-sm]'); if (m){ shareOpt.M = +m.dataset.sm; opts(); return draw(); }
       const w = e.target.closest('[data-sw]'); if (w){ shareOpt.wall = w.dataset.sw; opts(); return draw(); }
       const md = e.target.closest('[data-sd]'); if (md){ shareOpt.mood = md.dataset.sd; opts(); return draw(); }
+      const sx = e.target.closest('[data-sx]');
+      if (sx){ const k = sx.dataset.sx, on = shareOpt.stats.includes(k);
+        if (!on && shareOpt.stats.length >= 3) return toast('3개까지 고를 수 있어요. 하나를 먼저 빼 주세요');
+        if (on && shareOpt.stats.length <= 1) return toast('하나는 남겨 주세요');
+        shareOpt.stats = on ? shareOpt.stats.filter(x => x !== k) : [...shareOpt.stats, k]; store.set('cardStats', shareOpt.stats); opts(); return draw(); }
+      if (e.target.closest('#wrapFix')) return doneFixSheet(fixList, () => wrapSheet());
     });
     s.querySelector('#wrapNick').addEventListener('change', async e => { shareOpt.showNick = e.target.checked; await draw(); });
     const fname = () => shareOpt.kind === 'month' ? `kkotda-${Y}-${String(shareOpt.M + 1).padStart(2, '0')}.png` : `kkotda-${Y}-year.png`;
@@ -1241,6 +1288,7 @@ function renderResult(){
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
     ${b.gone ? '' : `<div class="field"><span>${isOwned ? '읽기 상태' : '먼저 읽기 상태를 골라 주세요'}</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>`}
+    ${isOwned && !b.gone && b.status === 'done' ? `<button type="button" class="gtag" id="doneWhen" aria-label="다 읽은 때 바꾸기">다 읽은 때 · ${esc(doneWhenLabel(b))} ▾</button>` : ''}
     ${isOwned && reads(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
     ${isOwned && reads(b) && b.status === 'reading' ? (() => {   // 진행은 보여 주기만, 기록은 아래 큰 버튼 한 곳에서
       const cur = +b.pages ? curPage(b) : +b.page || 0, pct = +b.pages ? Math.round(cur / b.pages * 100) : 0;
@@ -4467,6 +4515,7 @@ async function buySheet(b){
     }));
 }
 $('res').addEventListener('click', e => { if (e.target.closest('#toBuy') && current) buySheet(current); });
+$('res').addEventListener('click', e => { if (e.target.closest('#doneWhen') && current){ const b = current; doneFixSheet([b], () => { if (current === b) renderResult(); }); } });
 
 /* ---------- 시트 ---------- */
 function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
