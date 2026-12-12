@@ -11,10 +11,12 @@ const LIB = [{ isbn: '9791190090018', title: '아몬드', authors: ['손원평']
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 
 describe('화면 열기', () => {
-  it('로그인 안 하면 로그인 화면으로 가요', async () => {
+  it('처음 온 사람은 가입 없이 시작 화면으로 가요', async () => {
     const E = H.env(); const p = await E.open({ hash: '#library' });
-    assert.equal(await p.evaluate(() => location.hash), '#login');
-    assert.ok(await p.locator('#v-login').isVisible());
+    assert.equal(await p.evaluate(() => location.hash), '#welcome');
+    assert.ok(await p.locator('#v-welcome').isVisible());
+    await p.click('#v-welcome .fl-link'); await p.waitForTimeout(300);
+    assert.ok(await p.locator('#v-login').isVisible(), '로그인 링크가 안 돼요');
     assert.deepEqual(E.errors, []);
   });
   for (const [size, viewport] of Object.entries(SIZES)) it(`${size}: 모든 주요 화면`, async () => {

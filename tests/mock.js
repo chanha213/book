@@ -86,6 +86,12 @@ function rpc(fn, a, uid){
     DB.orders.push(o); l.status = 'reserved'; return { data: { order_id: o.id, amount: o.price + o.ship_fee, order_name: l.book.title }, error: null }; }
   if (fn === 'confirm_payment'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid); if (!o) return { error: { message: '주문을 찾을 수 없어요' } }; if (Number(a.p_amount) !== o.price + o.ship_fee) return { error: { message: '결제 금액이 주문과 달라요' } };
     if (o.status === 'pending'){ o.status = 'paid'; o.pay_key = a.p_key; o.pay_method = '간편결제'; o.paid_at = new Date().toISOString(); o.receipt_url = 'https://example.test/receipt'; } return { data: { listing_id: o.listing_id, status: o.status }, error: null }; }
+  if (fn === 'lend_offer'){ if (!DB.friendships.some(f => f.status === 'accepted' && ((f.requester === uid && f.addressee === a.p_borrower) || (f.addressee === uid && f.requester === a.p_borrower)))) return { error: { message: '친구에게만 빌려줄 수 있어요' } };
+    if (DB.loans.some(l => l.lender === uid && l.isbn === a.p_isbn && ['active', 'offered'].includes(l.status))) return { error: { message: '이미 빌려주고 있거나 빌려주기로 한 책이에요' } };
+    const id = 'L' + seq++; DB.loans.push({ id, lender: uid, borrower: a.p_borrower, isbn: a.p_isbn, book: a.p_book, weeks: a.p_weeks, status: 'offered', created_at: new Date().toISOString() }); return { data: id, error: null }; }
+  if (fn === 'lend_answer'){ const l = DB.loans.find(x => x.id === a.p_loan && x.borrower === uid && x.status === 'offered'); if (!l) return { error: { message: '받은 제안이 아니에요' } };
+    if (a.p_ok){ l.status = 'active'; l.accepted_at = new Date().toISOString(); l.due = iso(new Date(Date.now() + l.weeks * 7 * 864e5)); } else l.status = 'declined'; return { data: l.status, error: null }; }
+  if (fn === 'lend_withdraw'){ const l = DB.loans.find(x => x.id === a.p_loan && x.lender === uid && x.status === 'offered'); if (!l) return { error: { message: '보낸 제안이 아니에요' } }; l.status = 'canceled'; return { error: null }; }
   if (fn === 'abandon_order'){ const o = DB.orders.find(x => x.id === a.p_order && x.buyer === uid && x.status === 'pending'); if (o){ o.status = 'canceled'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; } return { error: null }; }
   return { error: null };
 }

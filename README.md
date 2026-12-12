@@ -27,6 +27,7 @@ npm test
 | `tests/04-market.test.js` | 공식 판매만 결제, 서버가 정한 금액, 결제창 닫으면 주문 해제, 토스에서 돌아와 승인 |
 | `tests/05-groups.test.js` | 반 만들기 → 숙제 → 학생 참여·질문·독서록 → AI 첨삭 초안 → 선생님이 돌려주기 |
 | `tests/06-share-card.test.js` | 결산·이번 달 독서 카드 그리기 |
+| `tests/07-flow.test.js` | 가입 없이 시작 → 비추면 꽂힘 → 한 번에 정리 → 저장할 때 가입, 책 화면 큰 버튼(읽기 시작·쪽 기록·한 줄 독후감), 책에서 빌려주기·팔기, 홈의 오늘 챙길 일 |
 
 `tests/mock.js`가 가짜 서버, `tests/harness.js`가 테스트용 웹 서버와 브라우저를 띄웁니다.
 GitHub에 올릴 때마다 `.github/workflows/test.yml`이 같은 테스트를 자동으로 돌립니다.

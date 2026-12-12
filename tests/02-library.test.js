@@ -57,18 +57,32 @@ describe('내 서재', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('스캔 화면에서 ISBN을 넣으면 카드가 뜨고, 서재에 꽂을 수 있어요', async () => {
+  it('스캔: 비추면 바로 꽂히고, 빼기로 되돌리고, 꽂은 책을 한 번에 정리해요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB } });
+    const inLib = isbn => p.evaluate(i => JSON.parse(localStorage.library).some(b => b.isbn === i), isbn);
     await p.click('#isbnBtn'); await p.waitForTimeout(300);
     await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
-    await p.waitForSelector('#scanCard [data-sc=add]', { timeout: 8000 });
-    assert.match(await text(p, '#scanCard'), /소년이 온다/);
-    await p.click('[data-sc=add]'); await p.waitForTimeout(400);
-    assert.ok(await p.evaluate(() => JSON.parse(localStorage.library).some(b => b.isbn === '9788936434120')), '서재에 안 들어갔어요');
-    // 이미 있는 책을 다시 찍으면 카드가 '이미 있음'을 알려줘요
+    await p.waitForSelector('#scanCard [data-sc=undo]', { timeout: 8000 });
+    assert.match(await text(p, '#scanCard'), /꽂았어요.*소년이 온다/);
+    assert.ok(await inLib('9788936434120'), '누르지 않아도 서재에 들어가야 해요');
+    await p.click('[data-sc=undo]'); await p.waitForTimeout(300);
+    assert.ok(!(await inLib('9788936434120')), '빼기가 안 돼요');
+    await p.click('[data-sc=add]'); await p.waitForTimeout(300);
+    assert.ok(await inLib('9788936434120'));
+    // 이미 있는 책은 다시 꽂지 않아요
     await p.click('[data-sc=isbn]'); await p.waitForTimeout(300); await p.fill('#qIn', '9788937460449'); await p.press('#qIn', 'Enter'); await p.waitForTimeout(1200);
-    assert.match(await text(p, '#scanCard'), /데미안/);
+    assert.match(await text(p, '#scanCard'), /이미 서재에 있는 책/);
+    // 정리: 꽂은 곳 한 번에 + 읽기 상태 바꾸기
+    await p.click('.sc-go'); await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => location.hash), '#shelved');
+    assert.match(await text(p, '#shH'), /1권/);
+    await p.click('#shPlaces [data-pl="거실 책장 · 2단"]');
+    await p.click('[data-shst="9788936434120"]'); await p.click('[data-shst="9788936434120"]'); await p.waitForTimeout(200);
+    await p.click('#shGo'); await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => location.hash), '#library', '로그인한 사람은 서재로 가요');
+    const b = await p.evaluate(() => JSON.parse(localStorage.library).find(b => b.isbn === '9788936434120'));
+    assert.equal(b.shelf, '거실 책장 · 2단'); assert.equal(b.status, 'done');
     assert.deepEqual(E.errors, []);
   });
 });

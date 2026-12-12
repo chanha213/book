@@ -1,0 +1,134 @@
+// 개선한 사용자 흐름: 가입 없이 시작 → 비추면 꽂힘 → 한 번에 정리 → 저장할 때 가입,
+// 책 정보의 큰 버튼(읽기 시작 → 쪽 기록 → 한 줄 독후감), 책에서 바로 빌려주기 · 팔기, 홈의 오늘 챙길 일
+'use strict';
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { setup, text } = require('./harness');
+
+let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
+const hash = p => p.evaluate(() => location.hash);
+const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const book = (o = {}) => ({ isbn: '9788934972464', title: '사피엔스', authors: ['유발 하라리'], status: 'want', pages: 600, price: '22,000원', addedAt: 1, own: true, ...o });
+const libOf = p => p.evaluate(() => JSON.parse(localStorage.library));
+
+describe('개선한 사용자 흐름', () => {
+  it('가입 없이 시작해서 책을 꽂고, 정리한 뒤 저장할 때 가입을 권해요', async () => {
+    const E = H.env();
+    const p = await E.open({ hash: '' });
+    assert.equal(await hash(p), '#welcome');
+    await p.click('#v-welcome .fl-go'); await p.waitForTimeout(300);
+    assert.equal(await hash(p), '#purpose');
+    assert.equal(await text(p, '#goalNext'), '1개 골랐어요 · 다음');
+    await p.click('[data-goal=shelf]'); await p.waitForTimeout(100);
+    assert.ok(await p.isDisabled('#goalNext'), '하나도 안 고르면 다음으로 못 가요');
+    await p.click('[data-goal=lend]'); await p.click('[data-goal=log]');
+    await p.click('#goalNext'); await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.purpose)), ['lend', 'log']);
+    assert.equal(await hash(p), '#camintro');
+    await p.click('#camNo'); await p.waitForTimeout(900);
+    assert.equal(await hash(p), '#scan');
+    await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#scanCard [data-sc=undo]', { timeout: 8000 });
+    await p.click('[data-sc=isbn]'); await p.waitForTimeout(300); await p.fill('#qIn', '9788937460449'); await p.press('#qIn', 'Enter');
+    await p.waitForFunction(() => document.querySelector('.sc-go')?.textContent.includes('2권'), null, { timeout: 8000 });
+    await p.click('.sc-go'); await p.waitForTimeout(400);
+    assert.match(await text(p, '#shH'), /2권을 서재에 꽂았어요/);
+    await p.click('#shPlaces [data-pl="침실 책장"]');
+    assert.match(await text(p, '#shGo'), /저장하기/);
+    await p.click('#shGo'); await p.waitForTimeout(500);
+    assert.equal(await hash(p), '#save', '로그인 안 한 사람은 저장 화면으로 가요');
+    assert.match(await text(p, '#saveTop'), /꽂은 책 2권을/);
+    assert.ok((await libOf(p)).every(b => b.shelf === '침실 책장'));
+    await p.click('#saveLater'); await p.waitForTimeout(400);
+    assert.equal(await hash(p), '#library');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('책 정보: 큰 버튼이 읽기 시작 → 쪽 기록 → 한 줄 독후감으로 바뀌어요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book()] } });
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-qa=info]')?.click()); await p.waitForTimeout(500);
+    assert.equal(await hash(p), '#result');
+    assert.equal(await text(p, '#primary'), '읽기 시작하기');
+    assert.ok(await p.locator('[data-bk=lend]').isVisible() && await p.locator('[data-bk=sell]').isVisible());
+    await p.click('#primary'); await p.waitForSelector('#rcV');
+    await p.click('[data-rq="50"]'); await p.click('[data-rq="20"]'); await p.click('[data-rd="1"]');
+    assert.match(await text(p, '#rcH'), /오늘 71쪽 읽었어요 · 529쪽 남았어요/);
+    await p.click('#rcGo'); await p.waitForTimeout(400);
+    let b = (await libOf(p))[0];
+    assert.equal(b.status, 'reading'); assert.equal(b.page, 71);
+    assert.equal(await text(p, '#primary'), '오늘 읽은 쪽 기록하기');
+    await p.click('#primary'); await p.waitForSelector('#rcV'); await p.click('[data-rq=end]'); await p.click('#rcGo');
+    await p.waitForSelector('#fsGo');
+    assert.equal((await libOf(p))[0].status, 'done');
+    await p.click('#fsGo'); await p.waitForSelector('#qrGo');
+    await p.click('[data-sr="5"]'); await p.fill('#qrIn', '인류 역사를 한 번에 훑는 책'); await p.click('[data-vis=friends]');
+    await p.click('#qrGo'); await p.waitForSelector('#qdWrap');
+    const rv = await p.evaluate(() => JSON.parse(localStorage.reviews)[0]);
+    assert.equal(rv.rating, 5); assert.equal(rv.vis, 'friends'); assert.equal(rv.status, 'pub'); assert.equal(rv.isbn, '9788934972464');
+    await p.evaluate(() => document.querySelector('#veil').click()); await p.waitForTimeout(300);
+    assert.equal(await text(p, '#primary'), '내 독후감 보기');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('책에서 바로 빌려주고, 친구가 받았어요를 누르면 대출이 시작돼요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-a', nick: '하은', friend_code: 'BOOK-200000' });
+    E.DB.friendships.push({ requester: 'u-me', addressee: 'u-a', status: 'accepted' });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book({ status: 'done' })] } });
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-qa=info]')?.click()); await p.waitForTimeout(500);
+    await p.click('[data-bk=lend]'); await p.waitForSelector('#lfSend');
+    assert.ok(await p.isDisabled('#lfSend'));
+    await p.click('[data-fr="u-a"]'); await p.click('[data-wk="3"]');
+    assert.equal(await text(p, '#lfSend'), '하은님에게 빌려주기');
+    await p.click('#lfSend'); await p.waitForSelector('#lfToLoans');
+    const l = E.DB.loans[0];
+    assert.equal(l.status, 'offered'); assert.equal(l.weeks, 3); assert.equal(l.borrower, 'u-a');
+    // 친구 쪽: 홈의 오늘 챙길 일에 '빌려준대요'가 떠요
+    const A = await E.open({ user: 'u-a', nick: '하은', hash: '#home', wait: 2500 });
+    assert.match(await text(A, '#todo'), /책벌레님이 『사피엔스』를 빌려준대요/);
+    assert.match(await text(A, '#homeH'), /오늘 챙길 일이 1개 있어요/);
+    await A.click('#todo [data-tda=offOk]'); await A.waitForTimeout(600);
+    assert.equal(l.status, 'active'); assert.ok(l.due);
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('책에서 바로 팔기: 상태를 고르면 값을 추천하고 바로 올려요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book({ status: 'done' })] } });
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-qa=info]')?.click()); await p.waitForTimeout(500);
+    await p.click('[data-bk=sell]'); await p.waitForSelector('#slGo');
+    assert.equal(await text(p, '#slGo'), '11,000원에 올리기');   // 정가 22,000원 × 상(50%)
+    await p.click('[data-cd=best]'); assert.equal(await text(p, '#slGo'), '13,000원에 올리기');
+    await p.click('[data-pd="-500"]'); assert.equal(await text(p, '#slGo'), '12,500원에 올리기');
+    await p.context().grantPermissions([]);
+    await p.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
+    await p.click('#slGo'); await p.waitForTimeout(1500);
+    assert.equal(E.DB.listings.length, 1);
+    assert.equal(E.DB.listings[0].price, 12500); assert.equal(E.DB.listings[0].cond, 'best');
+    assert.equal(await hash(p), '#market');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('홈: 늦은 반납이 맨 위에 오고, 반납 알림을 바로 보내요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-a', nick: '하은', friend_code: 'BOOK-200000' });
+    E.DB.loans.push({ id: 'L1', lender: 'u-me', borrower: 'u-a', isbn: '9791190090018', book: { title: '아몬드', authors: ['손원평'] }, status: 'active', due: day(-3), weeks: 2, created_at: new Date().toISOString(), accepted_at: new Date(Date.now() - 17 * 864e5).toISOString() });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', wait: 2500, local: { library: [book({ status: 'reading', page: 100 })] } });
+    const first = await text(p, '#todo .td');
+    assert.match(first, /하은님이 『아몬드』를 아직 안 돌려줬어요/); assert.match(first, /3일 지남/); assert.match(first, /연체료 300원/);
+    await p.click('#todo [data-tda=nudge]'); await p.waitForTimeout(500);
+    assert.ok(E.DB.loans[0].nudged_at, '반납 알림이 안 갔어요');
+    // 읽는 중 카드: +10쪽
+    await p.click('#todo [data-tda^="p10:"]'); await p.waitForTimeout(300);
+    assert.equal((await libOf(p))[0].page, 110);
+    // 오늘은 숨기기
+    const n = await p.locator('#todo .td').count();
+    await p.click('#todo [data-tdx="0"]'); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#todo .td').count(), n - 1);
+    assert.deepEqual(E.errors, []);
+  });
+});

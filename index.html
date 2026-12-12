@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=bb14cc2fdb">
+<link rel="stylesheet" href="css/app.css?v=87e8c462e3">
 </head>
 <body>
 <div class="app">
@@ -71,8 +71,9 @@
     <div style="display:flex;gap:8px"><a class="pillbtn" href="#libfind" id="homeLib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>도서관 찾기</a>
     <button class="rbtn" id="bell" aria-label="알림"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="bellDot" class="hide"></i></button></div>
   </div>
-  <div class="hrow"><h1 class="big serif">오늘은 어떤 책을<br>꽂아볼까요?</h1><button class="streakp" id="goalPill" type="button" aria-label="오늘의 독서 열기"></button></div>
+  <div class="hrow"><h1 class="big serif" id="homeH">오늘은 어떤 책을<br>꽂아볼까요?</h1><button class="streakp" id="goalPill" type="button" aria-label="오늘의 독서 열기"></button></div>
   <form class="hsearch" id="hSearch" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hsIn" type="search" enterkeyhint="search" placeholder="책 제목, 저자, ISBN으로 찾기" aria-label="책 검색" autocomplete="off"><button type="submit">검색</button></form>
+  <div class="todo" id="todo" aria-live="polite"></div>
   <a class="notice hide" id="keyNotice" href="#set"><span>카카오 API 키를 넣으면 국내 책 정보가 정확해져요. <b>설정하기 →</b></span></a>
   <div id="saseoSec" class="hide"><div class="sec"><h2>사서 추천 도서</h2><small id="saseoAt" style="color:var(--mute);font-size:12px"></small></div>
     <div id="saseoRows"></div>
@@ -393,6 +394,51 @@
   <div class="co-foot" id="coFoot"></div>
 </section>
 
+<!-- F 시작 흐름: 가입 없이 바로 꽂고, 저장할 때 가입 -->
+<section class="view" id="v-welcome"><div class="flw">
+  <div class="fl-mid">
+    <div class="spines" aria-hidden="true"><i style="width:26px;height:104px;background:#2A56C6"></i><i style="width:20px;height:122px;background:#4A6FA5"></i><i style="width:30px;height:92px;background:#DCE4EE;border:1px solid #C9D3DF"></i><i style="width:22px;height:116px;background:#3C4A6B"></i><i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:4px"></i></div>
+    <div class="shelfline"></div>
+    <p class="brand">꽂다</p>
+    <h1 class="fl-h">책 바코드를 비추면<br>내 서재에 꽂혀요</h1>
+    <p class="fl-sub">가입 없이 바로 써 볼 수 있어요.<br>꽂은 책은 나중에 계정에 저장하면 돼요.</p>
+  </div>
+  <div class="fl-dock"><a class="sbtn fl-go" href="#purpose">바로 시작하기</a><a class="fl-link" href="#login">이미 계정이 있어요 · <b>로그인</b></a></div>
+</div></section>
+<section class="view" id="v-purpose"><div class="flw">
+  <div class="fl-top"><a class="ib" href="#welcome" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="fl-step">1 / 2</span></div>
+  <h1 class="fl-h">꽂다로 무엇을<br>하고 싶나요?</h1>
+  <p class="fl-sub">고른 것만 홈에 보여 드려요. 나중에 언제든 바꿀 수 있어요.</p>
+  <div class="fl-goals" id="goals" role="group" aria-label="하고 싶은 일"></div>
+  <div class="fl-dock"><button class="sbtn fl-go" id="goalNext"></button></div>
+</div></section>
+<section class="view" id="v-camintro"><div class="flw">
+  <div class="fl-top"><a class="ib" href="#purpose" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="fl-step">2 / 2</span></div>
+  <div class="fl-cam" aria-hidden="true"><span>9 788936 434120</span></div>
+  <h1 class="fl-h">책 뒷면 바코드를 비추려면<br>카메라가 필요해요</h1>
+  <ul class="fl-checks"><li>바코드만 읽고, 사진은 저장하지 않아요</li><li>비추기만 하면 한 권씩 바로 꽂혀요</li><li>설정에서 언제든 끌 수 있어요</li></ul>
+  <div class="fl-dock"><button class="sbtn fl-go" id="camGo">카메라 켜기</button><button class="fl-link" id="camNo">카메라 없이 ISBN 직접 입력할게요</button></div>
+</div></section>
+<section class="view" id="v-shelved"><div class="flw">
+  <div class="fl-top"><span class="fl-t">꽂은 책 정리</span><a class="fl-more" href="#scan">더 꽂기</a></div>
+  <h1 class="fl-h" id="shH"></h1>
+  <p class="fl-sub">어디에 꽂았는지만 알려 주세요. 나머지는 나중에 바꿔도 돼요.</p>
+  <h2 class="fl-h2">꽂은 곳</h2><div class="chips fl-places" id="shPlaces"></div>
+  <h2 class="fl-h2">읽기 상태 · 누르면 바뀌어요</h2><div class="fl-rows" id="shBooks"></div>
+  <div class="fl-dock"><button class="sbtn fl-go" id="shGo"></button></div>
+</div></section>
+<section class="view" id="v-save"><div class="flw">
+  <div class="fl-top"><span class="fl-t">계정에 저장</span></div>
+  <div class="fl-mid" id="saveTop"></div>
+  <div class="fl-dock socials">
+    <button class="soc kakao" data-prov="kakao">카카오로 계속하기</button>
+    <button class="soc naver" data-prov="naver">네이버로 계속하기</button>
+    <button class="soc google" data-prov="google">Google로 계속하기</button>
+    <button class="fl-ghost" data-prov="email">이메일로 계속하기</button>
+    <a class="fl-link" href="#library" id="saveLater">나중에 할게요</a>
+  </div>
+</div></section>
+
 <section class="view" id="v-gwait"><div class="pad gw" id="gwBody"></div></section>
 
 <nav class="tabs" aria-label="주요 메뉴">
@@ -412,6 +458,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=cc7904b988"></script>
+<script src="js/app.js?v=8cd4af360f"></script>
 </body>
 </html>
