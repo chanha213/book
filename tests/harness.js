@@ -45,10 +45,10 @@ async function setup(){
   function env(){
     const mock = createMock();
     const errors = [];
-    async function open({ user, nick, provider = 'email', meta = {}, hash = '#home', query = '', viewport = { width: 390, height: 844 }, local = {}, browse = false, wait = 1500 } = {}){
+    async function open({ user, nick, provider = 'email', meta = {}, hash = '#home', query = '', ua = '', viewport = { width: 390, height: 844 }, local = {}, browse = false, wait = 1500 } = {}){
       // 가입을 마친 사용자는 서버 profiles에도 있어야 해요 (없으면 가입 화면으로 가요)
       if (user && nick && !mock.DB.profiles.some(x => x.id === user)) mock.DB.profiles.push({ id: user, nick, friend_code: 'BOOK-' + String(100000 + mock.DB.profiles.length) });
-      const ctx = await browser.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+      const ctx = await browser.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul', ...(ua ? { userAgent: ua } : {}) });
       contexts.push(ctx);
       await ctx.exposeFunction('__q', (spec, u) => mock.run(spec, u));
       await ctx.exposeFunction('__rpc', (fn, a, u) => mock.rpc(fn, a, u));

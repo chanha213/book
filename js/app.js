@@ -2687,7 +2687,8 @@ async function afterCloudProfile(prof){
   loadGoalCloud().catch(() => {});
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   const saved = sessionStorage.getItem('afterSave'); sessionStorage.removeItem('afterSave');
-  if (['login', 'signup', 'save'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = 'home'; }
+  if (['login', 'signup', 'save'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = 'home';
+    if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) installIntro(); }, 1800); } }
   else route();
   refreshBadges(); checkPendingAdd(); tossReturn();
 }
@@ -4773,6 +4774,37 @@ function removeSheet(b){
     });
   });
 }
+
+/* 홈 화면에 추가(PWA): 안드로이드 · PC 크롬은 진짜 설치 창을, 아이폰은 사파리 공유 버튼 안내를 보여 줘요 */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'home') drawTodo(); });
+addEventListener('appinstalled', () => { store.set('installed', true); installEvt = null; toast('홈 화면에 꽂다를 추가했어요'); if (view === 'home') drawTodo(); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const inAppBrowser = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(navigator.userAgent);
+const canInstall = () => !isStandalone() && !store.get('installed', false) && (!!installEvt || isIOS() || /Android/i.test(navigator.userAgent));
+function installIntro(){
+  sheet(`<div class="fl-done"><div class="ok">📲</div><h3>꽂다를 홈 화면에 추가할까요?</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">앱처럼 아이콘을 눌러 바로 열리고,<br>책장 앞에서 바로 바코드를 비출 수 있어요.</p></div>
+    <button class="sbtn w" id="inGo">홈 화면에 추가하기</button><button class="fl-link" data-x style="width:100%">나중에 할게요</button>`,
+    s => s.querySelector('#inGo').addEventListener('click', () => { closeSheet(); installNow(); }));
+}
+async function installNow(){
+  if (installEvt){
+    const e = installEvt; installEvt = null; e.prompt();
+    try { const c = await e.userChoice; if (c.outcome === 'accepted') store.set('installed', true); } catch {}
+    if (view === 'home') drawTodo(); return;
+  }
+  const ios = isIOS(), inApp = inAppBrowser();
+  const steps = inApp ? [`오른쪽 위(또는 아래) <b>⋯ 메뉴</b>에서 <b>${ios ? 'Safari로 열기' : '다른 브라우저로 열기'}</b>를 눌러요`, ios ? '사파리에서 아래 가운데 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요' : '크롬에서 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', ios ? '<b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>' : '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>']
+    : ios ? ['아래 가운데(아이패드는 위) <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', '목록을 올려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝이에요']
+    : ['브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요', '<b>설치</b>를 누르면 끝이에요'];
+  sheet(`<h3>홈 화면에 꽂다 추가하기</h3>${inApp ? '<p style="margin:0 0 8px;color:#A1263A;font-size:14px">카카오톡 · 인스타 안에서는 추가할 수 없어요. 먼저 브라우저로 열어 주세요.</p>' : ''}
+    <ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="acts"><button class="sbtn ghostb" id="inLater">다음에 할게요</button><button class="sbtn" id="inDone">추가했어요</button></div>`, s => {
+    s.querySelector('#inDone').addEventListener('click', () => { store.set('installed', true); closeSheet(); toast('이제 홈 화면의 꽂다 아이콘으로 열어 보세요'); if (view === 'home') drawTodo(); });
+    s.querySelector('#inLater').addEventListener('click', closeSheet);
+  });
+}
 /* 쪽 기록 시트: − / + 와 빠른 버튼, 끝까지 읽으면 한 줄 독후감으로 이어져요 */
 function recordSheet(b){
   current = b; isOwned = true;
@@ -4929,6 +4961,7 @@ function todoCards(){
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
     if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('📚'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
+  if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('📲'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   if (!lib.filter(owns).length) add({ k: 'first', u: 0, tag: ['시작', 'green'], th: ic('📷'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('☁️'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
   return out.sort((a, b) => b.u - a.u);
@@ -4948,6 +4981,7 @@ $('todo').addEventListener('click', async e => {
   const c = todoList[+a.dataset.ti], k = a.dataset.tda;
   if (k.startsWith('go:')) return location.hash = k.slice(3);
   if (k === 'wrap') return wrapSheet('month');
+  if (k === 'install') return installNow();
   if (k.startsWith('rec:')) return recordSheet(findBook(k.slice(4)));
   if (k.startsWith('p10:')){ const b = findBook(k.slice(4)); if (!b) return; current = b; isOwned = true;
     if (+b.pages){ setPage(curPage(b) + 10); if (b.page >= b.pages){ b.status = 'done'; b.progress = 100; } } else { b.page = (+b.page || 0) + 10; }
