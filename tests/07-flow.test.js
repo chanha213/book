@@ -3,11 +3,11 @@
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, text } = require('./harness');
+const { setup, text, seoulDay } = require('./harness');
 
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 const hash = p => p.evaluate(() => location.hash);
-const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const day = n => seoulDay(n);
 const book = (o = {}) => ({ isbn: '9788934972464', title: '사피엔스', authors: ['유발 하라리'], status: 'want', pages: 600, price: '22,000원', addedAt: 1, own: true, ...o });
 const libOf = p => p.evaluate(() => JSON.parse(localStorage.library));
 

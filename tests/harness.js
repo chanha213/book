@@ -31,7 +31,9 @@ const FAKE_TOSS = `window.TossPayments = ck => ({ widgets: o => { const log = (w
     requestPayment: async p => { log.calls.push(['requestPayment', p]); localStorage.setItem('__tossReq', JSON.stringify(p)); throw Object.assign(new Error('사용자가 결제를 취소했어요'), { code: 'USER_CANCEL' }); } };
   return w; } });`;
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// 브라우저는 한국 시간(Asia/Seoul)으로 돌아가니, 테스트의 날짜도 한국 시간으로 맞춰요 (자정 무렵에도 어긋나지 않게)
+const seoulDay = (n = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date(Date.now() + n * 864e5));
+const today = () => seoulDay();
 
 async function setup(){
   const srv = await serve();
@@ -79,4 +81,4 @@ async function setup(){
 
 const text = async (page, sel) => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
 
-module.exports = { setup, text, today };
+module.exports = { setup, text, today, seoulDay };

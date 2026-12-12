@@ -2,9 +2,9 @@
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, text } = require('./harness');
+const { setup, text, seoulDay } = require('./harness');
 
-const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const day = n => seoulDay(n);
 const LIB = [
   { isbn: '9791190090018', title: '아몬드', authors: ['손원평'], status: 'done', pages: 264, addedAt: 4, own: true, shelf: '거실 책장 · 2단' },
   { isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'reading', pages: 232, addedAt: 3, own: true },
