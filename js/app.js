@@ -2450,7 +2450,7 @@ async function findByKakao(my, note){
   fitAll();
   drawLf(note || '근처 도서관이에요.');
 }
-const CHIP = { ok: ['ok', '대출 가능'], out: ['', '대출 중'], own: ['', '소장'], unk: ['', '소장 확인 필요'] };
+const CHIP = { ok: ['ok', '대출 가능'], out: ['out', '대출 중'], own: ['', '소장'], unk: ['', '소장 확인 필요'] };
 function drawLf(note){
   $('lfNote').textContent = note || '';
   $('lfAvail').setAttribute('aria-checked', lfOnly);
@@ -2458,8 +2458,8 @@ function drawLf(note){
   const rows = lfRows.map((r, i) => ({ r, i })).filter(({ r }) => !lfOnly || r.state === 'ok');
   if (!rows.some(x => x.i === lfSel) && rows.length) lfSel = rows[0].i;
   $('lfH').innerHTML = `근처 도서관 <span>${rows.length}</span>곳`;
-  const col = r => r.state === 'ok' ? 'var(--acc)' : r.state === 'out' ? '#8793A0' : '#334155';
-  $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${i === lfSel ? 'var(--acc)' : r.state === 'out' ? '#8793A0' : '#334155'}">${i + 1}</span>
+  const col = r => r.state === 'ok' ? 'var(--acc)' : r.state === 'out' ? '#C42D45' : '#334155';
+  $('lfList').innerHTML = rows.map(({ r, i }) => `<button class="lrow" data-li="${i}" aria-pressed="${i === lfSel}"><span class="no" style="background:${i === lfSel ? 'var(--acc)' : r.state === 'out' ? '#C42D45' : '#334155'}">${i + 1}</span>
     <span class="grow" style="min-width:0"><b>${esc(r.name)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmtKm(r.km)}${r.hours ? ' · ' + esc(r.hours) : ''}</small></span><em class="${CHIP[r.state][0]}">${CHIP[r.state][1]}</em></button>`).join('');
   const sel = lfRows[lfSel];
   $('lfGo').href = sel ? `https://map.kakao.com/link/to/${encodeURIComponent(sel.name)},${sel.lat},${sel.lng}` : '#';
@@ -2865,7 +2865,7 @@ async function renderFShelf(){
     $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
-      const st = lent.has(b.isbn) ? ['대출 중', 'tg'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];
+      const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];
       return `<button class="${lent.has(b.isbn) ? 'off' : ''}" data-fsb="${esc(b.isbn)}" aria-label="${esc(b.title)} ${st[0]}">${cover(b)}<span class="${st[1]}" style="align-self:flex-start">${st[0]}</span></button>`;
     }).join('') : '<div class="mk-empty" style="grid-column:1/-1">빌릴 수 있는 책이 없어요</div>';
   };
