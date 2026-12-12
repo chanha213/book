@@ -24,7 +24,7 @@ function run(spec, uid){
       if (spec.table === 'review_comments'){ r.id = seq++; r.user_id ||= uid; r.created_at = new Date().toISOString(); }
       if (spec.table === 'listing_offers'){ r.id = seq++; r.buyer ||= uid; r.created_at = new Date().toISOString(); }
       t.push(r); out.push(r); } return { data: out, error: null }; }
-  if (spec.op === 'upsert'){ for (const r of spec.rows){ const k = spec.table === 'books' ? 'isbn' : spec.table === 'assign_progress' ? 'assignment_id' : 'id'; const i = t.findIndex(x => x.user_id === r.user_id && x[k] === r[k]); i >= 0 ? t[i] = r : t.push(r); } if (spec.table === 'books') inviteCheck(uid); return { error: null }; }
+  if (spec.op === 'upsert'){ for (const r of spec.rows){ const k = spec.table === 'books' ? 'isbn' : spec.table === 'assign_progress' ? 'assignment_id' : 'id'; const i = t.findIndex(x => x.user_id === r.user_id && x[k] === r[k]); i >= 0 ? t[i] = r : t.push(r); } if (spec.table === 'books') inviteCheck(uid); if (spec.table === 'reviews') spec.rows.forEach(reviewReward); return { error: null }; }
   if (spec.op === 'update'){ rows.forEach(r => Object.assign(r, spec.patch)); return { data: rows, error: null }; }
   if (spec.op === 'delete'){ DB[spec.table] = t.filter(r => !rows.includes(r)); return { data: null, error: null }; }
   if (spec.order) rows = [...rows].sort((a, b) => (a[spec.order.k] > b[spec.order.k] ? 1 : -1) * (spec.order.asc ? 1 : -1));
@@ -47,6 +47,13 @@ function orTest(r, expr){
 function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
 
 const iso = d => d.toISOString().slice(0, 10);
+function reviewReward(r){   // 서버의 독후감 포인트 트리거 흉내 (24_review_points.sql)
+  const isbn = r.data?.isbn, len = String(r.data?.body || '').replace(/<[^>]*>/g, '').replace(/\s|&nbsp;/g, '').length, day = new Date().toDateString();
+  if (r.status !== 'pub' || r.vis !== 'all' || !isbn || len < 200) return;
+  const mine = DB.points.filter(x => x.user_id === r.user_id && x.kind === 'review');
+  if (mine.some(x => x.ref === 'isbn:' + isbn) || mine.some(x => new Date(x.created_at).toDateString() === day) || mine.length >= 20) return;
+  DB.points.push({ id: 'P' + seq++, user_id: r.user_id, delta: 500, kind: 'review', label: '독후감 · 『' + (r.data.book?.title || '책') + '』', ref: 'isbn:' + isbn, created_at: new Date().toISOString() });
+}
 function inviteCheck(uid){ const i = (DB.invites || []).find(x => x.invitee === uid && !x.rewarded_at); if (!i || DB.books.filter(b => b.user_id === uid).length < 3) return;   // 서버의 책 꽂기 트리거 흉내
   DB.points.push({ id: 'P' + seq++, user_id: i.inviter, delta: 300, kind: 'invite', label: '친구 초대', ref: uid, created_at: new Date().toISOString() }); i.rewarded_at = new Date().toISOString(); }
 const payoutOf = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));

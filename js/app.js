@@ -693,6 +693,7 @@ function renderHome(){
   { const mo = new Date().getMonth(); $('wrapBan').classList.toggle('hide', !(mo === 11 || mo === 0)); $('wrapBanT').textContent = `${new Date().getFullYear() - (mo === 0 ? 1 : 0)} 독서 결산 카드 만들기`; }
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   drawTodo();
+  if (sbUser && !rvChecked){ rvChecked = true; checkReviewPts(true).catch(() => {}); }
   $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
   $('stAll').innerHTML = `${mine.length}<small> 권</small>`;
@@ -2293,7 +2294,8 @@ $('rwPub').addEventListener('click', () => {
   draft.title = draft.title.trim();
   const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
   const g = goalReviewDone(r);
-  toast(g || (r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요')); location.replace('#rpost');
+  const ev = sbUser && rvEvent() && r.vis === 'all' && store.get('rvPtDay') !== todayS() && plain(r.body).replace(/\s/g, '').length < REVIEW_MIN ? ` · ${REVIEW_MIN}자 넘게 쓰면 ${ptN(REVIEW_PT)}를 받아요` : '';
+  toast(g || (r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요' + ev)); location.replace('#rpost');
 });
 $('rwClose').addEventListener('click', () => {
   const leave = () => { draftDirty = false; draft = null; gcPhotos(); location.hash = 'reviews'; };
@@ -2758,6 +2760,7 @@ async function pushDiff(){
     if (bDel.length){ const { error } = await sb.from('books').delete().eq('user_id', uid).in('isbn', bDel); if (error) throw error; }
     if (rDel.length){ const { error } = await sb.from('reviews').delete().eq('user_id', uid).in('id', rDel); if (error) throw error; }
     pushed = { b: bNow, r: rNow }; store.set('cloudPushed', pushed); if (rUp.length || rDel.length) feed.at = 0;
+    if (rUp.some(x => x.status === 'pub' && x.vis === 'all')) checkReviewPts().catch(() => {});
     syncState = '클라우드에 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     if (view === 'my') renderSet();
   })();
@@ -3179,6 +3182,22 @@ function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], [
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 /* 꽂다에 팔기(22_buyback.sql): 구매자가 생기면 꽂다가 회원에게 사서 팔아요. 회원은 구매자에게 바로 택배로 보내고, 매입가는 포인트(+20%)로 받아요 */
 const BB_BONUS = 1.2, PT_MAX = 0.5, INVITE_PT = 300;   // 친구 초대: 23_invite.sql
+/* 독후감 이벤트(24_review_points.sql): 1월 31일까지 전체 공개 · 200자 이상 독후감을 발행하면 500P (같은 책 한 번 · 하루 1편 · 20편까지) */
+const REVIEW_PT = 500, REVIEW_MIN = 200, REVIEW_END = Date.parse('2027-02-01T00:00:00+09:00'), REVIEW_START = '2026-12-11T15:00:00Z';
+const rvEvent = () => Date.now() < REVIEW_END;
+let rvChecked = false;
+async function checkReviewPts(quiet){   // 서버가 준 독후감 포인트가 새로 생겼으면 알려줘요 (quiet: 알림 없이 기록만)
+  if (!sbUser || !rvEvent()) return;
+  const { data, error } = await sb.from('points').select('id,label,created_at').eq('user_id', sbUser.id).eq('kind', 'review').gte('created_at', REVIEW_START);
+  if (error || !data) return;
+  const seen = new Set(store.get('rvPtSeen', [])), fresh = data.filter(x => !seen.has(x.id));
+  if (data.some(x => isoDate(new Date(x.created_at)) === todayS())) store.set('rvPtDay', todayS());
+  if (!fresh.length) return;
+  store.set('rvPtSeen', data.map(x => x.id));
+  if (quiet) return view === 'home' && drawTodo();
+  toast(`${fresh[0].label} · ${ptN(REVIEW_PT * fresh.length)} 받았어요!`);
+  if (view === 'home') drawTodo();
+}
 const isShop = l => !!l && (isOff(l.seller) || !!l.buyback);
 const bbPayout = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
 const bbPts = p => Math.round(bbPayout(p) * BB_BONUS);
@@ -5032,6 +5051,7 @@ function todoCards(){
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
     if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('📚'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
+  if (uid && rvEvent() && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('✍️'), t: `독후감 쓰면 ${ptN(REVIEW_PT)}`, s: `1월 31일까지 · 전체 공개 · ${REVIEW_MIN}자 이상 · 하루 1편`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
   if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('📲'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   if (!lib.filter(owns).length) add({ k: 'first', u: 0, tag: ['시작', 'green'], th: ic('📷'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('☁️'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
