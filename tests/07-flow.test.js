@@ -33,11 +33,18 @@ describe('개선한 사용자 흐름', () => {
     await p.waitForFunction(() => document.querySelector('.sc-go')?.textContent.includes('2권'), null, { timeout: 8000 });
     await p.click('.sc-go'); await p.waitForTimeout(400);
     assert.match(await text(p, '#shH'), /2권을 서재에 꽂았어요/);
+    // 표지 사진은 줄 안의 작은 칸을 넘지 않아요 (글자와 겹치지 않게)
+    const box = await p.locator('#shBooks .fl-row').nth(1).boundingBox(), img = await p.locator('#shBooks .fl-row .sp img').first().boundingBox();
+    assert.ok(img && img.width <= 31 && img.height <= 45 && img.y >= box.y - 1, '표지가 칸 밖으로 커졌어요: ' + JSON.stringify(img));
+    // 내 책이 아닌 게 들어왔으면 ✕로 빼요
+    await p.click('[data-shrm="9788936434120"]'); await p.waitForTimeout(200);
+    assert.match(await text(p, '#shH'), /1권을/);
+    assert.ok(!(await libOf(p)).some(b => b.isbn === '9788936434120'));
     await p.click('#shPlaces [data-pl="침실 책장"]');
     assert.match(await text(p, '#shGo'), /저장하기/);
     await p.click('#shGo'); await p.waitForTimeout(500);
     assert.equal(await hash(p), '#save', '로그인 안 한 사람은 저장 화면으로 가요');
-    assert.match(await text(p, '#saveTop'), /꽂은 책 2권을/);
+    assert.match(await text(p, '#saveTop'), /꽂은 책 1권을/);
     assert.ok((await libOf(p)).every(b => b.shelf === '침실 책장'));
     await p.click('#saveLater'); await p.waitForTimeout(400);
     assert.equal(await hash(p), '#library');

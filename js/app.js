@@ -751,20 +751,34 @@ function cropFrame(mode){
   wctx.drawImage(video, x, y, w, h, 0, 0, work.width, work.height);
   return work;
 }
-async function readCanvasOrVideo(src){
-  if (native){ try { const r = await native.detect(src); const hit = r.find(x => normalize(x.rawValue)) || r[0]; if (hit) return hit.rawValue; } catch {} }
+async function readCanvasOrVideo(src, framed){
+  if (native){ try { const r = (await native.detect(src)).filter(x => !framed || inFrame(x.boundingBox)); const hit = r.find(x => normalize(x.rawValue)) || r[0]; if (hit) return hit.rawValue; } catch {} }
   return null;
 }
+/* 바코드가 사각형 근처에 있을 때만 읽어요 (옆에 놓인 다른 책 바코드를 스쳐 읽어 꽂히지 않게) */
+function inFrame(box){
+  if (!box) return true;
+  const vw = video.videoWidth, vh = video.videoHeight, R = $('reader').getBoundingClientRect(), F = $('frame').getBoundingClientRect();
+  const sc = Math.max(R.width / vw, R.height / vh), ox = (R.width - vw * sc) / 2, oy = (R.height - vh * sc) / 2;
+  const cx = R.left + ox + (box.x + box.width / 2) * sc, cy = R.top + oy + (box.y + box.height / 2) * sc;
+  return cx >= F.left - F.width * .15 && cx <= F.right + F.width * .15 && cy >= F.top - F.height * .35 && cy <= F.bottom + F.height * .35;
+}
+/* 비추면 바로 꽂히니까, 같은 바코드를 연달아 두 번 읽어야 인정해요. 꽂은 직후 잠깐은 쉬어요 */
+let seenCode = '', seenAt = 0, scanRest = 0;
 async function tick(){
   if (!camOn) return;
-  if (!busy && mode === 'bar' && video.readyState >= 2 && video.videoWidth){
+  if (!busy && mode === 'bar' && video.readyState >= 2 && video.videoWidth && Date.now() > scanRest){
     tickN++;
     let code = null;
-    if (native) code = await readCanvasOrVideo(video);
-    if (!code && window.ZXing && (!native || tickN % 3 === 0)) code = zxDecode(cropFrame(tickN % 3));
+    if (native) code = await readCanvasOrVideo(video, true);
+    if (!code && window.ZXing && (!native || tickN % 3 === 0)) code = zxDecode(cropFrame(tickN % 2));   // 화면 전체(2)는 읽지 않아요
     if (code && code !== lastCode && camOn){
-      lastCode = code; setTimeout(() => lastCode = '', 3000);
-      handle(code);
+      const now = Date.now();
+      if (code !== seenCode || now - seenAt > 1500){ seenCode = code; seenAt = now; }
+      else {
+        seenCode = ''; lastCode = code; setTimeout(() => lastCode = '', 3000); scanRest = now + 1200;
+        handle(code);
+      }
     }
   }
   loopT = setTimeout(tick, native ? 100 : 40);
@@ -4628,12 +4642,16 @@ function renderShelved(){
   const used = [...new Set(lib.map(b => b.shelf).filter(Boolean))];
   const places = [...new Set([shPlace, ...(used.length ? used : ['거실 책장', '침실 책장', '책상 위'])].filter(Boolean))].slice(0, 8);
   $('shPlaces').innerHTML = places.map(p => `<button type="button" aria-pressed="${p === shPlace}" data-pl="${esc(p)}">${esc(p)}</button>`).join('') + '<button type="button" data-plnew>+ 새 곳</button>';
-  $('shBooks').innerHTML = bs.map(b => `<div class="fl-row">${spineHTML(b, b.isbn)}<span class="tx"><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}</small></span><button type="button" data-shst="${esc(b.isbn)}" data-s="${b.status}">${badgeOf(b.status)} ▾</button></div>`).join('');
+  $('shBooks').innerHTML = bs.map(b => `<div class="fl-row">${spineHTML(b, b.isbn)}<span class="tx"><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}</small></span><button type="button" data-shst="${esc(b.isbn)}" data-s="${b.status}">${badgeOf(b.status)} ▾</button><button type="button" class="fl-rm" data-shrm="${esc(b.isbn)}" aria-label="『${esc(b.title)}』 서재에서 빼기">✕</button></div>`).join('')
+    + '<p class="sc-tip">내 책이 아닌 게 들어왔다면 ✕로 빼 주세요</p>';
   $('shGo').textContent = sb && !sbUser ? `${bs.length}권 정리하고 저장하기` : `${bs.length}권 정리 끝내기`;
 }
 $('v-shelved').addEventListener('click', e => {
   const p = e.target.closest('[data-pl]'); if (p){ shPlace = shPlace === p.dataset.pl ? '' : p.dataset.pl; return renderShelved(); }
   if (e.target.closest('[data-plnew]')){ const o = { shelf: '' }; return pickShelf(o, () => { shPlace = o.shelf; renderShelved(); }); }
+  const rm = e.target.closest('[data-shrm]');
+  if (rm){ const b = findBook(rm.dataset.shrm); lib = lib.filter(x => x.isbn !== rm.dataset.shrm); saveLib(); scanBatch = scanBatch.filter(x => x !== rm.dataset.shrm); scanSess = Math.max(0, scanSess - 1);
+    toast(`『${b?.title || '책'}』${josa(b?.title || '책', '을', '를')} 서재에서 뺐어요`); return renderShelved(); }
   const s = e.target.closest('[data-shst]');
   if (s){ const b = findBook(s.dataset.shst); if (!b) return; b.status = ST_NEXT[b.status] || 'want'; if (b.status === 'done') b.progress = 100; b.touched = Date.now(); saveLib(); return renderShelved(); }
   if (e.target.closest('#shGo')){

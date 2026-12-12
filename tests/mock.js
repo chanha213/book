@@ -103,7 +103,7 @@ function rpc(fn, a, uid){
 // 테스트에서 쓰는 책 정보 (카카오 검색 결과 + 국립중앙도서관 부가기호)
 const BOOKS = {
   '9788936434120': { kakao: { title: '소년이 온다', authors: ['한강'], isbn: '8936434128 9788936434120', publisher: '창비', datetime: '2014-05-19T00:00:00.000+09:00', thumbnail: '', price: 15000, contents: '광주' }, add: '03810' },
-  '9788937460449': { kakao: { title: '데미안', authors: ['헤르만 헤세'], isbn: '8937460440 9788937460449', publisher: '민음사', datetime: '2000-12-20T00:00:00.000+09:00', thumbnail: '', price: 8000, contents: '' }, add: '03850' },
+  '9788937460449': { kakao: { title: '데미안', authors: ['헤르만 헤세'], isbn: '8937460440 9788937460449', publisher: '민음사', datetime: '2000-12-20T00:00:00.000+09:00', thumbnail: 'img/logo-140.png', price: 8000, contents: '' }, add: '03850' },
   '9788934972464': { kakao: { title: '사피엔스', authors: ['유발 하라리'], isbn: '8934972467 9788934972464', publisher: '김영사', datetime: '2015-11-23T00:00:00.000+09:00', thumbnail: '', price: 22000, contents: '' }, add: '03900' },
   '9791190090018': { kakao: { title: '아몬드', authors: ['손원평'], isbn: '1190090019 9791190090018', publisher: '다즐링', datetime: '2017-03-31T00:00:00.000+09:00', thumbnail: '', price: 12000, contents: '' }, add: '03810' }
 };
