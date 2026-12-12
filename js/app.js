@@ -458,6 +458,7 @@ function bookLook(b, bm){   // 표지가 있으면 표지에서 색을, 없으�
   const [bg, ink] = palOf(b); return { bg, ink, band: h % 3 === 0 ? shadeRGB(bg, -40) : '', font: f, h };
 }
 /* ---- 이번 달: 나무벽 앞 탁자 위에 쌓은 책 ---- */
+const SAFE_T = 128, SAFE_B = 812, CARD_MARK = '꽂다';   // 인스타 스토리 안전 영역 · 카드 아래 표시 (새 도메인이 생기면 여기에)
 const WALLS = { teal: ['#6E9993', '#3E766F', '청록 나무벽'], cream: ['#CBBFA8', '#9C8A6C', '크림 벽'], ink: ['#3A3F45', '#23282D', '먹색 벽'] };
 function monthData(Y, M){
   const inM = b => { if (b.doneOld) return false; const t = new Date(b.doneAt || b.touched || b.addedAt || 0); return t.getFullYear() === Y && t.getMonth() === M; };
@@ -472,8 +473,8 @@ async function drawMonth(x, d, opt, bmOf){
   const [wall, beam] = WALLS[opt.wall] || WALLS.teal;
   x.fillStyle = wall; x.fillRect(0, 0, 540, 960);
   // 세로 판자
-  for (let X = 0; X < 540; X += 96){ x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(X, 0, 2, 760); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(X + 2, 0, 1, 760); }
-  const sh = x.createLinearGradient(0, 0, 540, 0); [[0, 'rgba(255,255,255,.04)'], [.3, 'rgba(0,0,0,.06)'], [.55, 'rgba(255,255,255,.05)'], [1, 'rgba(0,0,0,.08)']].forEach(([p, c]) => sh.addColorStop(p, c)); x.fillStyle = sh; x.fillRect(0, 0, 540, 760);
+  for (let X = 0; X < 540; X += 96){ x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(X, 0, 2, 680); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(X + 2, 0, 1, 680); }
+  const sh = x.createLinearGradient(0, 0, 540, 0); [[0, 'rgba(255,255,255,.04)'], [.3, 'rgba(0,0,0,.06)'], [.55, 'rgba(255,255,255,.05)'], [1, 'rgba(0,0,0,.08)']].forEach(([p, c]) => sh.addColorStop(p, c)); x.fillStyle = sh; x.fillRect(0, 0, 540, 680);
   // 비스듬한 계단 판
   x.save(); x.translate(-120, 330); x.rotate(-38 * Math.PI / 180); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 18; x.fillStyle = beam; x.fillRect(0, 0, 900, 150); x.restore();
   x.save(); x.translate(-120, 330); x.rotate(-38 * Math.PI / 180); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, 900, 2); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 147, 900, 3); x.restore();
@@ -481,17 +482,17 @@ async function drawMonth(x, d, opt, bmOf){
   let rg = x.createRadialGradient(119, 173, 10, 119, 173, 420); rg.addColorStop(0, 'rgba(255,236,200,.42)'); rg.addColorStop(1, 'rgba(255,236,200,0)'); x.fillStyle = rg; x.fillRect(0, 0, 540, 960);
   let lg = x.createLinearGradient(0, 0, 540, 0); lg.addColorStop(.6, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 960);
   // 탁자
-  const T0 = 756; let tg = x.createLinearGradient(0, T0, 0, 960); tg.addColorStop(0, '#7A5638'); tg.addColorStop(.4, '#5E3F27'); tg.addColorStop(1, '#3E2817'); x.fillStyle = tg; x.fillRect(0, T0, 540, 204);
+  const T0 = 676; let tg = x.createLinearGradient(0, T0, 0, 960); tg.addColorStop(0, '#7A5638'); tg.addColorStop(.4, '#5E3F27'); tg.addColorStop(1, '#3E2817'); x.fillStyle = tg; x.fillRect(0, T0, 540, 960 - T0);
   let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 46; i++){ const yy = T0 + 4 + rnd() * 200; x.strokeStyle = rnd() < .5 ? `rgba(30,14,4,${.1 + rnd() * .18})` : `rgba(255,220,170,${.03 + rnd() * .05})`; x.lineWidth = .6 + rnd() * 1.6; x.beginPath(); x.moveTo(0, yy); x.bezierCurveTo(180, yy + (rnd() - .5) * 6, 360, yy + (rnd() - .5) * 6, 540, yy + (rnd() - .5) * 4); x.stroke(); }
+  for (let i = 0; i < 46; i++){ const yy = T0 + 4 + rnd() * (956 - T0); x.strokeStyle = rnd() < .5 ? `rgba(30,14,4,${.1 + rnd() * .18})` : `rgba(255,220,170,${.03 + rnd() * .05})`; x.lineWidth = .6 + rnd() * 1.6; x.beginPath(); x.moveTo(0, yy); x.bezierCurveTo(180, yy + (rnd() - .5) * 6, 360, yy + (rnd() - .5) * 6, 540, yy + (rnd() - .5) * 4); x.stroke(); }
   lg = x.createLinearGradient(0, 0, 540, 0); lg.addColorStop(0, 'rgba(255,226,180,.25)'); lg.addColorStop(.4, 'rgba(255,226,180,.55)'); lg.addColorStop(1, 'rgba(255,226,180,.2)'); x.fillStyle = lg; x.fillRect(0, T0, 540, 3);
-  rg = x.createRadialGradient(135, T0, 0, 135, T0, 320); rg.addColorStop(0, 'rgba(255,214,160,.22)'); rg.addColorStop(1, 'rgba(255,214,160,0)'); x.fillStyle = rg; x.fillRect(0, T0, 540, 204);
+  rg = x.createRadialGradient(135, T0, 0, 135, T0, 320); rg.addColorStop(0, 'rgba(255,214,160,.22)'); rg.addColorStop(1, 'rgba(255,214,160,0)'); x.fillStyle = rg; x.fillRect(0, T0, 540, 960 - T0);
   // 책 쌓기
   const list = d.done.slice(-9), sumP = list.reduce((t, b) => t + (parseInt(b.pages, 10) || 260), 0);
-  const scale = Math.min(.13, 400 / Math.max(1, sumP)), base = 760;
-  const Ts = list.map(b => Math.max(30, Math.min(92, (parseInt(b.pages, 10) || 260) * scale))), stackH = Ts.reduce((a, b) => a + b, 0);
+  const scale = Math.min(.12, 320 / Math.max(1, sumP)), base = 680;
+  const Ts = list.map(b => Math.max(26, Math.min(80, (parseInt(b.pages, 10) || 260) * scale))), stackH = Ts.reduce((a, b) => a + b, 0);
   // 바닥 접촉 그림자 · 벽 그림자
-  if (list.length){ x.save(); x.filter = 'blur(6px)'; x.translate(285, 763); x.scale(1, .1); rg = x.createRadialGradient(0, 0, 0, 0, 0, 215); rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(.45, 'rgba(0,0,0,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.beginPath(); x.arc(0, 0, 215, 0, 7); x.fill(); x.restore();
+  if (list.length){ x.save(); x.filter = 'blur(6px)'; x.translate(285, base + 3); x.scale(1, .1); rg = x.createRadialGradient(0, 0, 0, 0, 0, 215); rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(.45, 'rgba(0,0,0,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.beginPath(); x.arc(0, 0, 215, 0, 7); x.fill(); x.restore();
     x.save(); x.filter = 'blur(22px)'; x.fillStyle = 'rgba(0,0,0,.28)'; x.transform(1, 0, -.21, 1, 0, 0); x.fillRect(150 + 160, base - stackH - 30, 380, stackH + 40); x.restore(); }
   const offs = [0, -14, 10, -6, 16, -10, 6, -4, 12], rots = [0, .8, -.6, 1.1, -1.2, .5, -.9, .7, -.4];
   let y = base;
@@ -530,20 +531,20 @@ async function drawMonth(x, d, opt, bmOf){
     x.restore(); x.restore();
     y -= T;
   });
-  if (!list.length){ x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 20px "Noto Sans KR"'; x.textAlign = 'center'; x.fillText('이번 달 첫 책을 기다리고 있어요', 270, 600); x.textAlign = 'left'; }
+  if (!list.length){ x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 20px "Noto Sans KR"'; x.textAlign = 'center'; x.fillText('이번 달 첫 책을 기다리고 있어요', 270, 520); x.textAlign = 'left'; }
   // 머리 그림자와 글자
-  lg = x.createLinearGradient(0, 0, 0, 330); lg.addColorStop(0, 'rgba(8,20,20,.62)'); lg.addColorStop(.55, 'rgba(8,20,20,.38)'); lg.addColorStop(1, 'rgba(8,20,20,0)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 330);
-  x.save(); x.translate(36, 44); pillHead(x, `꽂다 · ${d.Y}년 ${d.M + 1}월`); x.restore();
+  lg = x.createLinearGradient(0, 0, 0, 400); lg.addColorStop(0, 'rgba(8,20,20,.62)'); lg.addColorStop(.6, 'rgba(8,20,20,.38)'); lg.addColorStop(1, 'rgba(8,20,20,0)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 400);
+  x.save(); x.translate(36, SAFE_T); pillHead(x, `꽂다 · ${d.Y}년 ${d.M + 1}월`); x.restore();
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 14; x.shadowOffsetY = 3; x.fillStyle = '#fff'; x.font = '900 44px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '-1px';
-  x.fillText(`${d.M + 1}월엔`, 36, 136); x.fillText(`${d.n}권을 읽었어요`, 36, 187); if ('letterSpacing' in x) x.letterSpacing = '0px';
-  x.font = '700 18px "Noto Sans KR"'; const p1 = `${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요 `; x.fillText(p1, 36, 226); x.globalAlpha = .85; x.font = '500 18px "Noto Sans KR"'; x.fillText(`· 하루 평균 ${d.perDay}쪽`, 36 + (x.font = '700 18px "Noto Sans KR"', x.measureText(p1).width), 226); x.restore();
+  x.fillText(`${d.M + 1}월엔`, 36, 222); x.fillText(`${d.n}권을 읽었어요`, 36, 273); if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.font = '700 18px "Noto Sans KR"'; const p1 = `${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요 `; x.fillText(p1, 36, 312); x.globalAlpha = .85; x.font = '500 18px "Noto Sans KR"'; x.fillText(`· 하루 평균 ${d.perDay}쪽`, 36 + (x.font = '700 18px "Noto Sans KR"', x.measureText(p1).width), 312); x.restore();
   // 탁자 위 숫자
-  const gw = 484 - 16, w1 = gw * 1.45 / 3.45, w2 = gw / 3.45, by = 960 - 76 - 58;
+  const gw = 484 - 16, w1 = gw * 1.45 / 3.45, w2 = gw / 3.45, by = 702;
   statBox(x, 28, by, w1, 58, '가장 두꺼운 책', d.thick ? `${d.thick.title} ${parseInt(d.thick.pages, 10) || ''}쪽` : '-', '', true);
   statBox(x, 28 + w1 + 8, by, w2, 58, '독후감', `${d.revs}편`, '', true);
   statBox(x, 28 + w1 + w2 + 16, by, w2, 58, '연속 기록', `${typeof streakOf === 'function' ? streakOf() : 0}일`, '', true);
-  x.fillStyle = 'rgba(246,235,221,.85)'; x.font = '400 13px "Noto Sans KR"'; x.fillText(opt.showNick && profile?.nick ? `@${profile.nick}의 책장` : '나의 책장', 30, 935); x.textAlign = 'right'; x.fillText('꽂다 · kkotda.raphaintelligence.com', 510, 935); x.textAlign = 'left';
-  if (opt.showNick && profile?.nick){ x.font = '700 13px "Noto Sans KR"'; x.fillStyle = '#F6EBDD'; x.fillText(`@${profile.nick}`, 30, 935); }
+  x.fillStyle = 'rgba(246,235,221,.85)'; x.font = '400 13px "Noto Sans KR"'; x.fillText(opt.showNick && profile?.nick ? `@${profile.nick}의 책장` : '나의 책장', 30, SAFE_B); x.textAlign = 'right'; x.fillText(CARD_MARK, 510, SAFE_B); x.textAlign = 'left';
+  if (opt.showNick && profile?.nick){ x.font = '700 13px "Noto Sans KR"'; x.fillStyle = '#F6EBDD'; x.fillText(`@${profile.nick}`, 30, SAFE_B); }
   // 사진 같은 마무리
   rg = x.createRadialGradient(270, 432, 230, 270, 432, 560); rg.addColorStop(0, 'rgba(10,6,2,0)'); rg.addColorStop(1, 'rgba(10,6,2,.42)'); x.fillStyle = rg; x.fillRect(0, 0, 540, 960);
   x.save(); x.globalCompositeOperation = 'soft-light'; lg = x.createLinearGradient(0, 0, 0, 960); lg.addColorStop(0, 'rgba(255,190,120,.10)'); lg.addColorStop(.6, 'rgba(255,170,90,.06)'); lg.addColorStop(1, 'rgba(60,30,0,.12)'); x.fillStyle = lg; x.fillRect(0, 0, 540, 960); x.restore();
@@ -595,17 +596,17 @@ async function drawYear(x, d, opt, bmOf){
   // 조명
   let g = x.createRadialGradient(313, 288, 0, 313, 288, night ? 380 : 520); g.addColorStop(0, night ? 'rgba(255,214,160,.20)' : 'rgba(255,236,200,.42)'); g.addColorStop(1, 'rgba(255,214,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
   g = x.createRadialGradient(270, 336, 170, 270, 336, 560); g.addColorStop(0, 'rgba(6,4,2,0)'); g.addColorStop(1, `rgba(6,4,2,${night ? .7 : .45})`); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
-  g = x.createLinearGradient(0, 0, 0, 960); (night ? [[0, .72], [.16, 0], [.38, 0], [.58, .9], [.7, .97], [1, 1]] : [[0, .38], [.14, 0], [.42, 0], [.6, .82], [.72, .94], [1, .98]]).forEach(([p, a]) => g.addColorStop(p, night ? `rgba(8,6,4,${a})` : `rgba(38,24,12,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
+  g = x.createLinearGradient(0, 0, 0, 960); (night ? [[0, .72], [.2, 0], [.3, 0], [.5, .9], [.62, .97], [1, 1]] : [[0, .4], [.18, 0], [.34, 0], [.52, .82], [.64, .94], [1, .98]]).forEach(([p, a]) => g.addColorStop(p, night ? `rgba(8,6,4,${a})` : `rgba(38,24,12,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 540, 960);
   x.save(); x.globalCompositeOperation = 'soft-light'; g = x.createLinearGradient(0, 0, 0, 960); g.addColorStop(0, night ? 'rgba(255,170,90,.14)' : 'rgba(255,200,120,.3)'); g.addColorStop(1, night ? 'rgba(255,150,70,.08)' : 'rgba(255,180,100,.16)'); x.fillStyle = g; x.fillRect(0, 0, 540, 960); x.restore();
   // 머리
-  x.save(); x.translate(32, 40); pillHead(x, `꽂다 · ${d.Y} 독서 결산`); x.restore();
-  x.fillStyle = '#F4E3C3'; x.font = '700 14px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.textAlign = 'right'; x.fillText(String(d.Y), 508, 61); x.textAlign = 'left'; if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.save(); x.translate(32, SAFE_T); pillHead(x, `꽂다 · ${d.Y} 독서 결산`); x.restore();
+  x.fillStyle = '#F4E3C3'; x.font = '700 14px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.textAlign = 'right'; x.fillText(String(d.Y), 508, SAFE_T + 21); x.textAlign = 'left'; if ('letterSpacing' in x) x.letterSpacing = '0px';
   // 제목
   x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 24; x.shadowOffsetY = 4;
-  x.fillStyle = '#F4E3C3'; x.font = '700 19px "Noto Sans KR"'; x.fillText('올해 나는', 32, 612);
-  x.font = '900 86px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '-3px'; const cw = x.measureText(`${d.n}권`).width; x.fillText(`${d.n}권`, 30, 706);
-  x.font = '900 40px "Noto Serif KR", serif'; x.fillText(',', 36 + cw, 706); if ('letterSpacing' in x) x.letterSpacing = '0px';
-  x.fillStyle = '#fff'; x.font = '700 29px "Noto Serif KR", serif'; x.fillText(`${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요`, 32, 752); x.restore();
+  x.fillStyle = '#F4E3C3'; x.font = '700 19px "Noto Sans KR"'; x.fillText('올해 나는', 32, 520);
+  x.font = '900 86px "Noto Serif KR", serif'; if ('letterSpacing' in x) x.letterSpacing = '-3px'; const cw = x.measureText(`${d.n}권`).width; x.fillText(`${d.n}권`, 30, 614);
+  x.font = '900 40px "Noto Serif KR", serif'; x.fillText(',', 36 + cw, 614); if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.fillStyle = '#fff'; x.font = '700 29px "Noto Serif KR", serif'; x.fillText(`${d.pages.toLocaleString('ko-KR')}쪽을 넘겼어요`, 32, 660); x.restore();
   // 숫자 3칸
   const bm2 = d.best >= 0 ? d.months[d.best] : 0, season = d.best === 6 || d.best === 7 ? '여름방학 독서' : [11, 0, 1].includes(d.best) ? '겨울방학 독서' : '한 달 최고 기록';
   const gcnt = {}; d.done.forEach(b => { if (b.genre) gcnt[b.genre] = (gcnt[b.genre] || 0) + 1; }); const topG = Object.entries(gcnt).sort((a, b) => b[1] - a[1])[0];
@@ -622,12 +623,12 @@ async function drawYear(x, d, opt, bmOf){
     streak: ['연속 기록', `${typeof streakOf === 'function' ? streakOf() : 0}일`, '하루도 안 빠지고']
   };
   const keys = (opt.stats || YEAR_STATS_DEF).filter(k => ST[k]).slice(0, 3);
-  const gap = 8, bw = (492 - gap * (keys.length - 1)) / Math.max(1, keys.length), by = 960 - 70 - 76;
+  const gap = 8, bw = (492 - gap * (keys.length - 1)) / Math.max(1, keys.length), by = 692;
   keys.forEach((k, i) => statBox(x, 24 + (bw + gap) * i, by, bw, 76, ST[k][0], ST[k][1], ST[k][2], false));
   x.fillStyle = 'rgba(255,240,220,.85)'; x.font = '400 13px "Noto Sans KR"'; const me = sbUser ? PC[sbUser.id] : null;
   const left = `${opt.showNick && profile?.nick ? `@${profile.nick}` : '나의 책장'}${me?.pages != null ? ` · 책 두께 ${me.pages}쪽` : ''}`;
-  x.fillText(left, 28, 937); x.textAlign = 'right'; x.fillText('꽂다 · kkotda.raphaintelligence.com', 512, 937); x.textAlign = 'left';
-  if (opt.showNick && profile?.nick){ x.fillStyle = '#F4E3C3'; x.font = '700 13px "Noto Sans KR"'; x.fillText(`@${profile.nick}`, 28, 937); }
+  x.fillText(left, 28, SAFE_B); x.textAlign = 'right'; x.fillText(CARD_MARK, 512, SAFE_B); x.textAlign = 'left';
+  if (opt.showNick && profile?.nick){ x.fillStyle = '#F4E3C3'; x.font = '700 13px "Noto Sans KR"'; x.fillText(`@${profile.nick}`, 28, SAFE_B); }
   grain(x, .1);
 }
 async function shareDraw(kind, opt){
@@ -1726,7 +1727,7 @@ async function shareInvite(viaKakao){
 $('inviteKakao').addEventListener('click', () => shareInvite(true));
 $('inviteLink').addEventListener('click', () => shareInvite(false));
 $('addFriend').addEventListener('click', () => sbUser ? cloudAddSheet() : sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
-  <textarea class="inp" id="invIn" placeholder="https://kkotda.raphaintelligence.com/?f=…" aria-label="초대 링크"></textarea>
+  <textarea class="inp" id="invIn" placeholder="${location.origin}/?f=…" aria-label="초대 링크"></textarea>
   <p id="invErr" style="margin:6px 0 0;color:#C0392B;font-size:13px"></p>
   <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="invGo">추가</button></div>`,
   s => s.querySelector('#invGo').addEventListener('click', async () => {
