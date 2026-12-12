@@ -1217,7 +1217,7 @@ function renderResult(){
   $('res').innerHTML = `
     ${b.gone ? `<div class="tag wishg">떠나보낸 책 · ${esc(GONE_WHY[b.gone.why] || '')} · ${mdShort(b.gone.at)}</div>`
       : isOwned && !owns(b) ? `<div class="tag wishg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>갖고 싶은 책 목록에 있어요</div>`
-      : isOwned ? `<div class="tag own"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>이미 내 서재에 있는 책이에요</div>`
+      : isOwned ? `<button type="button" class="tag here" id="hereTag" aria-label="꽂은 곳 바꾸기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>${b.shelf ? `${esc(b.shelf)}에 꽂혀 있어요` : '내 서재에 있어요 · 꽂은 곳 정하기'}<span class="chg">바꾸기</span></button>`
       : `<div class="tag new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>책을 찾았어요</div>`}
     ${cover(b)}
     <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
@@ -1227,9 +1227,9 @@ function renderResult(){
     ${isOwned && owns(b) ? '' : `<div class="res-buy">${resBanners(b)}</div>`}
     ${isOwned && owns(b) ? `<div class="field"><span>읽기 상태</span><div class="seg" role="radiogroup" aria-label="읽기 상태">
       ${STATUS.map(([id, label]) => `<button role="radio" aria-checked="${b.status === id}" data-st="${id}">${label}</button>`).join('')}</div></div>` : ''}
-    ${isOwned && owns(b) && b.status === 'reading' ? (b.pages
-      ? `<div class="field"><span>얼마나 읽었나요 · ${b.pages - curPage(b) > 0 ? `${b.pages - curPage(b)}쪽 남았어요` : '끝까지 읽었어요'}</span><div class="prog"><input type="range" id="prog" min="0" max="${b.pages}" step="1" value="${curPage(b)}" aria-label="읽은 쪽수"><button id="progV" class="pgbtn" aria-label="쪽수 직접 입력">${curPage(b)} / ${b.pages}쪽</button></div></div>`
-      : `<div class="field"><span>얼마나 읽었나요</span><button id="pgNoTotal" class="pgbtn" style="width:100%;justify-content:center">${+b.page > 0 ? `${b.page}쪽까지 읽었어요 · 고치기` : '몇 쪽까지 읽었는지 기록하기'}</button><button class="pgset" id="setPages">전체 쪽수를 넣으면 남은 쪽수와 진행 막대가 보여요 · 입력</button></div>`) : ''}
+    ${isOwned && owns(b) && b.status === 'reading' ? (() => {   // 진행은 보여 주기만, 기록은 아래 큰 버튼 한 곳에서
+      const cur = +b.pages ? curPage(b) : +b.page || 0, pct = +b.pages ? Math.round(cur / b.pages * 100) : 0;
+      return `<button type="button" class="rd-prog" id="rdProg"><span class="rd-row"><b>${+b.pages ? `${cur} / ${b.pages}쪽` : cur ? `${cur}쪽까지 읽었어요` : '아직 기록이 없어요'}</b><small>${+b.pages ? (b.pages - cur > 0 ? `${pct}% · ${b.pages - cur}쪽 남았어요` : '끝까지 읽었어요') : '전체 쪽수를 넣으면 진행 막대가 보여요'}</small></span>${+b.pages ? `<span class="rd-bar"><i style="width:${pct}%"></i></span>` : ''}</button>`; })() : ''}
     ${isOwned && owns(b) ? `<div class="bk-acts"><button type="button" data-bk="lend">빌려주기</button><button type="button" data-bk="sell">중고로 팔기</button><button type="button" data-bk="brag">자랑하기</button></div>` : ''}
     ${reviews.some(r => isMyRevFor(r, b) && r.status === 'draft') && !reviews.some(r => isMyRevFor(r, b) && r.status === 'pub') ? revPrompt(b) : ''}
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
@@ -1242,9 +1242,9 @@ function renderResult(){
       <a href="https://search.kyobobook.co.kr/search?keyword=${q}" target="_blank" rel="noopener">교보문고</a>
       <a href="https://www.nl.go.kr/NL/contents/search.do?kwd=${q}" target="_blank" rel="noopener">국립중앙도서관</a>
       ${schoolLink(b)}</div>
-    <p class="src">정보 출처: ${esc((b.srcs || []).join(', '))}</p>`;
+    ${(b.srcs || []).length ? `<p class="src">정보 출처: ${esc(b.srcs.join(', '))}</p>` : ''}`;
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
-  $('shelfBtn').classList.toggle('hide', !owns(b));
+  $('shelfBtn').classList.toggle('hide', !owns(b) || isOwned);   // 서재에 있는 책은 맨 위 '꽂혀 있어요'에서 바꿔요
   const myPub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
   $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (owns(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : '내 서재에 꽂기';
   $('resAlt').classList.toggle('hide', isOwned);
@@ -1269,7 +1269,8 @@ $('res').addEventListener('click', e => {
   if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100; touch(); renderResult(); if (current.status === 'done') $('res').querySelector('.rvp')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   const ow = e.target.closest('[data-own]');
   if (ow){ const v = ow.dataset.own === '1'; if (owns(current) === v) return; current.own = v; if (v) delete current.gone; touch(); renderResult(); if (isOwned) toast(v ? '내 서재로 옮겼어요' : '갖고 싶은 책으로 옮겼어요'); return; }
-  if (e.target.closest('#shelfBtn')) pickShelf();
+  if (e.target.closest('#shelfBtn') || e.target.closest('#hereTag')) pickShelf();
+  if (e.target.closest('#rdProg')) return recordSheet(current);
   if (e.target.closest('#genreBtn') && isOwned) sheet(`<h3>장르</h3><div class="chips" style="flex-wrap:wrap">${GENRES.map(g => `<button type="button" data-pg="${g}" aria-pressed="${current.genre === g}">${g}</button>`).join('')}</div>`,
     s => s.addEventListener('click', ev => { const c = ev.target.closest('[data-pg]'); if (!c) return; current.genre = c.dataset.pg; current.genreSet = true; touch(); closeSheet(); renderResult(); toast(`장르를 「${current.genre}」(으)로 바꿨어요`); }));
   if (e.target.closest('#toLib')){ libBook = current; libFrom = 'result'; location.hash = 'libfind'; }
@@ -2977,6 +2978,9 @@ async function renderLoans(){
   if (!sbUser) return needLogin($('lnList'), '상호 대출');
   $('lnList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
   try { await loadLoans(); } catch (e){ $('lnList').innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 02_loans_market.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  { // 비어 있는 탭 대신, 할 일이 있는 탭부터 열어요 (받은 요청 → 빌린 책 → 빌려준 책)
+    const uid = sbUser.id, has = { requests: loans.some(l => l.lender === uid && l.status === 'requested'), borrowed: loans.some(l => l.borrower === uid), lent: loans.some(l => l.lender === uid && ['active', 'offered'].includes(l.status)) };
+    if (!has[lnTab]) lnTab = ['requests', 'borrowed', 'lent'].find(k => has[k]) || lnTab; }
   drawLoans();
 }
 function drawLoans(){
@@ -2993,9 +2997,9 @@ function drawLoans(){
     let chip = gray, chipT = '', who = '', when = '', bar = null, note = '', acts = [];
     if (l.status === 'active'){
       const d = dLeft(l.due), acc = new Date(l.accepted_at || l.created_at), dueT = new Date(l.due + 'T23:59:59');
-      chipT = d < 0 ? `${-d}일 지남` : d === 0 ? 'D-day' : `D-${d}`; chip = d <= 3 ? amber : l.lender === uid ? gray : blue;
+      chipT = d < 0 ? `${-d}일 지남` : d === 0 ? 'D-day' : `D-${d}`; chip = d < 0 ? ['#FBE3E6', '#A1263A'] : d <= 3 ? amber : l.lender === uid ? gray : blue;
       when = d < 0 ? `${fmtD(l.due + 'T00:00:00')} 반납 예정이었어요` : `${fmtD(l.due + 'T00:00:00')}까지 반납`;
-      bar = [Math.max(3, Math.min(100, (Date.now() - acc) / (dueT - acc) * 100)), d <= 3 ? '#D98A1C' : 'var(--acc)'];
+      bar = [Math.max(3, Math.min(100, (Date.now() - acc) / (dueT - acc) * 100)), d < 0 ? '#C42D45' : d <= 3 ? '#D98A1C' : 'var(--acc)'];
       const late = lateDays(l), feeT = late ? `연체료 ${(late * 100).toLocaleString('ko-KR')}원 (하루 100원) · 반납이 확인되면 ${l.borrower === uid ? '' : nk + '님의 '}결제수단으로 청구돼요` : '';
       if (l.return_claimed_at){ chipT = '반납 확인 중'; chip = blue; bar = null; }
       if (l.borrower === uid){
@@ -3802,8 +3806,9 @@ function drawGroups(){
   const chips = `<div class="gchips">${grp.list.map(x => `<button type="button" data-gsel="${esc(x.id)}" aria-pressed="${x.id === grp.sel}">${esc(x.name)}${isLead(x) ? `<span class="rb">${KINDS[x.kind].lead}</span>` : ''}</button>`).join('')}
     <a class="gadd" href="#gcreate">+ 개설하기</a><button type="button" class="gadd" data-gjoin>코드로 참여</button></div>`;
   if (!g){
-    box.innerHTML = chips + `<div class="gempty"><b>함께 읽을 사람들과 모여 보세요</b><p>수업은 선생님이 숙제를 내고 독서록을 첨삭해 줘요.<br>독서 모임은 같은 분량을 읽고 질문으로 이야기 나눠요.</p>
-      <div class="acts"><a class="sbtn" href="#gcreate" style="display:flex;align-items:center;justify-content:center">개설하기</a><button class="sbtn ghostb" data-gjoin>초대 코드로 참여</button></div></div>`;
+    // 처음이면 위쪽 칩은 숨기고, 가장 많이 하는 '초대 코드로 들어가기'를 큰 버튼으로
+    box.innerHTML = (grp.list.length ? chips : '') + `<div class="gempty"><b>함께 읽을 사람들과 모여 보세요</b><p>수업은 선생님이 숙제를 내고 독서록을 첨삭해 줘요.<br>독서 모임은 같은 분량을 읽고 질문으로 이야기 나눠요.</p>
+      <div class="gempty-acts"><button class="sbtn" data-gjoin>초대 코드로 들어가기</button><a class="sbtn ghostb" href="#gcreate">새 모임 · 수업 만들기</a></div></div>`;
     return;
   }
   const d = gData();
