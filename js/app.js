@@ -648,8 +648,8 @@ async function wrapSheet(kind){
     <div class="share-opts" id="shOpts"></div>
     <div class="wrap-prev"><p>카드를 만드는 중…</p></div>
     <label class="wrap-opt"><input type="checkbox" id="wrapNick" ${shareOpt.showNick ? 'checked' : ''}> 카드에 닉네임 넣기</label>
-    <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn" id="wrapShare">공유하기</button></div>
-    <div class="ig-tip"><b>인스타 스토리에서 탭하면 꽂다로 오게 하려면</b><span>공유하기를 누르면 꽂다 링크가 복사돼요. 스토리 편집 화면에서 <em>스티커 → 링크 → 붙여넣기</em>를 하면 친구들이 탭해서 들어와요.${sbUser ? ' 내 친구 코드가 들어 있어서, 가입하면 바로 친구 요청이 와요.' : ''}</span><button type="button" class="lk2 strong" id="wrapCopy">링크만 복사하기</button></div>`, async s => {
+    <div class="acts"><button class="sbtn ghostb" id="wrapSave">이미지 저장</button><button class="sbtn ghostb" id="wrapCopy">링크 복사</button><button class="sbtn" id="wrapShare">공유하기</button></div>
+    <div class="ig-tip"><b>${sbUser ? '이 링크는 내 친구 초대 링크예요' : '인스타 스토리에서 탭하면 꽂다로 오게 하려면'}</b><span>${sbUser ? `친구가 이 링크로 가입해서 책을 3권 꽂으면 <em>${ptN(INVITE_PT)}</em>를 드려요. ` : ''}스토리 편집 화면에서 <em>스티커 → 링크 → 붙여넣기</em>를 하면 친구들이 탭해서 들어와요.</span></div>`, async s => {
     let blob = null, d = null, busy = 0;
     const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
       ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
@@ -668,7 +668,7 @@ async function wrapSheet(kind){
     const fname = () => shareOpt.kind === 'month' ? `kkotda-${Y}-${String(shareOpt.M + 1).padStart(2, '0')}.png` : `kkotda-${Y}-year.png`;
     const save = () => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했어요'); };
     s.querySelector('#wrapSave').addEventListener('click', save);
-    const copyLink = async quiet => { const u = cardLink(); try { await navigator.clipboard.writeText(u); if (!quiet) toast('꽂다 링크를 복사했어요 · 스토리에서 스티커 → 링크에 붙여넣어 주세요'); return true; } catch { if (!quiet) sheetLink(u); return false; } };
+    const copyLink = async quiet => { const u = cardLink(); try { await navigator.clipboard.writeText(u); if (!quiet) toast(sbUser ? '초대 링크를 복사했어요 · 스토리의 링크 스티커나 카톡에 붙여넣어 주세요' : '꽂다 링크를 복사했어요 · 스토리에서 스티커 → 링크에 붙여넣어 주세요'); return true; } catch { if (!quiet) sheetLink(u); return false; } };
     s.querySelector('#wrapCopy').addEventListener('click', () => copyLink(false));
     s.querySelector('#wrapShare').addEventListener('click', async () => {
       if (!blob) return; const file = new File([blob], fname(), { type: 'image/png' });
@@ -2817,7 +2817,7 @@ function cloudRecent(list){
 }
 async function renderCloudFriends(refresh = true){
   $('myCode').textContent = myCode;
-  document.querySelector('.codecard p').textContent = '친구 코드를 알려주거나 초대 링크를 보내세요. 친구가 링크를 열면 바로 친구 요청을 보낼 수 있어요.';
+  document.querySelector('.codecard p').textContent = `초대 링크를 보내세요. 친구가 링크로 가입해서 책을 3권 꽂으면 ${ptN(INVITE_PT)}를 드려요.`;
   if (!cf.at){ $('fList').innerHTML = '<div class="mk-empty">불러오는 중…</div>'; try { await loadCloudFriends(); } catch (e){ $('fList').innerHTML = `<div class="mk-empty">친구 목록을 불러오지 못했어요<br><small>${esc(e.message || '')}</small></div>`; return; } refresh = false; }
   else if (refresh && Date.now() - cf.at > 3000) Promise.all([loadCloudFriends(), loadLoans()]).then(() => view === 'friends' && renderCloudFriends(false)).catch(() => {});
   if (view !== 'friends') return;
@@ -2901,6 +2901,7 @@ function checkPendingAdd(){
   const code = sessionStorage.getItem('pendingAdd'); if (!code || !sbUser || !profile) return;
   sessionStorage.removeItem('pendingAdd');
   if (code === myCode) return;
+  sb.rpc('claim_invite', { p_code: code }).then(() => {}, () => {});   // 새로 가입했으면 초대한 친구에게 포인트(책 3권을 꽂으면)
   location.hash = 'friends'; setTimeout(() => cloudAddSheet(code), 400);
 }
 (() => {
@@ -3177,7 +3178,7 @@ async function renderMarket(){
 function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], ['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 /* 꽂다에 팔기(22_buyback.sql): 구매자가 생기면 꽂다가 회원에게 사서 팔아요. 회원은 구매자에게 바로 택배로 보내고, 매입가는 포인트(+20%)로 받아요 */
-const BB_BONUS = 1.2, PT_MAX = 0.5;
+const BB_BONUS = 1.2, PT_MAX = 0.5, INVITE_PT = 300;   // 친구 초대: 23_invite.sql
 const isShop = l => !!l && (isOff(l.seller) || !!l.buyback);
 const bbPayout = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
 const bbPts = p => Math.round(bbPayout(p) * BB_BONUS);
@@ -3373,9 +3374,13 @@ async function pointsSheet(){
   myPts = Math.max(0, +bal || 0);
   sheet(`<h3 style="margin-bottom:2px">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
     <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
-      : '<div><span class="tx"><small>아직 포인트가 없어요. 다 읽은 책을 「꽂다에 팔기」로 올리면 팔릴 때 매입가의 120%를 포인트로 받아요.</small></span></div>'}</div>
+      : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
+    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
+      <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 매입가의 120% + 택배비</small></span><span class="v" style="color:var(--acc)">+120%</span></div></div>
+    <button class="sbtn ghostb" id="ptInvite" style="width:100%;margin-top:8px">초대 링크 복사</button>
     <p class="foot-note">1P는 1원이에요. 꽂다 판매 책을 살 때 결제 금액의 절반까지 쓸 수 있어요. 주문을 취소하면 쓴 포인트는 돌아와요. 현금으로 바꾸기는 아직 준비 중이에요.</p>
-    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='market'">꽂다 판매 책 보기</button></div>`);
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='market'">꽂다 판매 책 보기</button></div>`,
+    s => s.querySelector('#ptInvite').addEventListener('click', () => shareInvite(false)));
   if (view === 'my') drawMy();
 }
 const FEE_RATE = 0.01, SHIP_FEE = 3500;

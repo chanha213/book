@@ -24,7 +24,7 @@ function run(spec, uid){
       if (spec.table === 'review_comments'){ r.id = seq++; r.user_id ||= uid; r.created_at = new Date().toISOString(); }
       if (spec.table === 'listing_offers'){ r.id = seq++; r.buyer ||= uid; r.created_at = new Date().toISOString(); }
       t.push(r); out.push(r); } return { data: out, error: null }; }
-  if (spec.op === 'upsert'){ for (const r of spec.rows){ const k = spec.table === 'books' ? 'isbn' : spec.table === 'assign_progress' ? 'assignment_id' : 'id'; const i = t.findIndex(x => x.user_id === r.user_id && x[k] === r[k]); i >= 0 ? t[i] = r : t.push(r); } return { error: null }; }
+  if (spec.op === 'upsert'){ for (const r of spec.rows){ const k = spec.table === 'books' ? 'isbn' : spec.table === 'assign_progress' ? 'assignment_id' : 'id'; const i = t.findIndex(x => x.user_id === r.user_id && x[k] === r[k]); i >= 0 ? t[i] = r : t.push(r); } if (spec.table === 'books') inviteCheck(uid); return { error: null }; }
   if (spec.op === 'update'){ rows.forEach(r => Object.assign(r, spec.patch)); return { data: rows, error: null }; }
   if (spec.op === 'delete'){ DB[spec.table] = t.filter(r => !rows.includes(r)); return { data: null, error: null }; }
   if (spec.order) rows = [...rows].sort((a, b) => (a[spec.order.k] > b[spec.order.k] ? 1 : -1) * (spec.order.asc ? 1 : -1));
@@ -47,6 +47,8 @@ function orTest(r, expr){
 function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
 
 const iso = d => d.toISOString().slice(0, 10);
+function inviteCheck(uid){ const i = (DB.invites || []).find(x => x.invitee === uid && !x.rewarded_at); if (!i || DB.books.filter(b => b.user_id === uid).length < 3) return;   // 서버의 책 꽂기 트리거 흉내
+  DB.points.push({ id: 'P' + seq++, user_id: i.inviter, delta: 300, kind: 'invite', label: '친구 초대', ref: uid, created_at: new Date().toISOString() }); i.rewarded_at = new Date().toISOString(); }
 const payoutOf = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
 const ptBal = id => DB.points.filter(x => x.user_id === id).reduce((a, x) => a + x.delta, 0);
 const addPt = (user_id, delta, kind, label, ref) => { if (ref && DB.points.some(x => x.user_id === user_id && x.kind === kind && x.ref === ref)) return; DB.points.push({ id: 'P' + seq++, user_id, delta, kind, label, ref, created_at: new Date().toISOString() }); };
@@ -70,6 +72,10 @@ function rpc(fn, a, uid){
   if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } };
     if (o.buyback && !String(a.p_ship || '').trim()) return { error: { message: '송장 번호를 적어 주세요' } }; if (a.p_ship) o.ship_no = a.p_ship.trim(); o.status = 'sent'; return { error: null }; }
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
+  if (fn === 'claim_invite'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || who.id === uid) return { data: 'none', error: null };
+    (DB.invites ||= []); if (!DB.invites.some(i => i.invitee === uid)) DB.invites.push({ invitee: uid, inviter: who.id, rewarded_at: null });
+    inviteCheck(uid);
+    return { data: 'ok', error: null }; }
   if (fn === 'cancel_order'){ const o = DB.orders.find(x => x.id === a.oid); if (o.status !== 'paid') return { error: { message: '취소 불가' } }; o.status = 'canceled'; refundPts(o); const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'on'; return { error: null }; }
   if (fn === 'confirm_order'){ const o = DB.orders.find(x => x.id === a.oid && x.buyer === uid); if (!o || !(o.buyback ? ['sent'] : ['paid', 'sent']).includes(o.status)) return { error: { message: '확정 불가' } };
     o.status = 'confirmed'; const l = DB.listings.find(x => x.id === o.listing_id); if (l) l.status = 'sold'; const tg = (a.tags || []).filter(x => ['time', 'asdesc', 'pack'].includes(x));

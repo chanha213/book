@@ -35,11 +35,23 @@ describe('독서 카드', () => {
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E.base });
     await p.click('#wrapBan'); await card(p);
     assert.match((await p.locator('.ig-tip').innerText()).replace(/\s+/g, ' '), /스티커 → 링크 → 붙여넣기/);
+    assert.match(await p.locator('.ig-tip').innerText(), /초대 링크.*\n?.*300P/s);
+    assert.equal(await p.locator('.acts #wrapCopy').innerText(), '링크 복사');
     await p.click('#wrapCopy'); await p.waitForTimeout(300);
     const u = await p.evaluate(() => navigator.clipboard.readText());
     const url = new URL(u);
     assert.equal(url.searchParams.get('add'), E.DB.profiles.find(x => x.id === 'u-me').friend_code);
     assert.equal(url.searchParams.get('utm_source'), 'instagram');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('초대 링크로 들어와 가입하면 초대를 등록하고, 책을 3권 꽂으면 초대한 사람이 300P를 받아요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-host', nick: '도윤', friend_code: 'BOOK-424242' });
+    const p = await E.open({ user: 'u-new', nick: '새친구', hash: '#home', query: '?add=BOOK-424242', wait: 2500, local: { library: LIB.slice(0, 3) } });
+    const call = E.rpcLog.find(r => r.fn === 'claim_invite');
+    assert.ok(call, 'claim_invite를 부르지 않았어요'); assert.equal(call.a.p_code, 'BOOK-424242'); assert.equal(call.uid, 'u-new');
+    assert.equal(E.DB.points.filter(x => x.user_id === 'u-host' && x.kind === 'invite').reduce((a, x) => a + x.delta, 0), 300);
     assert.deepEqual(E.errors, []);
   });
 });
