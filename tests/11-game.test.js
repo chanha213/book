@@ -147,6 +147,29 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
+  it('2단계(추가 판): 3개 이상이면 추첨(3개 10% · 4개 15% · 5개 50%), 인스타 팔로우하고 한 번 더는 계정당 1번', async () => {
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [{ uid: 'u-me', stage: 1, source: 'first', used: true }], wins: [] };
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
+    assert.match(await text(p, '.gm-h p'), /3개 이상 맞히면 추첨해요/, '2단계인데 추첨 규칙이 안 보여요');
+    await p.click('[data-gmtier="easy"]'); await p.click('#gmToSnack');
+    assert.match(await text(p, '.gm-note'), /2단계/);
+    await p.click('[data-gmitem="chupa"]'); await p.click('#gmStart');
+    await play(p, ['떡볶이', '열심히', '편의점', 'x', 'x']);
+    assert.match(await text(p, '#gameBody'), /3개 맞혔는데 추첨에서 아쉽게 안 됐어요/);
+    assert.match(await text(p, '#gameBody'), /10% 추첨/);
+    // 인스타: 가자마자 '팔로우했어요'는 안 되고, 다녀오면 1번
+    const popup = p.context().waitForEvent('page').catch(() => null);
+    await p.click('#gmInsta'); const pg = await popup; if (pg) await pg.close();
+    await p.waitForSelector('#gmInstaId'); await p.fill('#gmInstaId', '@book_lover');
+    await p.click('#gmInstaOk'); await p.waitForTimeout(300);
+    assert.ok(!E.DB.game.chances.some(c => c.source === 'insta'), '팔로우하러 가자마자 기회를 줬어요');
+    E.DB.game.insta['u-me'].opened -= 6000;
+    await p.click('#gmInstaOk'); await p.waitForTimeout(600);
+    assert.ok(E.DB.game.chances.some(c => c.source === 'insta' && c.stage === 2), '인스타 기회를 주지 않았어요');
+    assert.equal(await p.locator('#gmInsta, #gmInstaOk').count(), 0, '인스타는 계정당 1번인데 버튼이 남아 있어요');
+    assert.deepEqual(E.errors, []);
+  });
+
   it('열려 있으면 홈 오늘 챙길 일에 게임 카드가 보여요', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', wait: 2000 });

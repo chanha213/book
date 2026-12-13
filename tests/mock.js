@@ -60,7 +60,7 @@ function gameRpc(fn, a, uid){
   const award = t => { if (G.left[t.item] <= 0) return { result: 'soldout' }; G.left[t.item]--; const [, label, tier] = GI.find(x => x[0] === t.item);
     const w = { id: 'w' + seq++, uid, item: t.item, label, value: 100, pick: false, stage: 1, review: tier === 'review', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; };
   if (fn === 'game_status'){ if (uid) grant(); const admin = !!DB.profiles.find(p => p.id === uid)?.is_official;
-    return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', has_review: !!G.hasReview, chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
+    return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', has_review: !!G.hasReview, insta_used: !!G.insta?.[uid]?.granted, chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
       wins: G.wins.filter(w => w.uid === uid), tiers: Object.values(GT), items: GI.map(([key, label, tier]) => ({ key, label, tier, value: 100, left: G.left[key], daily: 5 })) }, error: null }; }
   if (fn === 'game_feed') return { data: [], error: null };
   if (fn === 'game_begin'){ const adm = !!DB.profiles.find(p => p.id === uid)?.is_official; if (!G.open && !adm) return { data: { error: 'closed' }, error: null };
@@ -69,7 +69,7 @@ function gameRpc(fn, a, uid){
     if (rv && !adm && !G.chances.some(c => c.uid === uid && c.stage === 3 && !c.used)) return { data: { error: 'need_review' }, error: null };
     if (G.left[it[0]] <= 0 && !adm) return { data: { error: 'soldout' }, error: null };
     let ch = null; if (uid && !adm){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used && (c.stage === 3) === rv); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
-    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, item: it[0], tier: it[2], idx: 0, oks: [], issued: [] };
+    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, item: it[0], tier: it[2], idx: 0, oks: [], issued: [], stage: ch?.stage || (rv ? 3 : 1) };
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
   if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post, hint] = GQ[k], tt = GT[t.tier]; const started = !!t.issued[k];   // 시간은 game_go(키보드가 열린 뒤)부터
@@ -86,10 +86,15 @@ function gameRpc(fn, a, uid){
     const ok = !late && gnorm(a.p_answer) !== '' && gnorm(a.p_answer) === gnorm(ans); t.oks[k] = ok; t.idx++; const n = t.oks.filter(Boolean).length;
     const out = { idx: k + 1, total: 5, ok, late, answer: ans, title: pre + ans + post, img: null, orig: null, author: '지은이', correct: n };
     if (t.idx < 5) return { data: { ...out, done: false }, error: null };
-    t.done = true; t.passed = n >= 4; const fin = { ...out, done: true, passed: n >= 4, item: { key: t.item, label: GI.find(x => x[0] === t.item)[1] } };
-    if (n < 4) return { data: { ...fin, result: 'fail' }, error: null };
+    const need = t.stage === 2 ? 3 : 4, odds = t.stage === 2 ? ({ 3: .1, 4: .15, 5: .5 }[n] || 0) : null;   // 2단계는 3개 이상이면 추첨 (G.drawWin으로 결과를 정해요)
+    t.done = true; t.passed = n >= need; const fin = { ...out, done: true, passed: n >= need, need, odds, item: { key: t.item, label: GI.find(x => x[0] === t.item)[1] } };
+    if (n < need) return { data: { ...fin, result: 'fail' }, error: null };
     if (!uid) return { data: { ...fin, result: 'need_signup' }, error: null };
+    if (odds != null && !G.drawWin) return { data: { ...fin, result: 'lose' }, error: null };
     return { data: { ...fin, ...award(t) }, error: null }; }
+  if (fn === 'game_insta_open'){ (G.insta ||= {})[uid] = { opened: Date.now() - (G.instaSkew || 0) }; return { data: null, error: null }; }
+  if (fn === 'game_insta'){ const g = (G.insta ||= {})[uid]; if (g?.granted) return { data: { error: 'used' }, error: null }; if (!g) return { data: { error: 'not_opened' }, error: null };
+    if (Date.now() - g.opened < 5000) return { data: { error: 'too_fast' }, error: null }; g.granted = true; g.handle = a.p_handle; G.chances.push({ uid, stage: 2, source: 'insta', used: false }); return { data: { ok: true }, error: null }; }
   if (fn === 'game_claim_guest'){ const t = G.attempts[a.p_attempt]; if (!t || t.uid || !t.passed) return { data: { error: 'invalid' }, error: null }; grant();
     const ch = G.chances.find(c => c.uid === uid && c.source === 'first' && !c.used); if (!ch) return { data: { error: 'used' }, error: null }; ch.used = true; t.uid = uid;
     return { data: { correct: 4, passed: true, ...award(t) }, error: null }; }
