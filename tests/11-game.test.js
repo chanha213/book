@@ -170,6 +170,24 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
+  it('당첨 관리(운영자): 발송 대기 · 완료 · 만료, 전체 번호는 운영자만, 발송 완료 체크', async () => {
+    const day = 864e5, iso = d => new Date(Date.now() + d).toISOString();
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [
+      { id: 'w1', uid: 'u-me', item: 'chupa', label: '츄파춥스', expires_at: iso(day), claimed_at: iso(-60000), phone: '010-1234-5678' },
+      { id: 'w2', uid: 'u-me', item: 'jjapa', label: '짜파게티', expires_at: iso(-day) } ] };
+    E.DB.profiles.push({ id: 'u-op', nick: '아서', friend_code: 'BOOK-000001', is_official: true });
+    const m = await E.open({ user: 'u-me', nick: '책벌레', hash: '#gadmin', wait: 1500 });
+    assert.match(await text(m, '#gadminBody'), /운영자로 로그인해야/); assert.doesNotMatch(await text(m, '#gadminBody'), /5678/);
+    const p = await E.open({ user: 'u-op', nick: '아서', hash: '#gadmin', wait: 2000 });
+    assert.match(await text(p, '[data-gadtab="wait"]'), /발송 대기 1/);
+    assert.match(await text(p, '.gad'), /010-1234-5678/, '운영자에게 전체 번호가 안 보여요');
+    await p.click('[data-gadmark="w1"]'); await p.waitForTimeout(400);
+    assert.ok(E.DB.game.wins[0].sent_at, '발송 완료로 바뀌지 않았어요');
+    await p.click('[data-gadtab="sent"]'); assert.match(await text(p, '.gad'), /츄파춥스/);
+    await p.click('[data-gadtab="expired"]'); assert.match(await text(p, '.gad'), /짜파게티/); assert.match(await text(p, '.gad'), /기한 지남/);
+    assert.deepEqual(E.errors, []);
+  });
+
   it('열려 있으면 홈 오늘 챙길 일에 게임 카드가 보여요', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', wait: 2000 });

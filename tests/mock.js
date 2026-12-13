@@ -101,6 +101,10 @@ function gameRpc(fn, a, uid){
   if (fn === 'game_win_claim'){ const w = G.wins.find(x => x.id === a.p_win && x.uid === uid); if (!w) return { error: { message: '당첨 내역을 찾을 수 없어요' } };
     if (!/^01[016789]\d{7,8}$/.test(String(a.p_phone || '').replace(/\D/g, ''))) return { error: { message: 'P0001: 휴대폰 번호를 확인해 주세요' } };
     w.claimed_at = new Date().toISOString(); w.phone = a.p_phone; return { data: 'ok', error: null }; }
+  if (fn === 'game_admin_wins'){ if (!DB.profiles.find(p => p.id === uid)?.is_official) return { data: null, error: { message: '운영자만 볼 수 있어요' } };
+    return { data: G.wins.map(w => ({ ...w, nick: DB.profiles.find(p => p.id === w.uid)?.nick, phone: String(w.phone || '').replace(/\D/g, '') || null,
+      status: w.canceled ? 'expired' : w.sent_at ? 'sent' : w.claimed_at ? 'wait' : new Date(w.expires_at) < new Date() ? 'expired' : 'unclaimed' })), error: null }; }
+  if (fn === 'game_admin_mark'){ const w = G.wins.find(x => x.id === a.p_win); if (w && w.claimed_at) w.sent_at = a.p_sent ? new Date().toISOString() : null; return { data: null, error: null }; }
   if (fn === 'game_admin') return { data: { open: String(G.open), today: { started: 0, answered: 0, passed: 0, guests: 0 }, all: { started: 0, answered: 0, passed: 0, players: 0 }, tiers: [], todo: [], items: [], questions: [] }, error: null };
   if (fn === 'game_admin_open'){ G.open = !!a.p_open; return { error: null }; }
   if (fn === 'game_q_list') return { data: (G.qs || []).map(q => ({ ...q, custom: true, active: true, shown: 0, right: 0 })), error: null };

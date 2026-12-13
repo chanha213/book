@@ -1195,3 +1195,11 @@ html.gm-lock,html.gm-lock body{overflow:hidden;overscroll-behavior:none}
 .gm-rvpop .sn span{display:flex;flex-direction:column;align-items:center;gap:4px}.gm-rvpop .sn small{font-size:12px;color:var(--mute)}
 .gm-rvpop .acts{display:flex;gap:8px}.gm-rvpop .acts .sbtn{flex:1}
 .gm .gm-insta .gm-row2:first-child{border-top:0}
+/* 당첨 관리(운영자) */
+.gm .gad .gm-row2{align-items:flex-start;padding:12px 0}
+.gm .gad-tel{font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;margin-top:2px}
+.gm .gad-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gm .gad-chips .gm-st{text-decoration:none}
+.gm .gm-st:not(.ok):not(.no){background:#EEF2F7;color:#334155}
+.gm .gad-chk{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.gm .gad-chk span{width:20px;height:20px;border-radius:6px;border:2px solid #C3CDD8;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;box-sizing:border-box}
+.gm .gad-chk[aria-checked="true"]{border-color:#9DC9B0;background:#F3FAF5;color:#1F6B47}.gm .gad-chk[aria-checked="true"] span{background:#1F7A4D;border-color:#1F7A4D}

@@ -172,7 +172,7 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin'];
 let gPend = null;
 const PRE_AUTH = ['login', 'signup', 'welcome', 'purpose', 'camintro', 'game'];   // game: 가입 전에도 책 제목 맞히기를 할 수 있어요   // 만 14세 미만 · 보호자 동의 대기 중
 const SPLIT = { result: ['library', 'home', 'reviews', 'my', 'friends', 'groups'], rpost: ['reviews', 'home', 'my', 'library'], gq: ['groups'], glog: ['groups'], gcorr: ['groups'], gassign: ['groups'] };
@@ -220,11 +220,11 @@ function route(){
   document.body.classList.toggle('splitPh', ph);
   if (ph) $('splitPhT').textContent = SPLIT_PH[h];
   document.body.classList.toggle('noNav', ['scan', 'login', 'signup', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save'].includes(h));
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const th = split ? splitLeft : h, tab = th === 'friends' ? 'my' : th === 'market' ? 'reviews' : ['groups', 'gq', 'glog', 'gcorr', 'gassign', 'gcreate'].includes(th) ? (midQ.matches ? 'groups' : 'reviews') : th;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin })[h]();
   updateReqDot(); drawNavMe();
   if (split) $('v-' + h).scrollTop = 0;
   if (!(split && splitLeft === prevLeft) && !(wide && !split && h === prevLeft && prevView !== h && SPLIT[prevView])) window.scrollTo(0, 0);
@@ -5503,8 +5503,7 @@ async function gmAdmin(){
     <div class="gm-row2"><span class="grow"><b>게임 ${a.open === 'true' ? '열림' : '닫힘'}</b><small>닫혀 있으면 운영자만 할 수 있어요</small></span><button type="button" class="gm-mini" id="gmToggle">${a.open === 'true' ? '닫기' : '열기'}</button></div>
     <a class="sbtn ghostb" href="#gmake" style="text-align:center">표지 문제 만들기 · 문제 관리</a>
     <div class="gm-row2"><span class="grow">오늘 시작 ${t.started} · 끝까지 ${t.answered} · 통과 ${t.passed} (${rate(t)}) · 손님 ${t.guests}<small>전체 시작 ${all.started} · 통과율 ${rate(all)} · 참여 회원 ${all.players}${(a.tiers || []).length ? ' · ' + a.tiers.map(x => `${esc(TL[x.tier] || x.tier)} ${x.passed}/${x.started}`).join(' · ') : ''}</small></span></div>
-    <b style="font-size:14px">보낼 상품 ${(a.todo || []).length}건</b>
-    ${(a.todo || []).map(x => `<div class="gm-row2"><span class="grow"><b>${esc(x.label)}${x.brand ? ` · ${esc(x.brand)}` : ''}${x.review ? ' · <span style="color:#A1263A">독서록 확인</span>' : ''}</b><small>${esc(x.nick || '')} · ${esc(x.phone || '')}${x.insta ? ` · <a href="https://www.instagram.com/${esc(x.insta)}/" target="_blank" rel="noopener" style="color:#A1263A">인스타 @${esc(x.insta)} 팔로우 확인</a>` : ''}</small></span><button type="button" class="gm-mini" data-gmsent="${x.id}">보냈어요</button></div>`).join('') || '<small>아직 없어요</small>'}
+    <a class="sbtn" href="#gadmin" style="text-align:center">당첨 관리 · 발송 대기 ${(a.todo || []).length}건</a>
     <b style="font-size:14px">상품 수량 (오늘)</b>${(a.items || []).map(x => `<div class="gm-row2"><span class="grow">${esc(x.label)}</span><small>남음 ${gmLeftN(x) ?? '-'} · 하루 ${x.daily ?? '-'}개 · 보냄·받기 ${x.given}</small></div>`).join('')}`;
 }
 /* 치팅 방지: 문제 화면에서는 복사 · 붙여넣기 · 끌기를 막고, 다른 탭 · 앱으로 가면 문제를 흐리게 (누르면 다시 보여요, 타이머는 계속 가요) */
@@ -5594,6 +5593,44 @@ const CHO_K = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const choOf = s => [...String(s)].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO_K[Math.floor(c / 588)] : ch; }).join('');
 const GK_F = [['pre', '빈칸 앞 문장 (선택) · 예: 죽고 싶지만', 120], ['answer', '정답 (가린 말 · 빈칸에 들어갈 말)', 40], ['post', '빈칸 뒤 문장 (선택) · 예: 는 먹고 싶어', 120],
   ['hint', '초성 힌트 · 예: ㄸㅂㅇ', 40], ['alts', '다른 정답 (쉼표로 나눠요, 선택)', 120], ['title', '책 제목 (채점 뒤에 보여줘요)', 200], ['author', '지은이 (문제에 보여요, 선택)', 60]];
+/* 당첨 관리(운영자): 발송 대기 · 발송 완료 · 만료, 전체 전화번호는 여기서만 */
+let gad = { tab: 'wait', list: [] };
+async function renderGadmin(){
+  const box = $('gadminBody');
+  if (!sb || !sbUser || !isOff(sbUser.id)){ box.innerHTML = '<div class="mk-empty">운영자로 로그인해야 볼 수 있어요</div>'; return; }
+  box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+  const { data, error } = await sb.rpc('game_admin_wins');
+  if (error){ box.innerHTML = `<div class="mk-empty">${esc(/운영자/.test(error.message) ? '운영자로 로그인해야 볼 수 있어요' : '불러오지 못했어요: ' + error.message)}</div>`; return; }
+  gad.list = data || []; drawGadmin();
+}
+function drawGadmin(){
+  const L = gad.list, by = k => L.filter(x => k === 'wait' ? x.status === 'wait' || x.status === 'unclaimed' : x.status === k);
+  const tabs = [['wait', '발송 대기'], ['sent', '발송 완료'], ['expired', '만료']];
+  const dt = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const tel = ph => ph ? `${ph.slice(0, 3)}-${ph.slice(3, -4)}-${ph.slice(-4)}` : '';
+  const rows = by(gad.tab);
+  $('gadminBody').innerHTML = `<div class="seg" role="radiogroup" aria-label="상태" style="grid-template-columns:repeat(3,minmax(0,1fr))">${tabs.map(([k, l]) => `<button type="button" role="radio" aria-checked="${gad.tab === k}" data-gadtab="${k}">${l} ${by(k).filter(x => k !== 'wait' || x.status === 'wait').length}</button>`).join('')}</div>
+    ${rows.length ? `<section class="gm-card2 gad">${rows.map(x => {
+      const st = x.status, chips = [x.test ? '<span class="gm-st">테스트</span>' : '', x.review ? '<span class="gm-st no">독서록 확인</span>' : '', x.insta ? `<a class="gm-st no" href="https://www.instagram.com/${esc(x.insta)}/" target="_blank" rel="noopener">인스타 @${esc(x.insta)} 팔로우 확인</a>` : ''].join('');
+      const sub = st === 'unclaimed' ? `받기 신청 전 · ${dt(x.expires_at)}까지` : st === 'wait' ? `신청 ${dt(x.claimed_at)}` : st === 'sent' ? `보냄 ${dt(x.sent_at)}` : x.canceled ? '취소됨' : `받기 기한 지남 · ${dt(x.expires_at)}`;
+      const box = st === 'wait' || st === 'sent' ? `<button type="button" class="gad-chk" role="checkbox" aria-checked="${st === 'sent'}" data-gadmark="${x.id}" aria-label="발송 완료"><span aria-hidden="true">${st === 'sent' ? '✓' : ''}</span>발송 완료</button>` : '';
+      return `<div class="gm-row2">${gmSnack(x.item, 40)}<span class="grow"><b>${esc(x.label)}${x.brand ? ` · ${esc(x.brand)}` : ''}</b>
+        <small>${esc(x.nick || '닉네임 없음')} · ${sub}</small>
+        ${x.phone && st !== 'expired' ? `<a class="gad-tel" href="tel:${esc(x.phone)}">${esc(tel(x.phone))}</a>` : ''}${chips ? `<span class="gad-chips">${chips}</span>` : ''}</span>${box}</div>`; }).join('')}</section>`
+      : `<div class="mk-empty">${{ wait: '보낼 상품이 없어요', sent: '아직 보낸 상품이 없어요', expired: '만료된 당첨이 없어요' }[gad.tab]}</div>`}
+    <p class="gm-note">전화번호는 이 화면에서만, 운영자로 로그인했을 때만 보여요. 보낸 지 30일이 지나면 지워져요.</p>`;
+}
+$('gadminBody').addEventListener('click', async e => {
+  const t = e.target.closest('[data-gadtab]'); if (t){ gad.tab = t.dataset.gadtab; return drawGadmin(); }
+  const m = e.target.closest('[data-gadmark]'); if (!m) return;
+  const on = m.getAttribute('aria-checked') !== 'true';
+  if (!on && !confirm('발송 완료 체크를 풀까요? 발송 대기로 돌아가요')) return;
+  m.disabled = true;
+  const { error } = await sb.rpc('game_admin_mark', { p_win: m.dataset.gadmark, p_sent: on });
+  if (error) { m.disabled = false; return toast('바꾸지 못했어요: ' + error.message); }
+  const x = gad.list.find(y => y.id === m.dataset.gadmark); if (x){ x.status = on ? 'sent' : 'wait'; x.sent_at = on ? new Date().toISOString() : null; }
+  toast(on ? '발송 완료로 옮겼어요' : '발송 대기로 돌렸어요'); drawGadmin();
+});
 async function renderGmake(){
   const box = $('gmakeBody');
   if (!sbUser || !isOff(sbUser.id)){ box.innerHTML = '<div class="mk-empty">운영자만 쓸 수 있어요</div>'; return; }
