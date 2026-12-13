@@ -58,4 +58,29 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '#todo'), /책 제목 맞히기/);
     assert.deepEqual(E.errors, []);
   });
+
+  it('운영자: 표지 사진을 불러와 검은 상자로 가리고, 정답과 함께 저장해요 (회원은 못 들어가요)', async () => {
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
+    E.DB.profiles.push({ id: 'u-op', nick: '아서', friend_code: 'BOOK-000001', is_official: true });
+    const m = await E.open({ user: 'u-me', nick: '책벌레', hash: '#gmake' });
+    assert.match(await text(m, '#gmakeBody'), /운영자만/);
+    const p = await E.open({ user: 'u-op', nick: '아서', hash: '#gmake', wait: 2000 });
+    await p.setInputFiles('#gkFile', { name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAHgAAAC0CAIAAADQLH9KAAABoElEQVR4nO3QQRHAIADAMEDNNKEOqVOx8liioNf57DP43rod8BdGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI68Ga0CigYIUVcAAAAASUVORK5CYII=', 'base64') });
+    await p.waitForSelector('#gkCv');
+    await p.click('#gkSave'); await p.waitForTimeout(300);
+    assert.ok(!E.rpcLog.some(r => r.fn === 'game_q_save'), '정답 없이 저장됐어요');
+    await p.fill('#gkAns', '떡볶이'); await p.click('#gkSave'); await p.waitForTimeout(300);
+    assert.ok(!E.rpcLog.some(r => r.fn === 'game_q_save'), '가리지 않고 저장됐어요');
+    await p.locator('#gkCv').scrollIntoViewIfNeeded(); await p.evaluate(() => document.getElementById('gkCv').scrollIntoView({ block: 'start' }));
+    const box = await p.locator('#gkCv').boundingBox();
+    await p.mouse.move(box.x + 10, box.y + 10); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 4 }); await p.mouse.up();
+    await p.fill('#gkTitle', '죽고 싶지만 떡볶이는 먹고 싶어'); await p.fill('#gkAlts', '떡뽀끼, 떡볶기');
+    await p.click('#gkSave'); await p.waitForTimeout(1200);
+    const call = E.rpcLog.find(r => r.fn === 'game_q_save');
+    assert.ok(call, '저장하지 않았어요');
+    assert.equal(call.a.p.answer, '떡볶이'); assert.equal(call.a.p.hint, 'ㄸㅂㅇ'); assert.deepEqual(call.a.p.alts, ['떡뽀끼', '떡볶기']);
+    assert.match(call.a.p.img, /^u-op\/game\/.+\.jpg$/);
+    assert.ok((await p.evaluate(() => JSON.parse(localStorage.__ups || '[]'))).includes(call.a.p.img), '가린 그림을 올리지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
 });

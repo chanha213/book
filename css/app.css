@@ -1019,3 +1019,11 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-st.done{background:#E6EBF1;color:var(--mute)}
 .gm details{font-size:13px;color:var(--mute);line-height:1.6}.gm details summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .gm table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.gm td,.gm th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+/* 문제 만들기: 표지 가리기 */
+.gm .gm-cv{width:100%;height:auto;display:block;border-radius:12px;touch-action:none;cursor:crosshair;background:#E6EBF1}
+.gm .gm-img{width:100%;max-width:300px;align-self:center;border-radius:10px;box-shadow:0 4px 14px rgba(14,22,33,.18)}
+.gm .gm-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gm .gm-res button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left}
+.gm .gm-res img,.gm .gm-res .ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#E6EBF1}
+.gm .gm-qrow{display:flex;gap:10px;align-items:center}.gm .gm-qrow img{width:44px;height:64px;object-fit:cover;border-radius:4px;flex:none;background:#E6EBF1}
+.gm .gm-qrow.off{opacity:.45}
