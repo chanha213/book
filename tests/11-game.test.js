@@ -111,7 +111,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('단계: 1 · 2단계엔 독서록이 안 보이고, 독서록을 쓰면 3단계 도전은 독서록 간식에만 써요', async () => {
+  it('단계: 독서록은 난이도 목록에 없고, 독서록을 쓰면 응모하기 팝업 → 3단계 도전은 독서록 간식에만', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
     assert.match(await text(p, '.gm-stages li.on'), /1단계/);
@@ -123,8 +123,10 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '.gm-stages li.on'), /3단계/);
     assert.match(await text(p, '.gm-chip'), /독서록 1번/);
     assert.equal(await p.getAttribute('[data-gmtier="easy"]', 'aria-disabled'), 'true', '1 · 2단계 도전이 없는데 쉬움이 열려 있어요');
-    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), null, '3단계 도전이 있는데 독서록이 잠겨 있어요');
-    await pick(p, 'review', 'banana'); await p.waitForSelector('#gmAns');
+    assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '독서록이 난이도 목록에 보여요');
+    await p.click('#gmRvOpen'); await p.waitForSelector('#gmRvGo'); assert.match(await text(p, '#sheet'), /응모할 수 있어요/);
+    await p.click('#gmRvGo'); await p.waitForSelector('[data-gmitem="banana"]');
+    await p.click('[data-gmitem="banana"]'); await p.click('#gmStart'); await p.waitForSelector('#gmAns');
     assert.ok(E.DB.game.chances.find(c => c.stage === 3).used, '3단계 도전을 쓰지 않았어요');
     assert.deepEqual(E.errors, []);
   });
@@ -134,12 +136,14 @@ describe('책 제목 맞히기', () => {
     E.DB.profiles.push({ id: 'u-op', nick: '아서', friend_code: 'BOOK-000001', is_official: true });
     const p = await E.open({ user: 'u-op', nick: '아서', hash: '#game', wait: 2000 });
     assert.match(await text(p, '.gm-chip'), /무제한/);
-    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), null, '운영자인데 독서록이 잠겨 있어요');
+    assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '운영자에게도 독서록은 목록에 없어요');
+    await p.click('[data-gmtier="normal"]'); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('[data-gmtier="normal"] .gm-radio')).backgroundColor), 'rgb(42, 86, 198)', '고른 난이도의 동그라미가 안 채워져요');
     for (let i = 0; i < 3; i++){
       await pick(p, 'easy', 'chupa'); await play(p, ['x', 'x', 'x', 'x', 'x']);
       assert.match(await text(p, '#gameBody'), /0개 맞혔어요/); await p.click('#gmBack'); await p.waitForTimeout(500);
     }
-    await pick(p, 'review', 'banana'); await p.waitForSelector('#gmAns');
+    await p.click('#gmRvOpen'); await p.click('#gmRvGo'); await p.waitForSelector('[data-gmitem="banana"]');
+    await p.click('[data-gmitem="banana"]'); await p.click('#gmStart'); await p.waitForSelector('#gmAns');
     assert.deepEqual(E.errors, []);
   });
 

@@ -2830,7 +2830,7 @@ async function pushDiff(){
     if (bDel.length){ const { error } = await sb.from('books').delete().eq('user_id', uid).in('isbn', bDel); if (error) throw error; }
     if (rDel.length){ const { error } = await sb.from('reviews').delete().eq('user_id', uid).in('id', rDel); if (error) throw error; }
     pushed = { b: bNow, r: rNow }; store.set('cloudPushed', pushed); if (rUp.length || rDel.length) feed.at = 0;
-    if (rUp.some(x => x.status === 'pub' && x.vis === 'all')) checkReviewPts().catch(() => {});
+    if (rUp.some(x => x.status === 'pub' && x.vis === 'all')){ checkReviewPts().catch(() => {}); gmReviewPopup().catch(() => {}); }
     syncState = '클라우드에 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     if (view === 'my') renderSet();
   })();
@@ -5233,7 +5233,7 @@ function drawGameTier(){
   const wins = (st.wins || []).filter(w => !w.claimed_at), won = (st.wins || []).filter(w => w.claimed_at);
   const nFriend = ch.filter(c => c.source === 'friend').length + (used.has('friend') ? 1 : 0);
   const empty = sbUser && !n && !nR;
-  const tiers = (st.tiers || []).filter(t => !t.need_review || adm || st.has_review);   // 3단계(독서록)는 독서록을 쓴 뒤에만 보여요
+  const tiers = (st.tiers || []).filter(t => !t.need_review);   // 독서록(3단계)은 목록에 없어요: 독서록을 쓰면 '응모하기' 팝업으로 들어와요
   box.innerHTML = `<div class="gm-head"><span></span><span class="gm-step"><b>1</b> / 2 · 난이도</span><a class="gm-ib" href="#home" aria-label="닫기">${GM_X}</a></div>
     ${!st.open ? '<p class="refund" style="margin:0"><b>운영자 미리보기</b> · 아직 닫혀 있어요. 맨 아래 운영 칸에서 열 수 있어요.</p>' : ''}
     ${wins.map(w => `<div class="gm-unclaimed fadeup">${gmSnack(w.item, 52)}<span class="grow"><b>${esc(w.label)}${josa(w.label, '을', '를')} 아직 안 받았어요</b><small>${gmLeftTime(w.expires_at)} 안에 받아 주세요</small></span><button type="button" data-gmclaim="${w.id}">받기</button></div>`).join('')}
@@ -5247,7 +5247,9 @@ function drawGameTier(){
         <span class="tx"><b>${esc(t.label)}</b><small>${lock ? (t.need_review ? '독서록 도전을 썼어요' : '남은 도전이 없어요') : GM_TIER[t.tier]?.rule || ''}</small></span>
         <span class="sn${lock || empty ? ' dim' : ''}" aria-hidden="true">${its.map(i => `<span style="opacity:${gmLeftN(i) === 0 ? .35 : 1}">${gmSnack(i.key, 28)}</span>`).join('')}</span>
         <span class="gm-radio" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}</div>
-    ${!st.has_review && sbUser && !adm ? '<button type="button" class="gm-link gm-next3" data-gmgo="rwrite">독서록(전체 공개 50자 이상)을 쓰면 3단계가 열려요 ›</button>' : ''}
+    ${nR && !adm ? `<div class="gm-tip"><span class="grow">독서록 간식에 응모할 수 있어요</span><button type="button" class="gm-mini" id="gmRvOpen">응모하기</button></div>` : ''}
+    ${adm ? '<button type="button" class="gm-link gm-next3" id="gmRvOpen">독서록 응모 팝업 미리보기 (운영자) ›</button>' : ''}
+    ${!st.has_review && sbUser && !adm ? '<button type="button" class="gm-link gm-next3" data-gmgo="rwrite">독서록(전체 공개 50자 이상)을 쓰면 3단계 응모가 열려요 ›</button>' : ''}
     <section id="gmMore" class="gm-card2" aria-label="도전 더 받기"><h2>도전 더 받기</h2>
       <div class="gm-row2"><span class="grow">회원가입하면 +1번</span>${sbUser ? '<span class="gm-mini done">✓ 받았어요</span>' : '<button type="button" class="gm-mini" data-gmgo="login">가입하기</button>'}</div>
       <div class="gm-row2"><span class="grow">친구가 내 링크로 가입하고 도전하면 +1번<small>지금 ${nFriend} / 10명</small></span>${sbUser ? '<button type="button" class="gm-mini" id="gmShare">링크 복사</button>' : '<span class="gm-mini done">가입 후</span>'}</div>
@@ -5258,6 +5260,28 @@ function drawGameTier(){
     ${empty ? gmCta('도전 더 받기', 'data-gmjump="gmMore"') : gm.tier ? gmCta(`${esc((st.tiers || []).find(t => t.tier === gm.tier)?.label || '')} 간식 보기`, 'id="gmToSnack"') : gmCta('난이도를 골라 주세요', '', true)}`;
   if (st.admin) gmAdmin();
 }
+/* 독서록을 쓰면: 응모하기 팝업 → 독서록 간식 고르기 */
+function gmReviewSheet(preview){
+  const st = gm.st || {}, its = (st.items || []).filter(i => i.tier === 'review');
+  sheet(`<div class="gm gm-rvpop"><h3>독서록 간식에 응모할 수 있어요</h3>
+    <p>독서록을 써 줘서 고마워요. 5문제 중 4개를 맞히면 고른 간식을 드려요. 응모는 1번이고, 독서록을 확인한 뒤 보내요.</p>
+    <div class="sn">${its.map(i => `<span>${gmSnack(i.key, 40)}<small>${esc(i.label)}</small></span>`).join('')}</div>
+    ${preview ? '<p class="refund" style="margin:0">운영자 미리보기예요</p>' : ''}
+    <div class="acts"><button class="sbtn ghostb" data-x>나중에</button><button class="sbtn" id="gmRvGo">응모하기</button></div></div>`);
+}
+async function gmReviewPopup(){   // 서버에 독서록이 올라간 뒤 불러요: 3단계 도전이 생겼으면 팝업
+  if (!sb || !sbUser) return;
+  const { data } = await sb.rpc('game_status'); if (!data || !(data.open || data.admin)) return;
+  gm.st = data;
+  if (!(data.chances || []).some(c => c.stage === 3)) return;
+  if (sessionStorage.getItem('gmRvPop') === sbUser.id) return;   // 한 번 열면 다시 띄우지 않아요(게임 화면에서는 다시 보여요)
+  sessionStorage.setItem('gmRvPop', sbUser.id); gmReviewSheet(false);
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#gmRvGo')) return;
+  closeSheet(); gm.tier = 'review'; gm.step = 'snack'; gm.item = null; gm.fin = null;
+  if (location.hash === '#game') drawGame(); else location.hash = 'game';
+});
 /* ② 간식 고르기 */
 function drawGameSnack(){
   const st = gm.st || {}, its = (st.items || []).filter(i => i.tier === gm.tier);
@@ -5503,9 +5527,10 @@ addEventListener('resize', () => gmPos());
 $('gameBody').addEventListener('click', async e => {
   const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
   if (e.target.closest('#gmToSnack')){ gm.step = 'snack'; gm.item = null; drawGame(); return window.scrollTo(0, 0); }
-  if (e.target.closest('#gmToTier') || e.target.closest('#gmToTier2')){ gm.step = 'tier'; return drawGame(); }
+  if (e.target.closest('#gmToTier') || e.target.closest('#gmToTier2')){ gm.step = 'tier'; if (gm.tier === 'review') gm.tier = null; return drawGame(); }
   const it = e.target.closest('[data-gmitem]'); if (it){ if (it.getAttribute('aria-disabled')) return toast('오늘 다 나간 간식이에요'); gm.item = it.dataset.gmitem; return drawGame(); }
   const jp = e.target.closest('[data-gmjump]'); if (jp) return $(jp.dataset.gmjump)?.scrollIntoView({ behavior: 'smooth' });
+  if (e.target.closest('#gmRvOpen')) return gmReviewSheet(!!gm.st?.admin);
   if (e.target.closest('#gmStart')){ gmKbProxy(); return gmBegin(); }
   if (e.target.closest('#gmHint')){   // 힌트 쓰기: 이 문제의 초성 + 글자 수 (한 판에 정해진 횟수만)
     if (gm.busy || !gm.q) return; gm.busy = true;
