@@ -22,6 +22,8 @@ const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
+const creatorInviteAtEntry = new URLSearchParams(location.search).get('creator');
+if (creatorInviteAtEntry) store.set('creatorInvitePending', creatorInviteAtEntry);
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
 let sb = null, sbUser = null, sbProviders = {}, syncState = '동기화 준비 중', pushT = 0, pushing = null;
 let pushed = store.get('cloudPushed', { b: {}, r: {} });
@@ -2738,6 +2740,8 @@ async function onAuth(session){
   if (!u){ if (sbUser){ sbUser = null; } if (view === 'home'){ loadPopular(); loadSaseo(); } return; }
   if (sbUser?.id === u.id) return;
   sbUser = u; gmOpen = null;
+  const pendingCreator = store.get('creatorInvitePending', '');
+  if (pendingCreator){ const { error: claimErr } = await sb.rpc('creator_invite_claim', { p_token: pendingCreator }); if (!claimErr) store.set('creatorInvitePending', ''); }
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if (error){ toast('프로필을 불러오지 못했어요: ' + error.message); return; }
   if (store.get('cloudUid', '') && store.get('cloudUid', '') !== u.id) clearCloudLocal();
@@ -3569,7 +3573,8 @@ function drawMy(){
       ['wrap', '독서 카드 만들기 (이번 달 · 올해)', 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
-      ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', '']]],
+      ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', ''],
+      ...(sbUser && isOff(sbUser.id) ? [['creatoradmin', '크리에이터 운영 관리', 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6', '']] : [])]],
     ['설정', [['#set', '알림 · 계정 설정', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '']]]];
   $('myGroups').innerHTML = G.map(([t, rows]) => `<section class="my-group"><h2>${t}</h2><div class="rows">${rows.map(([h, lb, ic, b]) =>
     h[0] === '#' ? `<a href="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</a>` : `<button type="button" data-my="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</button>`).join('')}</div></section>`).join('');
@@ -3584,6 +3589,7 @@ $('v-my').addEventListener('click', e => {
   if (b.dataset.my === 'wrap') wrapSheet();
   if (b.dataset.my === 'points') pointsSheet();
   if (b.dataset.my === 'liked'){ mk = { official: false, near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
+  if (b.dataset.my === 'creatoradmin') location.hash = 'creatoradmin';
 });
 
 /* 04-2 책 두께 */
@@ -5658,11 +5664,26 @@ async function renderCreatorAdmin(){
   creatorAdmin.users = data || [];
   creatorAdmin.history = hist.error ? [] : (hist.data || []);
   drawCreatorAdmin();
+  const [{data:settings}, {data:creators}] = await Promise.all([sb.rpc('creator_program_admin_get'), sb.rpc('creator_admin_list',{p_query:''})]);
+  creatorAdmin.settings = settings || {invite_books_required:3,sponsor_points:300}; creatorAdmin.creators = creators || [];
+  drawCreatorAdmin();
 }
 function drawCreatorAdmin(){
   const box=$('creatorAdminBody'); if(!box) return;
   const u=creatorAdmin.selected;
   box.innerHTML = `
+    <div class="gm-card">
+      <h3>크리에이터 프로그램 기준</h3>
+      <label class="fld"><span>초대 인정 기준 (가입자가 등록할 책 수)</span><input class="inp" id="creatorInviteBooks" type="number" min="1" max="100" value="${creatorAdmin.settings?.invite_books_required ?? 3}"></label>
+      <label class="fld"><span>협찬 포인트 지급 기준</span><input class="inp" id="creatorSponsorPoints" type="number" min="0" max="1000000" value="${creatorAdmin.settings?.sponsor_points ?? 300}"></label>
+      <button class="sbtn" type="button" id="creatorSaveSettings">기준 저장</button>
+    </div>
+    <div class="gm-card">
+      <h3>크리에이터별 초대 링크</h3>
+      <p class="gm-note">크리에이터를 지정하면 전용 링크가 발급돼요. 링크로 가입한 회원은 해당 크리에이터의 초대 실적으로 집계돼요.</p>
+      <form id="creatorLinkSearch" class="inrow"><input class="inp" id="creatorLinkQ" placeholder="회원 닉네임 검색"><button class="sbtn">회원 찾기</button></form>
+      <div class="list2">${(creatorAdmin.creators||[]).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')}</b><small>${x.active?'초대 링크 활성':'크리에이터 미지정'} · 초대 가입 ${Number(x.referrals||0)}명</small>${x.token&&x.active?`<small style="word-break:break-all">${esc(location.origin+location.pathname+'?creator='+x.token)}</small>`:''}</span><button type="button" class="sbtn ghostb" data-creator-link="${x.id}" data-active="${x.active?'1':'0'}">${x.active?'중지':'링크 발급'}</button>${x.token&&x.active?`<button type="button" class="sbtn ghostb" data-copy-creator="${x.token}">복사</button>`:''}</div>`).join('')||'<small>검색해 크리에이터를 지정해 주세요.</small>'}</div>
+    </div>
     <div class="gm-card">
       <h3>크리에이터 찾기</h3>
       <form id="creatorSearchForm" class="inrow"><input class="inp" id="creatorSearchQ" value="${esc(creatorAdmin.q)}" placeholder="닉네임 검색" aria-label="닉네임 검색"><button class="sbtn">검색</button></form>
@@ -5688,6 +5709,7 @@ function drawCreatorAdmin(){
     </div>`;
 }
 $('creatorAdminBody').addEventListener('submit',async e=>{
+  if(e.target.id==='creatorLinkSearch'){ e.preventDefault(); const {data,error}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ').value.trim()}); if(error)return toast(error.message); creatorAdmin.creators=data||[]; drawCreatorAdmin(); return; }
   if(e.target.id!=='creatorSearchForm') return;
   e.preventDefault(); creatorAdmin.q=$('creatorSearchQ').value.trim(); creatorAdmin.selected=null;
   const {data,error}=await sb.rpc('creator_admin_search',{p_query:creatorAdmin.q});
@@ -5695,6 +5717,9 @@ $('creatorAdminBody').addEventListener('submit',async e=>{
   creatorAdmin.users=data||[]; drawCreatorAdmin();
 });
 $('creatorAdminBody').addEventListener('click',async e=>{
+  if(e.target.closest('#creatorSaveSettings')){ const books=Number($('creatorInviteBooks').value),pts=Number($('creatorSponsorPoints').value); const {data,error}=await sb.rpc('creator_program_admin_set',{p_invite_books:books,p_sponsor_points:pts}); if(error)return toast('기준을 저장하지 못했어요: '+error.message); creatorAdmin.settings=data; toast('크리에이터 운영 기준을 저장했어요'); return; }
+  const cp=e.target.closest('[data-copy-creator]'); if(cp){ const url=location.origin+location.pathname+'?creator='+cp.dataset.copyCreator; try{await navigator.clipboard.writeText(url);toast('크리에이터 초대 링크를 복사했어요');}catch{sheet(`<h3>초대 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);} return; }
+  const cl=e.target.closest('[data-creator-link]'); if(cl){ const {error}=await sb.rpc('creator_admin_set',{p_user:cl.dataset.creatorLink,p_active:cl.dataset.active!=='1'}); if(error)return toast('변경하지 못했어요: '+error.message); const {data}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ')?.value.trim()||''}); creatorAdmin.creators=data||[]; drawCreatorAdmin(); toast(cl.dataset.active==='1'?'크리에이터 링크를 중지했어요':'크리에이터 전용 링크를 발급했어요'); return; }
   const pick=e.target.closest('[data-creator-user]');
   if(pick){ creatorAdmin.selected=creatorAdmin.users.find(x=>x.id===pick.dataset.creatorUser)||null; return drawCreatorAdmin(); }
   const act=e.target.closest('[data-creator-action]'); if(!act||!creatorAdmin.selected||creatorAdmin.busy)return;
