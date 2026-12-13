@@ -47,6 +47,37 @@ function orTest(r, expr){
 function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
 
 const iso = d => d.toISOString().slice(0, 10);
+/* 책 제목 맞히기 흉내 (26_game.sql): 문제는 늘 같은 5개, 1단계 통과 = 츄파춥스, 2단계 통과 = 꽝 */
+const GQ = [['죽고 싶지만 ', '떡볶이', '는 먹고 싶어'], ['하마터면 ', '열심히', ' 살 뻔했다'], ['불편한 ', '편의점', ''], ['아주 작은 ', '습관', '의 힘'], ['', '소년', '이 온다']];
+const gnorm = s => String(s || '').replace(/[\s.,!?·'"]/g, '').toLowerCase();
+function gameRpc(fn, a, uid){
+  const G = (DB.game ||= { open: false, attempts: {}, chances: [], wins: [] });
+  const grant = () => { for (const [st, src] of [[1, 'first'], [2, 'signup']]) if (!G.chances.some(c => c.uid === uid && c.source === src)) G.chances.push({ uid, stage: st, source: src, used: false }); };
+  const win = (att) => { if (att.stage === 1){ const w = { id: 'w' + seq++, uid, label: '츄파춥스', value: 300, pick: false, stage: 1, expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; } return { result: 'none', stage: att.stage }; };
+  if (fn === 'game_status'){ if (uid) grant(); const admin = !!DB.profiles.find(p => p.id === uid)?.is_official;
+    return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
+      wins: G.wins.filter(w => w.uid === uid), items: [{ key: 'chupa', label: '츄파춥스', value: 300, left: 70, total: 200, daily: 70 }], odds: [{ stage: 1, item: 'chupa', weight: 100 }, { stage: 2, item: 'none', weight: 100 }] }, error: null }; }
+  if (fn === 'game_feed') return { data: [], error: null };
+  if (fn === 'game_start'){ if (!G.open) return { data: { error: 'closed' }, error: null };
+    let ch = null; if (uid){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
+    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, stage: ch ? ch.stage : 1 };
+    return { data: { attempt: id, stage: G.attempts[id].stage, source: ch ? ch.source : 'first', questions: GQ.map(([pre, ans, post]) => ({ pre, post, len: ans.length, hint: 'ㅇ', author: '지은이' })) }, error: null }; }
+  if (fn === 'game_answer'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
+    const items = GQ.map(([pre, ans, post], i) => ({ pre, answer: ans, post, author: '지은이', given: a.p_answers[i] || '', ok: gnorm(a.p_answers[i]) === gnorm(ans) && gnorm(ans) !== '' }));
+    const n = items.filter(x => x.ok).length; t.done = true; t.passed = n >= 4; const out = { correct: n, passed: n >= 4, items, stage: t.stage };
+    if (n < 4) return { data: { ...out, result: 'fail' }, error: null };
+    if (!uid) return { data: { ...out, result: 'need_signup' }, error: null };
+    return { data: { ...out, ...win(t) }, error: null }; }
+  if (fn === 'game_claim_guest'){ const t = G.attempts[a.p_attempt]; if (!t || t.uid || !t.passed) return { data: { error: 'invalid' }, error: null }; grant();
+    const ch = G.chances.find(c => c.uid === uid && c.source === 'first' && !c.used); if (!ch) return { data: { error: 'used' }, error: null }; ch.used = true; t.uid = uid; t.stage = 1;
+    return { data: { correct: 4, passed: true, stage: 1, ...win(t) }, error: null }; }
+  if (fn === 'game_win_claim'){ const w = G.wins.find(x => x.id === a.p_win && x.uid === uid); if (!w) return { error: { message: '당첨 내역을 찾을 수 없어요' } };
+    if (!/^01[016789]\d{7,8}$/.test(String(a.p_phone || '').replace(/\D/g, ''))) return { error: { message: 'P0001: 휴대폰 번호를 확인해 주세요' } };
+    w.claimed_at = new Date().toISOString(); w.phone = a.p_phone; return { data: 'ok', error: null }; }
+  if (fn === 'game_admin') return { data: { open: String(G.open), today: { started: 0, answered: 0, passed: 0, guests: 0 }, all: { started: 0, answered: 0, passed: 0, players: 0 }, todo: [], items: [], questions: [] }, error: null };
+  if (fn === 'game_admin_open'){ G.open = !!a.p_open; return { error: null }; }
+  return { error: null };
+}
 function reviewReward(r){   // 서버의 독후감 포인트 트리거 흉내 (24_review_points.sql)
   const isbn = r.data?.isbn, len = String(r.data?.body || '').replace(/<[^>]*>/g, '').replace(/\s|&nbsp;/g, '').length, day = new Date().toDateString();
   if (r.status !== 'pub' || r.vis !== 'all' || !isbn || len < 200) return;
@@ -79,6 +110,7 @@ function rpc(fn, a, uid){
   if (fn === 'send_order'){ const o = DB.orders.find(x => x.id === a.oid && x.seller === uid && x.status === 'paid'); if (!o) return { error: { message: '바꿀 수 없는 주문' } };
     if (o.buyback && !String(a.p_ship || '').trim()) return { error: { message: '송장 번호를 적어 주세요' } }; if (a.p_ship) o.ship_no = a.p_ship.trim(); o.status = 'sent'; return { error: null }; }
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
+  if (fn.startsWith('game_')) return gameRpc(fn, a, uid);
   if (fn === 'my_invite_token'){ (DB.tokens ||= {}); DB.tokens[uid] ||= 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); return { data: DB.tokens[uid], error: null }; }
   if (fn === 'accept_invite_friend'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || (DB.tokens || {})[who.id] !== a.p_token) return { data: 'bad', error: null }; if (who.id === uid) return { data: 'self', error: null };
     const f = DB.friendships.find(x => (x.requester === who.id && x.addressee === uid) || (x.requester === uid && x.addressee === who.id));
