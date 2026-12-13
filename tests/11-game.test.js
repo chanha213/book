@@ -97,6 +97,12 @@ describe('책 제목 맞히기', () => {
     assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㅇㅅㅎ');
     await p.click('#gkSave'); await p.waitForTimeout(800);
     assert.equal(E.DB.game.qs.length, 2); assert.equal(E.DB.game.qs[1].img, null);
+    // 나올 순서: 목록에서 바로 1번 자리로, 고치기 화면에서는 칩으로
+    await p.selectOption('[data-gkslot="101"]', '1'); await p.waitForTimeout(600);
+    assert.equal(E.DB.game.qs[1].slot, 1);
+    await p.click('[data-gked="100"]'); await p.waitForTimeout(300); await p.click('[data-gks="5"]'); await p.click('#gkSave'); await p.waitForTimeout(800);
+    assert.equal(E.DB.game.qs[0].slot, 5);
+    assert.match(await text(p, '#gkList'), /1번 1개 · 2번 0개 · 3번 0개 · 4번 0개 · 5번 1개/);
     assert.deepEqual(E.errors, []);
   });
 });
