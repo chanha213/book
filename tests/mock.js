@@ -73,7 +73,11 @@ function gameRpc(fn, a, uid){
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
   if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post, hint] = GQ[k], tt = GT[t.tier]; t.issued[k] ||= Date.now();
-    return { data: { idx: k + 1, total: 5, img: null, pre, post, author: '지은이', len: tt.show_len ? ans.length : null, hint: tt.hints ? hint.slice(0, tt.hints) : null, secs: tt.secs, left: tt.secs ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : null }, error: null }; }
+    t.hinted ||= []; const used = t.hinted.includes(k);
+    return { data: { idx: k + 1, total: 5, img: null, pre, post, author: '지은이', hints: tt.hints, hints_left: Math.max(0, tt.hints - t.hinted.length), ...(used ? { hint, len: ans.replace(/\s/g, '').length } : {}), secs: tt.secs, left: tt.secs ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : null }, error: null }; }
+  if (fn === 'game_hint'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; const k = t.idx, tt = GT[t.tier]; t.hinted ||= [];
+    if (!t.hinted.includes(k)){ if (t.hinted.length >= tt.hints) return { data: { error: 'no_hint' }, error: null }; t.hinted.push(k); }
+    const [, ans, , hint] = GQ[k]; return { data: { hint, len: ans.replace(/\s/g, '').length, hints_left: Math.max(0, tt.hints - t.hinted.length) }, error: null }; }
   if (fn === 'game_reply'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post] = GQ[k], tt = GT[t.tier]; const late = !!tt.secs && Date.now() - t.issued[k] > (tt.secs + 2) * 1000 || !!G.forceLate;
     const ok = !late && gnorm(a.p_answer) !== '' && gnorm(a.p_answer) === gnorm(ans); t.oks[k] = ok; t.idx++; const n = t.oks.filter(Boolean).length;

@@ -1156,3 +1156,8 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-play.typing .gm-stage{order:4}
 .gm .gm-play.typing .gm-cover{width:auto!important;max-width:210px;max-height:max(140px,calc(var(--gm-vh,100vh) - 280px))}
 .gm .gm-play.typing + .gm-cta{position:static;background:none;box-shadow:none}
+/* 게임: 힌트 보기 버튼 (쓸지 말지 골라요) */
+.gm .gm-hintbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px dashed #2A56C6;background:#fff;color:#1D3F8F;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.gm .gm-hintbtn small{font-size:12px;font-weight:600;color:#5B6B8C}
+.gm .gm-hintbtn:disabled{border-color:var(--line);color:var(--mute);cursor:default}
+.gm .gm-hintbtn:disabled small{color:var(--mute)}

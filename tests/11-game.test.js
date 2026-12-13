@@ -25,7 +25,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('가입 전: 난이도 → 간식 → 한 문제씩, 쉬움은 글자 칸 · 초성 전부 · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
+  it('가입 전: 난이도 → 간식 → 한 문제씩, 힌트는 눌러야 초성 + 글자 수(쉬움 3번) · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ hash: '#game' });
     assert.equal(await p.evaluate(() => location.hash), '#game');
@@ -34,12 +34,17 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '.gm-stages li.on'), /1단계/, '가입 전인데 1단계가 아니에요');
     assert.ok(await p.locator('.gm-go').isDisabled(), '난이도를 안 골랐는데 다음으로 가져요');
     await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.locator('.gm-boxes span').count(), 3, '쉬움인데 글자 칸이 안 보여요');
-    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/);
+    assert.equal(await p.locator('.gm-hint').count(), 0, '힌트를 안 눌렀는데 초성이 보여요');
+    assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트를 안 눌렀는데 글자 칸이 보여요');
+    assert.match(await text(p, '#gmHint'), /3번 남음/);
+    await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
+    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
+    assert.equal(await p.locator('.gm-boxes span').count(), 3, '힌트를 썼는데 글자 칸이 안 보여요');
     assert.equal(await p.locator('.gm-timer').count(), 0, '쉬움인데 타이머가 있어요');
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
     assert.match(await text(p, '.gm-verdict'), /정답!/); assert.match(await text(p, '.gm-ans'), /죽고 싶지만 떡볶이는 먹고 싶어/);
-    await p.click('#gmNext');
+    await p.click('#gmNext'); await p.waitForSelector('#gmHint');
+    assert.match(await text(p, '#gmHint'), /2번 남음/, '힌트 남은 횟수가 줄지 않았어요');
     await play(p, RIGHT.slice(1));
     assert.match(await text(p, '#gameBody'), /4개 맞혔어요/);
     assert.equal(await p.locator('.gm-share .th i.ok').count(), 4, '결과 카드에 맞힌 표시가 없어요');
@@ -48,12 +53,12 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('어려움: 글자 수 숨김 · 첫 글자 초성 · 타이머 · 시간이 지나면 오답, 붙여넣기 막기, 다른 탭에 다녀오면 흐리게', async () => {
+  it('어려움: 힌트 1번 · 타이머 · 시간이 지나면 오답, 붙여넣기 막기, 다른 탭에 다녀오면 흐리게', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
     await pick(p, 'hard', 'jjapa'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.locator('.gm-boxes').count(), 0, '어려움인데 글자 칸이 보여요');
-    assert.equal((await text(p, '.gm-hint')).trim(), '초성 ㄸ');
+    assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트 전인데 글자 칸이 보여요');
+    assert.match(await text(p, '#gmHint'), /1번 남음/);
     assert.equal(await p.locator('.gm-timer').count(), 1);
     assert.match(await text(p, '#gmSec'), /1[01]초/);
     await p.click('#gmAns'); await p.waitForTimeout(100);   // 입력하면(키보드) 입력칸이 문제 위로 올라가요
@@ -64,10 +69,14 @@ describe('책 제목 맞히기', () => {
     await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
     assert.equal(await p.locator('#gmUnblur').count(), 1, '다른 곳에 다녀왔는데 흐려지지 않았어요');
     await p.click('#gmUnblur'); assert.equal(await p.locator('#gmUnblur').count(), 0);
+    await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
+    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
     E.DB.game.forceLate = true;   // 서버가 늦었다고 판정
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
     assert.match(await text(p, '.gm-verdict'), /시간 초과/);
     assert.equal(await p.locator('.gm-dot.no').count(), 1);
+    await p.click('#gmNext'); await p.waitForSelector('#gmAns');
+    assert.ok(await p.locator('#gmHint').isDisabled(), '어려움인데 힌트를 두 번 쓸 수 있어요');
     assert.deepEqual(E.errors, []);
   });
 

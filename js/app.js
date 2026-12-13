@@ -1082,7 +1082,7 @@ async function coverFlow(canvas, size){
 }
 
 /* 제목·저자로 검색: 카카오(키가 있으면) + Google Books, ISBN이 있는 책만 */
-const isbn13Of = s => (String(s || '').split(/\s+/).map(normalize).find(Boolean)) || null;
+const isbn13Of = s => { const t = String(s || '').split(/\s+/); return t.filter(x => x.replace(/\D/g, '').length === 13).map(normalize).find(Boolean) || t.map(normalize).find(Boolean) || null; };   // 카카오 "10자리 13자리": 13자리 먼저 (979 책을 978로 바꾸지 않게)
 async function searchText(q){
   const out = [], seen = new Set();
   const add = b => { if (b.isbn && !seen.has(b.isbn)){ seen.add(b.isbn); out.push(b); } };
@@ -5181,10 +5181,10 @@ const GM_SNACK = {"chupa": "<rect x=\"38\" y=\"40\" width=\"4\" height=\"30\" rx
 const gmSnack = (k, s = 40) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 80 80">${GM_SNACK[k] || ''}</svg>`;
 let gm = { st: null, feed: [], step: 'tier', tier: null, item: null, run: null, q: null, rev: null, fin: null, marks: [], busy: false, hide: false }, gmOpen = null, gmTick = 0;
 const GM_TIER = {
-  easy: { c: ['#E1F2EA', '#1F6B47', '#1F7A4D'], bars: 1, rule: '초성 전부 · 시간 제한 없음 · 글자 수 보여요' },
-  normal: { c: ['#DDE7FA', '#1D3F8F', '#2A56C6'], bars: 2, rule: '초성 절반 · 문제당 15초' },
-  hard: { c: ['#FBE3E6', '#A1263A', '#C42D45'], bars: 3, rule: '첫 글자 초성만 · 문제당 10초' },
-  review: { c: ['#FBEBD3', '#7A4A0C', '#B26A12'], pen: true, rule: '초성 없음 · 문제당 10초' } };
+  easy: { c: ['#E1F2EA', '#1F6B47', '#1F7A4D'], bars: 1, rule: '힌트 3번 · 시간 제한 없음' },
+  normal: { c: ['#DDE7FA', '#1D3F8F', '#2A56C6'], bars: 2, rule: '힌트 2번 · 문제당 15초' },
+  hard: { c: ['#FBE3E6', '#A1263A', '#C42D45'], bars: 3, rule: '힌트 1번 · 문제당 10초' },
+  review: { c: ['#FBEBD3', '#7A4A0C', '#B26A12'], pen: true, rule: '힌트 없음 · 문제당 10초' } };
 const GM_X = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>';
 const GM_BACK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const GM_CLOCK = c => `<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" fill="#FFFFFF"/><path d="M12 7.5V12l3 2"/></svg>`;
@@ -5282,6 +5282,7 @@ function gmRules(st){
     <ul><li>${end ? `${end.getMonth() + 1}월 ${end.getDate()}일 0시 전까지 열려요. ` : ''}5문제 중 4문제 이상 맞히면 고른 간식을 드려요(추첨 없음).</li>
       <li>상품은 하루 수량이 정해져 있고, 수량은 화면에 그대로 보여 드려요. ${(st.items || []).map(i => `${esc(i.label)} 하루 ${i.daily ?? '-'}개`).join(' · ')}</li>
       <li>시작하면 간식 1개를 10분 동안 맡아 둬요. 제한시간은 서버 시각으로 재고, 시간이 지나면 오답이에요. 띄어쓰기 · 문장부호는 무시해요.</li>
+      <li>힌트는 한 판에 쉬움 3번 · 보통 2번 · 어려움 1번 쓸 수 있어요(독서록은 없어요). 누르면 그 문제의 초성과 글자 수가 보이고, 시간은 그대로 가요.</li>
       <li>문제를 푸는 동안 다른 앱이나 탭으로 가면 문제가 흐려지고, 시간은 계속 가요.</li>
       <li>당첨되면 2일 안에 받기를 눌러야 해요. 만 14세 이상만 받을 수 있어요. 독서록 상품은 독서록을 확인한 뒤 보내요.</li>
       <li>휴대폰 번호는 상품을 보내는 데만 쓰고 30일 뒤에 지워요. 여러 계정 · 자동 참여 · 베낀 독서록은 당첨을 취소할 수 있어요.</li></ul></details>`;
@@ -5317,7 +5318,8 @@ function drawGameQ(){
       : `<div class="gm-easy">${GM_CLOCK('#1F7A4D').replace('width="26" height="26"', 'width="18" height="18"')}쉬움은 시간 제한이 없어요. 천천히 생각해요</div>`}
     <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 210, '책 표지 (단어 하나를 가렸어요)') : sentence}
       ${gm.hide ? `<button type="button" class="gm-blur" id="gmUnblur"><span class="ic">${GM_CLOCK('#B26A12').replace('width="26" height="26"', 'width="32" height="32"')}</span><b>다른 곳에 다녀왔네요</b><small>시간은 계속 가고 있어요<br>누르면 문제가 다시 보여요</small></button>` : ''}</div>
-    <div class="gm-hints">${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}${easyLen ? `<span class="gm-len">${easyLen}글자</span>` : ''}${q.author ? `<small>${esc(q.author)} 지음</small>` : ''}</div>
+    <div class="gm-hints">${q.hint || q.len ? `${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}`
+      : q.hints ? `<button type="button" class="gm-hintbtn" id="gmHint" ${q.hints_left ? '' : 'disabled'}>힌트 보기 <small>초성 + 글자 수 · ${q.hints_left ? `${q.hints_left}번 남음` : '다 썼어요'}</small></button>` : ''}${q.author ? `<small>${esc(q.author)} 지음</small>` : ''}</div>
     ${easyLen ? `<label class="gm-boxes">${[...Array(easyLen)].map((_, i) => `<span class="${[...gm.q.ans][i] ? 'on' : ''}">${esc([...gm.q.ans][i] || '')}</span>`).join('')}<input id="gmAns" value="${esc(q.ans)}" aria-label="가려진 단어 (${easyLen}글자)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
       : `<label class="gm-input${q.ans.trim() ? ' on' : ''}"><input id="gmAns" value="${esc(q.ans)}" placeholder="?" aria-label="가려진 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}</div>
     ${gmCta(q.ans.trim() ? '확인' : '단어를 적어 주세요', 'id="gmOk"', !q.ans.trim())}`;
@@ -5462,6 +5464,15 @@ $('gameBody').addEventListener('click', async e => {
   const it = e.target.closest('[data-gmitem]'); if (it){ if (it.getAttribute('aria-disabled')) return toast('오늘 다 나간 간식이에요'); gm.item = it.dataset.gmitem; return drawGame(); }
   const jp = e.target.closest('[data-gmjump]'); if (jp) return $(jp.dataset.gmjump)?.scrollIntoView({ behavior: 'smooth' });
   if (e.target.closest('#gmStart')) return gmBegin();
+  if (e.target.closest('#gmHint')){   // 힌트 쓰기: 이 문제의 초성 + 글자 수 (한 판에 정해진 횟수만)
+    if (gm.busy || !gm.q) return; gm.busy = true;
+    const { data, error } = await sb.rpc('game_hint', { p_attempt: gm.run.attempt }); gm.busy = false;
+    if (!gm.q) return;
+    if (error || data?.error) return toast(data?.error === 'no_hint' ? '힌트를 다 썼어요' : '힌트를 불러오지 못했어요');
+    Object.assign(gm.q, { hint: data.hint, len: data.len, hints_left: data.hints_left });
+    if (gm.q.len) gm.q.ans = [...gm.q.ans.replace(/\s/g, '')].slice(0, gm.q.len).join('');
+    drawGame(); return $('gmAns')?.focus();
+  }
   if (e.target.closest('#gmUnblur')){ gm.hide = false; const end = gm.q.end; drawGameQ(); gm.q.end = end; return $('gmAns')?.focus(); }
   if (e.target.closest('#gmOk')) return gmReply(false);
   if (e.target.closest('#gmQuit')){ if (!confirm('그만할까요? 이 도전은 다시 할 수 없어요')) return; gm.run = null; gm.q = null; gm.rev = null; gm.step = 'tier'; await gmLoad(); return drawGame(); }
