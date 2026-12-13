@@ -5341,6 +5341,8 @@ async function renderGmake(){
 }
 function gkPrev(){
   const f = gk.form, el = $('gkPrev'); if (!el) return;
+  if (gk.bm || gk.edit?.img){ el.innerHTML = `<span class="n">미리보기 · 문제 화면</span><span class="t" style="text-align:center">가린 표지 아래 빈칸 <u>${'○'.repeat(Math.max(1, [...(f.answer || '')].length))}</u></span>
+    <span class="meta"><span>${esc(f.author || '')}</span><span>힌트 ${esc(f.hint || '없음')}</span></span>`; return; }
   el.innerHTML = `<span class="n">미리보기 · 문제 화면</span><span class="t">${esc(f.pre || '')}<u style="display:inline-block;min-width:3em;text-align:center">${'○'.repeat(Math.max(1, [...(f.answer || '')].length))}</u>${esc(f.post || '')}</span>
     <span class="meta"><span>${esc(f.author || '')}</span><span>힌트 ${esc(f.hint || '없음')}</span></span>`;
 }
@@ -5356,8 +5358,8 @@ function drawGmake(){
       <div class="acts" style="margin:0"><button class="sbtn ghostb" id="gkUndo">하나 되돌리기</button><button class="sbtn ghostb" id="gkClear">모두 지우기</button>${e?.img ? '<button class="sbtn ghostb" id="gkKeep">원래 표지</button>' : ''}</div></div>`
       : e?.img ? `<div class="gm-card"><h3>2. 지금 표지</h3><img class="gm-img" src="${esc(photoUrl(e.img))}" alt=""></div>` : ''}
     <div class="gm-card"><h3>${n}. 문제 · 정답 · 힌트</h3>
-      ${GK_F.map(([k, ph, max]) => `<input class="inp" data-gkf="${k}" maxlength="${max}" value="${esc(f[k] || '')}" placeholder="${ph}" aria-label="${ph.split(' (')[0].split(' ·')[0]}">`).join('')}
-      <small style="color:var(--mute);line-height:1.6">초성 힌트는 정답을 적으면 자동으로 채워요. 고쳐 써도 되고, 비우면 힌트 없이 나가요. 빈칸 앞뒤 문장에 띄어쓰기를 그대로 넣어 주세요. 채점할 때 띄어쓰기 · 문장부호는 무시해요.</small>
+      ${GK_F.filter(([k]) => !(hasImg && (k === 'pre' || k === 'post'))).map(([k, ph, max]) => `<input class="inp" data-gkf="${k}" maxlength="${max}" value="${esc(f[k] || '')}" placeholder="${ph}" aria-label="${ph.split(' (')[0].split(' ·')[0]}">`).join('')}
+      <small style="color:var(--mute);line-height:1.6">초성 힌트는 정답을 적으면 자동으로 채워요. 고쳐 써도 되고, 비우면 힌트 없이 나가요. ${hasImg ? '제목의 나머지는 표지에 보이니까 정답만 적으면 돼요.' : '표지 없이 만들 때는 빈칸 앞뒤 문장에 띄어쓰기를 그대로 넣어 주세요.'} 채점할 때 띄어쓰기 · 문장부호는 무시해요.</small>
       <div class="gm-q" id="gkPrev"></div>
       <button class="sbtn" id="gkSave">${e ? '고친 내용 저장' : '문제 저장'}</button></div>
     <div class="gm-card" id="gkList"><h3>만든 문제</h3><small>불러오는 중…</small></div>`;
@@ -5445,7 +5447,8 @@ $('gmakeBody').addEventListener('click', async e => {
         img = `${sbUser.id}/game/${crypto.randomUUID()}.jpg`;
         const up = await sb.storage.from('photos').upload(img, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
       }
-      const { error } = await sb.rpc('game_q_save', { p: { id: ed2?.id || null, img, pre: f.pre || '', answer: ans, post: f.post || '', hint: (f.hint || '').trim(),
+      const cover = !!(gk.bm || ed2?.img);   // 표지 문제는 제목이 표지에 보이니까 앞뒤 문장을 비워요
+      const { error } = await sb.rpc('game_q_save', { p: { id: ed2?.id || null, img, pre: cover ? '' : f.pre || '', answer: ans, post: cover ? '' : f.post || '', hint: (f.hint || '').trim(),
         alts: (f.alts || '').split(',').map(s => s.trim()).filter(Boolean), title: (f.title || '').trim(), author: (f.author || '').trim(), isbn: gk.book?.isbn || null } });
       if (error) throw error;
       toast(ed2 ? `${ed2.id}번 문제를 고쳤어요` : '문제를 저장했어요');

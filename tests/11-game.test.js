@@ -84,12 +84,13 @@ describe('책 제목 맞히기', () => {
     // 만든 문제 고치기: 힌트 · 빈칸 앞뒤 문장을 바꾸고, 표지는 그대로
     await p.click('[data-gked="100"]'); await p.waitForTimeout(300);
     assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㄸㅂㅇ');
-    await p.fill('[data-gkf="hint"]', 'ㄸ'); await p.fill('[data-gkf="pre"]', '죽고 싶지만 '); await p.fill('[data-gkf="post"]', '는 먹고 싶어');
+    assert.equal(await p.locator('[data-gkf="pre"]').count(), 0, '표지 문제인데 빈칸 앞 문장 칸이 보여요');
+    await p.fill('[data-gkf="hint"]', 'ㄸ');
     await p.fill('[data-gkf="answer"]', '떡볶이'); assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㄸ', '고친 힌트를 정답이 덮어썼어요');
-    assert.match(await text(p, '#gkPrev'), /죽고 싶지만 ○○○는 먹고 싶어/);
+    assert.match(await text(p, '#gkPrev'), /빈칸 ○○○/);
     await p.click('#gkSave'); await p.waitForTimeout(800);
     const ed = E.rpcLog.filter(r => r.fn === 'game_q_save').pop().a.p;
-    assert.equal(ed.id, 100); assert.equal(ed.hint, 'ㄸ'); assert.equal(ed.pre, '죽고 싶지만 '); assert.equal(ed.img, null, '표지를 안 바꿨는데 새 그림을 보냈어요');
+    assert.equal(ed.id, 100); assert.equal(ed.hint, 'ㄸ'); assert.equal(ed.pre, ''); assert.equal(ed.img, null, '표지를 안 바꿨는데 새 그림을 보냈어요');
     assert.equal(E.DB.game.qs[0].img, call.a.p.img);
     // 표지 없이 문장만으로 새 문제
     await p.fill('[data-gkf="pre"]', '하마터면 '); await p.fill('[data-gkf="answer"]', '열심히'); await p.fill('[data-gkf="post"]', ' 살 뻔했다');
