@@ -1203,3 +1203,14 @@ html.gm-lock,html.gm-lock body{overflow:hidden;overscroll-behavior:none}
 .gm .gad-chk{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
 .gm .gad-chk span{width:20px;height:20px;border-radius:6px;border:2px solid #C3CDD8;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;box-sizing:border-box}
 .gm .gad-chk[aria-checked="true"]{border-color:#9DC9B0;background:#F3FAF5;color:#1F6B47}.gm .gad-chk[aria-checked="true"] span{background:#1F7A4D;border-color:#1F7A4D}
+/* 게임: 시작 카운트다운 · 힌트 띄어쓰기 · 글자 칸 띄어쓰기 */
+.gm .gm-count-wrap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 20px;pointer-events:none}
+.gm .gm-count{width:64px;height:64px;border-radius:32px;background:rgba(14,22,33,.78);color:#fff;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gm .gm-introtip{margin:0;max-width:340px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;text-align:center}
+.gm .gm-introtip b{font-size:15px;color:var(--ink)}.gm .gm-introtip small{font-size:13px;color:var(--mute);line-height:1.5}
+.gm .gm-hint b{font-weight:800}.gm .gm-sp{display:inline-block;width:.9em}
+.gm .gm-free{font-size:12px;color:#1F6B47;font-weight:700}
+.gm .gm-boxes .gap{flex:none;width:10px}
+.gm .gm-qv:not(.intro) .gm-count-wrap{display:none}
+.gm .gm-qinfo .gm-hints{flex-wrap:nowrap;min-width:0}.gm .gm-qinfo .gm-free{white-space:nowrap}.gm .gm-sec{white-space:nowrap}
+.gm .gm-qinfo .gm-hint,.gm .gm-qinfo .gm-len{white-space:nowrap;flex:none}

@@ -73,13 +73,13 @@ function gameRpc(fn, a, uid){
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
   if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post, hint] = GQ[k], tt = GT[t.tier]; const started = !!t.issued[k];   // 시간은 game_go(키보드가 열린 뒤)부터
-    t.hinted ||= []; const used = t.hinted.includes(k);
-    return { data: { idx: k + 1, total: 5, img: null, pre, post, author: '지은이', hints: tt.hints, hints_left: Math.max(0, tt.hints - t.hinted.length), ...(used ? { hint, len: ans.replace(/\s/g, '').length } : {}), secs: tt.secs, started, left: tt.secs ? (started ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : tt.secs) : null }, error: null }; }
+    t.hinted ||= []; const used = k === 0 || t.hinted.includes(k);   // 첫 문제는 초성 무료
+    return { data: { idx: k + 1, total: 5, img: null, pre, post, author: '지은이', hints: tt.hints, hints_left: Math.max(0, tt.hints - t.hinted.length), ...(used ? { hint, len: ans.replace(/\s/g, '').length, ...(k === 0 ? { free_hint: true } : {}) } : {}), secs: tt.secs, started, left: tt.secs ? (started ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : tt.secs) : null }, error: null }; }
   if (fn === 'game_go' || fn === 'game_resume'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; const k = t.idx, tt = GT[t.tier];
     (G.calls ||= []).push(fn); if (fn === 'game_go') t.issued[k] ||= Date.now(); else if (t.issued[k]) t.issued[k] += Math.min(a.p_away_ms || 0, 60000);
     return { data: { left: tt.secs && t.issued[k] ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : null }, error: null }; }
   if (fn === 'game_hint'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; const k = t.idx, tt = GT[t.tier]; t.hinted ||= [];
-    if (!t.hinted.includes(k)){ if (t.hinted.length >= tt.hints) return { data: { error: 'no_hint' }, error: null }; t.hinted.push(k); }
+    if (k > 0 && !t.hinted.includes(k)){ if (t.hinted.length >= tt.hints) return { data: { error: 'no_hint' }, error: null }; t.hinted.push(k); }
     const [, ans, , hint] = GQ[k]; return { data: { hint, len: ans.replace(/\s/g, '').length, hints_left: Math.max(0, tt.hints - t.hinted.length) }, error: null }; }
   if (fn === 'game_reply'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post] = GQ[k], tt = GT[t.tier]; t.issued[k] ||= Date.now(); const late = !!tt.secs && Date.now() - t.issued[k] > (tt.secs + 2) * 1000 || !!G.forceLate;
@@ -209,6 +209,7 @@ const BOOKS = {
 
 // 브라우저 안에서 실행: window.supabase.createClient를 가짜로 바꿔요. 실제 처리는 __q / __rpc(노드 쪽)가 해요.
 const MOCK = () => {
+  window.__GM_INTRO_MS = 600;   // 게임 시작 카운트다운(실제 4초)을 테스트에서는 짧게
   const uid = () => JSON.parse(localStorage.getItem('__sess') || 'null')?.user?.id;
   function q(table){ const spec = { table, filters: [], op: 'select' };
     const exec = () => window.__q(spec, uid());

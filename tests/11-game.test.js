@@ -25,7 +25,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('가입 전: 난이도 → 간식 → 한 문제씩, 힌트는 눌러야 초성 + 글자 수(쉬움 3번) · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
+  it('가입 전: 난이도 → 간식 → 한 문제씩, 첫 문제는 초성 무료 · 그다음은 힌트를 눌러야(쉬움 3번) · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ hash: '#game' });
     assert.equal(await p.evaluate(() => location.hash), '#game');
@@ -33,18 +33,18 @@ describe('책 제목 맞히기', () => {
     assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '1단계(가입 전)인데 독서록 난이도가 보여요');
     assert.match(await text(p, '.gm-stages li.on'), /1단계/, '가입 전인데 1단계가 아니에요');
     assert.ok(await p.locator('.gm-go').isDisabled(), '난이도를 안 골랐는데 다음으로 가져요');
-    await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.locator('.gm-hint').count(), 0, '힌트를 안 눌렀는데 초성이 보여요');
-    assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트를 안 눌렀는데 글자 칸이 보여요');
-    assert.match(await text(p, '#gmHint'), /3번 남음/);
-    await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
-    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
-    assert.equal(await p.locator('.gm-boxes span').count(), 3, '힌트를 썼는데 글자 칸이 안 보여요');
+    await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmCount');
+    assert.match(await text(p, '.gm-introtip'), /힌트 사용을 권장해요/, '첫 문제에 힌트 권장 안내가 없어요');
+    await p.waitForSelector('#gmAns');
+    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/, '첫 문제인데 초성이 안 보여요'); assert.match(await text(p, '.gm-len'), /3글자/);
+    assert.equal(await p.locator('#gmHint').count(), 0);
+    assert.equal(await p.locator('.gm-boxes span').count(), 3, '첫 문제인데 글자 칸이 안 보여요');
     assert.equal(await p.locator('.gm-timer').count(), 0, '쉬움인데 타이머가 있어요');
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
     assert.match(await text(p, '.gm-verdict'), /맞혔어요/); assert.match(await text(p, '.gm-ans'), /죽고 싶지만 떡볶이는 먹고 싶어/);
     await p.click('#gmNext'); await p.waitForSelector('#gmHint');
-    assert.match(await text(p, '#gmHint'), /2번 남음/, '힌트 남은 횟수가 줄지 않았어요');
+    assert.equal(await p.locator('.gm-hint').count(), 0, '두 번째 문제는 힌트를 눌러야 초성이 보여요');
+    assert.match(await text(p, '#gmHint'), /3번 남음/, '첫 문제 무료 힌트가 횟수를 썼어요');
     await play(p, RIGHT.slice(1));
     assert.match(await text(p, '#gameBody'), /4개 맞혔어요/);
     assert.equal(await p.locator('.gm-res .gm-st.ok').count(), 4, '결과 목록에 맞힌 표시가 없어요');
@@ -57,16 +57,17 @@ describe('책 제목 맞히기', () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
     await pick(p, 'hard', 'jjapa'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트 전인데 글자 칸이 보여요');
-    assert.match(await text(p, '#gmHint'), /1번 남음/);
     assert.ok(await p.locator('#gmQ.intro').count(), '시작할 때 표지를 크게 보여주지 않았어요');
+    assert.match(await text(p, '#gmCount'), /^\d$/, '카운트다운이 없어요');
+    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/, '첫 문제인데 초성이 안 보여요');
     assert.match(await text(p, '#gmSec'), /^10초$/, '키보드가 열리기 전인데 시간이 가요');
     assert.ok(!(E.DB.game.calls || []).includes('game_go'), '표지를 보여주는 중인데 시간을 시작했어요');
     await p.waitForTimeout(1900);   // 0.7초 뒤 줄어들고 → 커서 → (키보드) → 시작
     assert.equal(await p.locator('#gmQ.intro').count(), 0);
+    assert.equal(await p.locator('#gmCount').count(), 0, '카운트다운이 끝났는데 남아 있어요');
     assert.equal(await p.evaluate(() => document.activeElement?.id), 'gmAns', '입력칸에 커서가 가지 않았어요');
     assert.ok(E.DB.game.calls.includes('game_go'), '시간을 시작하지 않았어요');
-    const [inTop, stBot, qBot, inBot] = await p.evaluate(() => [document.querySelector('.gm-input').getBoundingClientRect().top, document.querySelector('.gm-stage').getBoundingClientRect().bottom, document.getElementById('gmQ').getBoundingClientRect().bottom, document.querySelector('.gm-qbar').getBoundingClientRect().bottom]);
+    const [inTop, stBot, qBot, inBot] = await p.evaluate(() => [document.querySelector('.gm-qbar label').getBoundingClientRect().top, document.querySelector('.gm-stage').getBoundingClientRect().bottom, document.getElementById('gmQ').getBoundingClientRect().bottom, document.querySelector('.gm-qbar').getBoundingClientRect().bottom]);
     assert.ok(inTop >= stBot, '입력칸이 표지 아래에 있지 않아요'); assert.ok(qBot - inBot < 20, '입력칸이 화면(키보드) 바로 위에 붙어 있지 않아요');
     const pasted = await p.evaluate(() => { const i = document.getElementById('gmAns'); const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); i.dispatchEvent(ev); return ev.defaultPrevented; });
     assert.ok(pasted, '붙여넣기를 막지 않았어요');
@@ -79,13 +80,18 @@ describe('책 제목 맞히기', () => {
     await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
     assert.equal(await p.locator('#gmUnblur').count(), 0, '흐림은 한 판에 한 번만이어야 해요');
     await p.evaluate(() => dispatchEvent(new Event('focus'))); await p.waitForTimeout(200);
-    await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
-    assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
     E.DB.game.forceLate = true;   // 서버가 늦었다고 판정
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
     assert.match(await text(p, '.gm-verdict'), /시간이 지났어요/);
     assert.equal(await p.locator('.gm-dot.no').count(), 1);
-    await p.click('#gmNext'); await p.waitForSelector('#gmAns');
+    E.DB.game.forceLate = false;
+    await p.click('#gmNext'); await p.waitForSelector('#gmHint');   // 두 번째 문제: 힌트를 눌러야
+    assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트 전인데 글자 칸이 보여요');
+    assert.match(await text(p, '#gmHint'), /1번 남음/);
+    await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
+    assert.match(await text(p, '.gm-hint'), /ㅇㅅㅎ/); assert.match(await text(p, '.gm-len'), /3글자/);
+    await p.fill('#gmAns', 'x'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
+    await p.click('#gmNext'); await p.waitForSelector('#gmHint');
     assert.ok(await p.locator('#gmHint').isDisabled(), '어려움인데 힌트를 두 번 쓸 수 있어요');
     assert.deepEqual(E.errors, []);
   });
