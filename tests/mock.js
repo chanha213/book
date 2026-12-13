@@ -56,18 +56,19 @@ const gnorm = s => String(s || '').replace(/[\s.,!?·'"]/g, '').toLowerCase();
 function gameRpc(fn, a, uid){
   const G = (DB.game ||= { open: false, attempts: {}, chances: [], wins: [] });
   G.left ||= Object.fromEntries(GI.map(([k]) => [k, 5]));
-  const grant = () => { for (const [st, src] of [[1, 'first'], [2, 'signup']]) if (!G.chances.some(c => c.uid === uid && c.source === src)) G.chances.push({ uid, stage: st, source: src, used: false }); };
+  const grant = () => { for (const [st, src] of [[1, 'first'], [2, 'signup'], ...(G.hasReview ? [[3, 'review']] : [])]) if (!G.chances.some(c => c.uid === uid && c.source === src)) G.chances.push({ uid, stage: st, source: src, used: false }); };
   const award = t => { if (G.left[t.item] <= 0) return { result: 'soldout' }; G.left[t.item]--; const [, label, tier] = GI.find(x => x[0] === t.item);
     const w = { id: 'w' + seq++, uid, item: t.item, label, value: 100, pick: false, stage: 1, review: tier === 'review', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; };
   if (fn === 'game_status'){ if (uid) grant(); const admin = !!DB.profiles.find(p => p.id === uid)?.is_official;
     return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', has_review: !!G.hasReview, chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
       wins: G.wins.filter(w => w.uid === uid), tiers: Object.values(GT), items: GI.map(([key, label, tier]) => ({ key, label, tier, value: 100, left: G.left[key], daily: 5 })) }, error: null }; }
   if (fn === 'game_feed') return { data: [], error: null };
-  if (fn === 'game_begin'){ if (!G.open) return { data: { error: 'closed' }, error: null };
+  if (fn === 'game_begin'){ const adm = !!DB.profiles.find(p => p.id === uid)?.is_official; if (!G.open && !adm) return { data: { error: 'closed' }, error: null };
     const it = GI.find(x => x[0] === a.p_item); if (!it) return { data: { error: 'no_item' }, error: null };
-    if (GT[it[2]].need_review && !G.hasReview) return { data: { error: 'need_review' }, error: null };
-    if (G.left[it[0]] <= 0) return { data: { error: 'soldout' }, error: null };
-    let ch = null; if (uid){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
+    const rv = !!GT[it[2]].need_review;   // 3단계 도전은 독서록에만, 1 · 2단계 도전은 나머지에만
+    if (rv && !adm && !G.chances.some(c => c.uid === uid && c.stage === 3 && !c.used)) return { data: { error: 'need_review' }, error: null };
+    if (G.left[it[0]] <= 0 && !adm) return { data: { error: 'soldout' }, error: null };
+    let ch = null; if (uid && !adm){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used && (c.stage === 3) === rv); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
     const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, item: it[0], tier: it[2], idx: 0, oks: [], issued: [] };
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
   if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };

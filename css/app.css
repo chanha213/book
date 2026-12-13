@@ -1140,3 +1140,11 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm-recv .gm-go{width:100%;min-height:54px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:800}.gm-recv .gm-go:disabled{background:#DCE3EA;color:#8793A0}
 .gm-recv.done{align-items:center;text-align:center}.gm-recv.done h3{margin:0}.gm-recv.done p{margin:0;color:var(--mute);line-height:1.6}
 .gm-recv .gm-bigic{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center}
+/* 게임 단계 1 · 2 · 3 */
+.gm .gm-stages{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gm .gm-stages li{border:1px solid #E3E6EC;border-radius:10px;padding:7px 8px;font-size:12px;color:#8A909C;line-height:1.35}
+.gm .gm-stages li b{display:block;font-size:11px}
+.gm .gm-stages li small{display:block;font-size:11px}
+.gm .gm-stages li.on{border-color:#2A56C6;background:#EEF3FD;color:#1C2B4A}
+.gm .gm-stages li.on b{color:#2A56C6}
+.gm .gm-stages li.done{color:#1F7A4D}

@@ -30,7 +30,8 @@ describe('책 제목 맞히기', () => {
     const p = await E.open({ hash: '#game' });
     assert.equal(await p.evaluate(() => location.hash), '#game');
     assert.match(await text(p, '.gm-chip'), /가입 없이 1번/);
-    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), 'true', '독서록 난이도가 잠기지 않았어요');
+    assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '1단계(가입 전)인데 독서록 난이도가 보여요');
+    assert.match(await text(p, '.gm-stages li.on'), /1단계/, '가입 전인데 1단계가 아니에요');
     assert.ok(await p.locator('.gm-go').isDisabled(), '난이도를 안 골랐는데 다음으로 가져요');
     await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmAns');
     assert.equal(await p.locator('.gm-boxes span').count(), 3, '쉬움인데 글자 칸이 안 보여요');
@@ -85,6 +86,38 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '.gm-chip'), /남은 도전 1번/);   // 회원가입 보너스
     await pick(p, 'easy', 'sour'); await play(p, ['x', 'x', 'x', 'x', 'x']);
     assert.match(await text(p, '#gameBody'), /0개 맞혔어요/);
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('단계: 1 · 2단계엔 독서록이 안 보이고, 독서록을 쓰면 3단계 도전은 독서록 간식에만 써요', async () => {
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
+    assert.match(await text(p, '.gm-stages li.on'), /1단계/);
+    assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '독서록을 안 썼는데 독서록 난이도가 보여요');
+    assert.match(await text(p, '.gm-chip'), /남은 도전 2번$/);
+    // 독서록을 쓰고 1 · 2단계 도전을 다 쓴 사람
+    E.DB.game.hasReview = true; E.DB.game.chances.forEach(c => { c.used = true; });
+    await p.evaluate(() => { location.hash = 'home'; }); await p.waitForTimeout(300); await p.evaluate(() => { location.hash = 'game'; }); await p.waitForTimeout(1500);
+    assert.match(await text(p, '.gm-stages li.on'), /3단계/);
+    assert.match(await text(p, '.gm-chip'), /독서록 1번/);
+    assert.equal(await p.getAttribute('[data-gmtier="easy"]', 'aria-disabled'), 'true', '1 · 2단계 도전이 없는데 쉬움이 열려 있어요');
+    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), null, '3단계 도전이 있는데 독서록이 잠겨 있어요');
+    await pick(p, 'review', 'banana'); await p.waitForSelector('#gmAns');
+    assert.ok(E.DB.game.chances.find(c => c.stage === 3).used, '3단계 도전을 쓰지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('운영자: 도전 횟수 없이 무제한 · 독서록도 바로 테스트', async () => {
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [], left: { banana: 0 } };
+    E.DB.profiles.push({ id: 'u-op', nick: '아서', friend_code: 'BOOK-000001', is_official: true });
+    const p = await E.open({ user: 'u-op', nick: '아서', hash: '#game', wait: 2000 });
+    assert.match(await text(p, '.gm-chip'), /무제한/);
+    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), null, '운영자인데 독서록이 잠겨 있어요');
+    for (let i = 0; i < 3; i++){
+      await pick(p, 'easy', 'chupa'); await play(p, ['x', 'x', 'x', 'x', 'x']);
+      assert.match(await text(p, '#gameBody'), /0개 맞혔어요/); await p.click('#gmBack'); await p.waitForTimeout(500);
+    }
+    await pick(p, 'review', 'banana'); await p.waitForSelector('#gmAns');
     assert.deepEqual(E.errors, []);
   });
 

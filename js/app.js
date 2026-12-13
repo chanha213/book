@@ -5197,7 +5197,8 @@ function gmBadge(tier, sm){
 const gmLeftN = it => it.left == null || it.left > 1e8 ? null : Math.max(0, it.left);
 const gmAgo = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4)); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 const gmLeftTime = t => { const h = Math.max(0, (new Date(t) - Date.now()) / 36e5); return h >= 24 ? `${Math.floor(h / 24)}일 ${Math.floor(h % 24)}시간` : `${Math.max(1, Math.floor(h))}시간`; };
-const gmChances = () => sbUser ? (gm.st?.chances || []).length : (store.get('gameGuest', null) ? 0 : 1);
+const gmChances = (rv = false) => gm.st?.admin ? 99 : sbUser ? (gm.st?.chances || []).filter(c => (c.stage === 3) === rv).length : rv ? 0 : (store.get('gameGuest', null) ? 0 : 1);   // 1 · 2단계 도전(쉬움 · 보통 · 어려움) / 3단계 도전(독서록)
+const gmStage = st => !sbUser ? 1 : st.has_review ? 3 : (st.chances || []).some(c => c.source === 'first') ? 1 : 2;
 const gmCta = (label, attrs = '', off = false) => `<div class="gm-cta"><button type="button" class="gm-go" ${attrs} ${off ? 'disabled' : ''}>${label}</button></div>`;
 async function renderGame(){
   const box = $('gameBody');
@@ -5230,29 +5231,31 @@ function drawGame(){
 function drawGameTier(){
   const st = gm.st || {}, box = $('gameBody');
   if (!st.open && !st.admin){ box.innerHTML = `<div class="gm-head"><a class="gm-ib" href="#home" aria-label="닫기">${GM_X}</a></div><div class="gm-h"><h1>책 제목 맞히기,<br>곧 열려요</h1><p>책 표지에서 가려진 한 단어를 맞히는 게임이에요. 열리면 홈에서 알려 드릴게요.</p></div>`; return; }
-  const n = gmChances(), used = new Set(st.used || []), ch = st.chances || [];
+  const adm = !!st.admin, n = gmChances(), nR = gmChances(true), used = new Set(st.used || []), ch = st.chances || [], stg = gmStage(st);
   const wins = (st.wins || []).filter(w => !w.claimed_at), won = (st.wins || []).filter(w => w.claimed_at);
   const nFriend = ch.filter(c => c.source === 'friend').length + (used.has('friend') ? 1 : 0);
-  const empty = sbUser && !n;
+  const empty = sbUser && !n && !nR;
+  const tiers = (st.tiers || []).filter(t => !t.need_review || adm || st.has_review);   // 3단계(독서록)는 독서록을 쓴 뒤에만 보여요
   box.innerHTML = `<div class="gm-head"><span></span><span class="gm-step"><b>1</b> / 2 · 난이도</span><a class="gm-ib" href="#home" aria-label="닫기">${GM_X}</a></div>
     ${!st.open ? '<p class="refund" style="margin:0"><b>운영자 미리보기</b> · 아직 닫혀 있어요. 맨 아래 운영 칸에서 열 수 있어요.</p>' : ''}
     ${wins.map(w => `<div class="gm-unclaimed fadeup">${gmSnack(w.item, 52)}<span class="grow"><b>${esc(w.label)}${josa(w.label, '을', '를')} 아직 안 받았어요</b><small>${gmLeftTime(w.expires_at)} 안에 받아 주세요</small></span><button type="button" data-gmclaim="${w.id}">받기</button></div>`).join('')}
     <div class="gm-h"><h1>${empty ? '오늘 도전을 다 썼어요' : '얼마나 어렵게<br>도전할까요?'}</h1>
       <p>${empty ? '상품은 그대로 있어요. 도전을 더 받으면 바로 할 수 있어요' : '5문제 중 4문제 맞히면 간식을 드려요. 어려울수록 간식이 커져요.'}</p>
-      <span class="gm-chip">${sbUser ? `남은 도전 ${n}번` : '가입 없이 1번 도전할 수 있어요'}</span></div>
-    <div class="gm-tiers" role="radiogroup" aria-label="난이도">${(st.tiers || []).map(t => {
-      const its = (st.items || []).filter(i => i.tier === t.tier), lock = t.need_review && !st.has_review, left = its.reduce((a, i) => a + (gmLeftN(i) ?? 0), 0), on = gm.tier === t.tier;
-      return `<button type="button" class="gm-tier${on ? ' on' : ''}${lock ? ' lock' : ''}" role="radio" aria-checked="${on}" data-gmtier="${t.tier}" ${empty || lock ? 'aria-disabled="true"' : ''}>
+      <span class="gm-chip">${adm ? '운영자 · 무제한 테스트 (수량 · 당첨 소식에 안 들어가요)' : sbUser ? `남은 도전 ${n}번${nR ? ` · 독서록 ${nR}번` : ''}` : '가입 없이 1번 도전할 수 있어요'}</span>
+      <ol class="gm-stages" aria-label="단계">${[['첫 도전', '가입 없이'], ['회원', '가입 · 매일 · 친구'], ['독서록', '독서록 쓰면']].map(([a, b], i) => `<li class="${i + 1 === stg ? 'on' : i + 1 < stg ? 'done' : ''}"${i + 1 === stg ? ' aria-current="step"' : ''}><b>${i + 1}단계</b> ${a}<small>${b}</small></li>`).join('')}</ol></div>
+    <div class="gm-tiers" role="radiogroup" aria-label="난이도">${tiers.map(t => {
+      const its = (st.items || []).filter(i => i.tier === t.tier), lock = !adm && (t.need_review ? !nR : !n), left = its.reduce((a, i) => a + (gmLeftN(i) ?? 0), 0), on = gm.tier === t.tier;
+      return `<button type="button" class="gm-tier${on ? ' on' : ''}${lock ? ' lock' : ''}" role="radio" aria-checked="${on}" data-gmtier="${t.tier}" ${lock ? 'aria-disabled="true"' : ''}>
         <span class="r1">${gmBadge(t.tier)}<span class="grow"></span><span class="gm-radio" aria-hidden="true">${on ? '✓' : ''}</span></span>
-        <span class="r2">${lock ? '책 1권 꽂고 전체 공개 독서록(50자 이상)을 쓰면 열려요' : GM_TIER[t.tier]?.rule || ''}</span>
+        <span class="r2">${t.need_review ? `<b>3단계</b> · ${lock ? '독서록 도전을 썼어요' : '독서록 도전 1번'} · ` : ''}${lock && !t.need_review ? '남은 도전이 없어요' : GM_TIER[t.tier]?.rule || ''}</span>
         <span class="r3"><span class="sn${lock || empty ? ' dim' : ''}">${its.map(i => `<span style="opacity:${gmLeftN(i) === 0 ? .35 : 1}">${gmSnack(i.key, 30)}</span>`).join('')}</span><span class="grow"></span><small>간식 ${its.length}종 · 오늘 ${left}개 남음</small></span></button>`; }).join('')}</div>
-    ${!st.has_review && sbUser ? '<button type="button" class="gm-soft" data-gmgo="rwrite">독서록 쓰고 독서록 간식 열기</button>' : ''}
+    ${!st.has_review && sbUser && !adm ? '<button type="button" class="gm-soft" data-gmgo="rwrite">3단계 · 책 꽂고 독서록(전체 공개 50자 이상) 쓰면 독서록 간식이 열려요</button>' : ''}
     <section id="gmMore" class="gm-card2" aria-label="도전 더 받기"><h2>도전 더 받기</h2>
       <div class="gm-row2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A56C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.8" fill="#DDE7FA"/><path d="M3 20a7 7 0 0 1 14 0z" fill="#DDE7FA"/><path d="M19 8v6M16 11h6"/></svg><span class="grow">회원가입하면 +1번</span>${sbUser ? '<span class="gm-mini done">✓ 받았어요</span>' : '<button type="button" class="gm-mini" data-gmgo="login">가입하기</button>'}</div>
       <div class="gm-row2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A56C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="grow">친구가 내 링크로 가입하고 도전하면 +1번<small>지금 ${nFriend} / 10명</small></span>${sbUser ? '<button type="button" class="gm-mini" id="gmShare">링크 복사</button>' : '<span class="gm-mini done">가입 후</span>'}</div>
       <div class="gm-row2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B26A12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="#FBEBD3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="grow">내일부터 하루에 1번씩 더 생겨요</span><small>${ch.some(c => c.source === 'day') ? '오늘 받았어요' : '내일 0시'}</small></div></section>
     ${gm.feed.length ? `<section class="gm-card2" aria-label="당첨 소식"><h2>방금 받은 사람들</h2>${gm.feed.slice(0, 6).map(f => `<div class="gm-feed">${gmSnack(f.item, 32)}<span class="grow"><b>${esc(f.who)}님</b> · ${esc(f.label)}</span><small>${gmAgo(f.at)}</small></div>`).join('')}</section>` : ''}
-    ${won.length ? `<section class="gm-card2"><h2>내 간식</h2>${won.map(w => `<div class="gm-feed">${gmSnack(w.item, 32)}<span class="grow">${esc(w.label)}${w.brand ? ` · ${esc(w.brand)}` : ''}</span><small>${w.sent_at ? '보냈어요' : w.review ? '독서록 확인 중' : '보내는 중'}</small></div>`).join('')}</section>` : ''}
+    ${won.length ? `<section class="gm-card2"><h2>내 간식</h2>${won.map(w => `<div class="gm-feed">${gmSnack(w.item, 32)}<span class="grow">${esc(w.label)}${w.brand ? ` · ${esc(w.brand)}` : ''}</span><small>${w.test ? '테스트' : w.sent_at ? '보냈어요' : w.review ? '독서록 확인 중' : '보내는 중'}</small></div>`).join('')}</section>` : ''}
     ${gmRules(st)}${st.admin ? '<div id="gmAdmin" class="gm-card2"><h2>운영</h2><small>불러오는 중…</small></div>' : ''}
     ${empty ? gmCta('도전 더 받기', 'data-gmjump="gmMore"') : gm.tier ? gmCta(`${esc((st.tiers || []).find(t => t.tier === gm.tier)?.label || '')} 간식 보기`, 'id="gmToSnack"') : gmCta('난이도를 골라 주세요', '', true)}`;
   if (st.admin) gmAdmin();
@@ -5260,12 +5263,13 @@ function drawGameTier(){
 /* ② 간식 고르기 */
 function drawGameSnack(){
   const st = gm.st || {}, its = (st.items || []).filter(i => i.tier === gm.tier);
-  if (gm.item && !its.some(i => i.key === gm.item && gmLeftN(i) !== 0)) gm.item = null;
-  if (!gm.item) gm.item = its.find(i => gmLeftN(i) !== 0)?.key || null;
+  const ok = i => st.admin || gmLeftN(i) !== 0;
+  if (gm.item && !its.some(i => i.key === gm.item && ok(i))) gm.item = null;
+  if (!gm.item) gm.item = its.find(ok)?.key || null;
   const sel = its.find(i => i.key === gm.item);
   $('gameBody').innerHTML = `<div class="gm-head"><button type="button" class="gm-ib" id="gmToTier" aria-label="난이도 다시 고르기">${GM_BACK}</button><span class="gm-step"><b>2</b> / 2 · 간식</span><a class="gm-ib" href="#home" aria-label="닫기">${GM_X}</a></div>
     <div class="gm-h"><h1>어떤 간식을 받을까요?</h1><button type="button" class="gm-tierline" id="gmToTier2">${gmBadge(gm.tier)}<span>${GM_TIER[gm.tier]?.rule || ''}</span></button></div>
-    <div class="gm-snacks" role="radiogroup" aria-label="간식">${its.map(i => { const l = gmLeftN(i), out = l === 0, on = gm.item === i.key, low = l != null && l <= 2 && !out, pct = l != null && i.daily ? Math.round(l / i.daily * 100) : 100;
+    <div class="gm-snacks" role="radiogroup" aria-label="간식">${its.map(i => { const l = gmLeftN(i), out = l === 0 && !st.admin, on = gm.item === i.key, low = l != null && l <= 2 && !out, pct = l != null && i.daily ? Math.round(l / i.daily * 100) : 100;
       return `<button type="button" class="gm-snack${on ? ' on' : ''}${out ? ' out' : ''}" role="radio" aria-checked="${on}" data-gmitem="${i.key}" ${out ? 'aria-disabled="true"' : ''}>${gmSnack(i.key, 72)}
         <span class="grow"><b>${esc(i.label)}</b><small class="${low ? 'low' : ''}">${out ? '오늘 다 나갔어요' : l == null ? '' : `오늘 ${l}개 남음`} <i>· ${out ? '내일 다시 채워져요' : `하루 ${i.daily ?? '-'}개`}</i></small>
         <span class="bar" aria-hidden="true"><i style="width:${out ? 0 : pct}%;background:${low ? '#B26A12' : '#2A56C6'}"></i></span></span><span class="gm-radio" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}</div>
@@ -5373,7 +5377,7 @@ function drawGameFin(){
   const book = '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#B26A12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.5C10 8 7 7.5 3.5 8v11.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V8c-3.5-.5-6.5 0-8.5 1.5z" fill="#FFFFFF"/><path d="M12 9.5V21"/><path d="M12 2v2.6M7.2 3.6l1.3 1.9M16.8 3.6l-1.3 1.9"/></svg>';
   const share = '<button type="button" class="gm-soft" id="gmBrag"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg>친구에게 자랑하기</button>';
   let body = '', cta = '';
-  if (f.result === 'win'){ body = `${burst}${ic('#FBEBD3', book)}<div class="gm-h fadeup"><h1>${esc(w.label)} 당첨!</h1><p>5문제 중 ${f.correct}개를 맞혔어요. 2일 안에 받기를 눌러 주세요.${w.review ? ' 독서록을 확인한 뒤 보내 드려요.' : ''}</p></div>${gmShareCard(f)}`;
+  if (f.result === 'win'){ body = `${burst}${ic('#FBEBD3', book)}<div class="gm-h fadeup"><h1>${esc(w.label)} 당첨!</h1>${w.test ? '<span class="gm-chip">운영자 테스트 · 수량에서 빠지지 않아요</span>' : ''}<p>5문제 중 ${f.correct}개를 맞혔어요. 2일 안에 받기를 눌러 주세요.${w.review ? ' 독서록을 확인한 뒤 보내 드려요.' : ''}</p></div>${gmShareCard(f)}`;
     cta = `<div class="gm-cta"><button type="button" class="gm-go" data-gmclaim="${w.id}">받기</button>${share}</div>`; }
   else if (f.result === 'need_signup'){ body = `${burst}${ic('#FBEBD3', book)}<div class="gm-h fadeup"><h1>${f.correct}개 맞혔어요!<br>통과예요</h1><p>가입하면 바로 받을 수 있어요. 가입하면 1번 더 도전할 수 있어요.</p></div>${gmShareCard(f)}`;
     cta = `<div class="gm-cta"><button type="button" class="gm-go" data-gmgo="login">가입하고 받기</button>${share}</div>`; }
@@ -5384,7 +5388,7 @@ function drawGameFin(){
     cta = gmCta('다른 상품 고르기', 'id="gmBack"'); }
   else { body = `<div class="gm-h fadeup"><h1>5문제 중<br>${f.correct}개 맞혔어요</h1><p>4개 이상이면 받아요.${f.correct === 3 ? ' 딱 하나 차이예요.' : ''}</p></div>${gmShareCard(f)}
       ${sbUser ? `<div class="gm-tip"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A56C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>친구가 내 링크로 가입하고 도전하면 <b>1번 더</b> 할 수 있어요</span></div>` : ''}`;
-    cta = `<div class="gm-cta">${sbUser ? '<button type="button" class="gm-go" id="gmShare">친구 공유하고 1번 더</button>' : '<button type="button" class="gm-go" data-gmgo="login">가입하고 1번 더</button>'}${sbUser && n ? `<button type="button" class="gm-soft" id="gmBack">다시 도전 · 남은 도전 ${n}번</button>` : ''}</div>`; }
+    cta = `<div class="gm-cta">${sbUser ? '<button type="button" class="gm-go" id="gmShare">친구 공유하고 1번 더</button>' : '<button type="button" class="gm-go" data-gmgo="login">가입하고 1번 더</button>'}${sbUser && n ? `<button type="button" class="gm-soft" id="gmBack">다시 도전${gm.st?.admin ? '' : ` · 남은 도전 ${n}번`}</button>` : ''}</div>`; }
   $('gameBody').innerHTML = `<div class="gm-head"><span class="gm-brand">꽂다 · 책 제목 맞히기</span><button type="button" class="gm-ib" id="gmBack2" aria-label="닫기">${GM_X}</button></div>${body}${cta}`;
 }
 /* ⑥ 받기 */
@@ -5442,7 +5446,7 @@ $('gameBody').addEventListener('input', e => {
 });
 $('gameBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gmAns'){ e.preventDefault(); gmReply(false); } });
 $('gameBody').addEventListener('click', async e => {
-  const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.classList.contains('lock') ? '독서록을 쓰면 열려요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
+  const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
   if (e.target.closest('#gmToSnack')){ gm.step = 'snack'; gm.item = null; drawGame(); return window.scrollTo(0, 0); }
   if (e.target.closest('#gmToTier') || e.target.closest('#gmToTier2')){ gm.step = 'tier'; return drawGame(); }
   const it = e.target.closest('[data-gmitem]'); if (it){ if (it.getAttribute('aria-disabled')) return toast('오늘 다 나간 간식이에요'); gm.item = it.dataset.gmitem; return drawGame(); }
