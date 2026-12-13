@@ -172,7 +172,7 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'];
 let gPend = null;
 const PRE_AUTH = ['login', 'signup', 'welcome', 'purpose', 'camintro', 'game'];   // game: 가입 전에도 책 제목 맞히기를 할 수 있어요   // 만 14세 미만 · 보호자 동의 대기 중
 const SPLIT = { result: ['library', 'home', 'reviews', 'my', 'friends', 'groups'], rpost: ['reviews', 'home', 'my', 'library'], gq: ['groups'], glog: ['groups'], gcorr: ['groups'], gassign: ['groups'] };
@@ -220,11 +220,11 @@ function route(){
   document.body.classList.toggle('splitPh', ph);
   if (ph) $('splitPhT').textContent = SPLIT_PH[h];
   document.body.classList.toggle('noNav', ['scan', 'login', 'signup', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save'].includes(h));
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'].includes(h));
   document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
   const th = split ? splitLeft : h, tab = th === 'friends' ? 'my' : th === 'market' ? 'reviews' : ['groups', 'gq', 'glog', 'gcorr', 'gassign', 'gcreate'].includes(th) ? (midQ.matches ? 'groups' : 'reviews') : th;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin, creatoradmin: renderCreatorAdmin })[h]();
   updateReqDot(); drawNavMe();
   if (split) $('v-' + h).scrollTop = 0;
   if (!(split && splitLeft === prevLeft) && !(wide && !split && h === prevLeft && prevView !== h && SPLIT[prevView])) window.scrollTo(0, 0);
@@ -5513,7 +5513,7 @@ async function gmAdmin(){
     <div class="gm-row2"><span class="grow"><b>게임 ${a.open === 'true' ? '열림' : '닫힘'}</b><small>닫혀 있으면 운영자만 할 수 있어요</small></span><button type="button" class="gm-mini" id="gmToggle">${a.open === 'true' ? '닫기' : '열기'}</button></div>
     <a class="sbtn ghostb" href="#gmake" style="text-align:center">표지 문제 만들기 · 문제 관리</a>
     <div class="gm-row2"><span class="grow">오늘 시작 ${t.started} · 끝까지 ${t.answered} · 통과 ${t.passed} (${rate(t)}) · 손님 ${t.guests}<small>전체 시작 ${all.started} · 통과율 ${rate(all)} · 참여 회원 ${all.players}${(a.tiers || []).length ? ' · ' + a.tiers.map(x => `${esc(TL[x.tier] || x.tier)} ${x.passed}/${x.started}`).join(' · ') : ''}</small></span></div>
-    <a class="sbtn" href="#gadmin" style="text-align:center">당첨 관리 · 발송 대기 ${(a.todo || []).length}건</a>
+    <a class="sbtn" href="#gadmin" style="text-align:center">당첨 관리 · 발송 대기 ${(a.todo || []).length}건</a><a class="sbtn ghostb" href="#creatoradmin" style="text-align:center">크리에이터 보상 관리 · 뱃지·포인트 지급</a>
     <b style="font-size:14px">상품 수량 (오늘)</b>${(a.items || []).map(x => `<div class="gm-row2"><span class="grow">${esc(x.label)}</span><small>남음 ${gmLeftN(x) ?? '-'} · 하루 ${x.daily ?? '-'}개 · 보냄·받기 ${x.given}</small></div>`).join('')}`;
 }
 /* 치팅 방지: 문제 화면에서는 복사 · 붙여넣기 · 끌기를 막고, 다른 탭 · 앱으로 가면 문제를 흐리게 (누르면 다시 보여요, 타이머는 계속 가요) */
@@ -5641,6 +5641,73 @@ $('gadminBody').addEventListener('click', async e => {
   const x = gad.list.find(y => y.id === m.dataset.gadmark); if (x){ x.status = on ? 'sent' : 'wait'; x.sent_at = on ? new Date().toISOString() : null; }
   toast(on ? '발송 완료로 옮겼어요' : '발송 대기로 돌렸어요'); drawGadmin();
 });
+
+/* 크리에이터 보상 관리: 운영자 전용 */
+let creatorAdmin = { q: '', users: [], selected: null, history: [], busy: false };
+async function renderCreatorAdmin(){
+  const box = $('creatorAdminBody');
+  if (!sb || !sbUser || !isOff(sbUser.id)){ box.innerHTML = '<div class="mk-empty">운영자로 로그인해야 볼 수 있어요</div>'; return; }
+  box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+  const [{ data, error }, hist] = await Promise.all([
+    sb.rpc('creator_admin_search', { p_query: creatorAdmin.q }),
+    sb.rpc('creator_admin_history')
+  ]);
+  if (error){ box.innerHTML = '<div class="mk-empty">회원 정보를 불러오지 못했어요: '+esc(error.message)+'</div>'; return; }
+  creatorAdmin.users = data || [];
+  creatorAdmin.history = hist.error ? [] : (hist.data || []);
+  drawCreatorAdmin();
+}
+function drawCreatorAdmin(){
+  const box=$('creatorAdminBody'); if(!box) return;
+  const u=creatorAdmin.selected;
+  box.innerHTML = `
+    <div class="gm-card">
+      <h3>크리에이터 찾기</h3>
+      <form id="creatorSearchForm" class="inrow"><input class="inp" id="creatorSearchQ" value="${esc(creatorAdmin.q)}" placeholder="닉네임 검색" aria-label="닉네임 검색"><button class="sbtn">검색</button></form>
+      <div class="list2">${creatorAdmin.users.map(x=>`<button type="button" class="gm-row2" data-creator-user="${x.id}" style="width:100%;text-align:left;border:0;background:transparent"><span class="grow"><b>${esc(x.nick)}</b><small>${x.badge==='author'?'작가 뱃지':x.badge==='staff'?'운영자 뱃지':'일반 회원'} · 현재 ${Number(x.points||0).toLocaleString('ko-KR')}P</small></span><span>${u?.id===x.id?'선택됨':'선택'}</span></button>`).join('') || '<small>검색 결과가 없어요.</small>'}</div>
+    </div>
+    ${u?`<div class="gm-card">
+      <h3>${esc(u.nick)} · 보상 관리</h3>
+      <p class="gm-note">현재 포인트 <b>${Number(u.points||0).toLocaleString('ko-KR')}P</b> · ${u.badge==='author'?'작가 뱃지 보유':u.badge==='staff'?'운영자 계정':'뱃지 없음'}</p>
+      <label class="fld"><span>포인트 수량</span><input class="inp" id="creatorAmount" type="number" min="1" max="1000000" step="1" placeholder="예: 500"></label>
+      <label class="fld"><span>지급·회수 사유 (필수)</span><input class="inp" id="creatorReason" maxlength="120" placeholder="예: 독서 콘텐츠 기여"></label>
+      <div class="acts" style="flex-wrap:wrap">
+        <button type="button" class="sbtn" data-creator-action="grant_points">포인트 지급</button>
+        <button type="button" class="sbtn ghostb" data-creator-action="revoke_points">포인트 회수</button>
+      </div>
+      <label class="fld"><span>작가 뱃지 표시 문구</span><input class="inp" id="creatorBadgeNote" maxlength="60" value="작가" placeholder="작가"></label>
+      <div class="acts" style="flex-wrap:wrap">
+        <button type="button" class="sbtn" data-creator-action="grant_badge">작가 뱃지 지급</button>
+        <button type="button" class="sbtn ghostb" data-creator-action="revoke_badge">작가 뱃지 회수</button>
+      </div>
+    </div>`:''}
+    <div class="gm-card"><h3>최근 운영자 보상 내역</h3>
+      ${creatorAdmin.history.slice(0,30).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')} · ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'뱃지 지급',revoke_badge:'뱃지 회수'})[x.action]||x.action}</b><small>${esc(x.reason)} · ${new Date(x.created_at).toLocaleString('ko-KR')}</small></span><span>${x.delta>0?'+'+x.delta+'P':x.delta<0?x.delta+'P':x.badge||''}</span></div>`).join('') || '<small>아직 지급 내역이 없어요.</small>'}
+    </div>`;
+}
+$('creatorAdminBody').addEventListener('submit',async e=>{
+  if(e.target.id!=='creatorSearchForm') return;
+  e.preventDefault(); creatorAdmin.q=$('creatorSearchQ').value.trim(); creatorAdmin.selected=null;
+  const {data,error}=await sb.rpc('creator_admin_search',{p_query:creatorAdmin.q});
+  if(error) return toast('검색하지 못했어요: '+error.message);
+  creatorAdmin.users=data||[]; drawCreatorAdmin();
+});
+$('creatorAdminBody').addEventListener('click',async e=>{
+  const pick=e.target.closest('[data-creator-user]');
+  if(pick){ creatorAdmin.selected=creatorAdmin.users.find(x=>x.id===pick.dataset.creatorUser)||null; return drawCreatorAdmin(); }
+  const act=e.target.closest('[data-creator-action]'); if(!act||!creatorAdmin.selected||creatorAdmin.busy)return;
+  const action=act.dataset.creatorAction, amount=Number($('creatorAmount')?.value||0), reason=$('creatorReason')?.value.trim()||'';
+  if(!reason) return toast('지급 사유를 입력해 주세요');
+  if(action.includes('points')&&(!Number.isInteger(amount)||amount<1||amount>1000000)) return toast('포인트는 1~1,000,000P로 입력해 주세요');
+  if(!confirm(`${creatorAdmin.selected.nick}님에게 ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'작가 뱃지 지급',revoke_badge:'작가 뱃지 회수'})[action]} 하시겠어요?`)) return;
+  creatorAdmin.busy=true; act.disabled=true;
+  const {error}=await sb.rpc('creator_admin_apply',{p_user:creatorAdmin.selected.id,p_action:action,p_amount:amount,p_reason:reason,p_badge_note:$('creatorBadgeNote')?.value||'작가'});
+  creatorAdmin.busy=false;
+  if(error){act.disabled=false;return toast('처리하지 못했어요: '+error.message);}
+  toast('보상 처리가 완료됐어요.');
+  await renderCreatorAdmin();
+});
+
 async function renderGmake(){
   const box = $('gmakeBody');
   if (!sbUser || !isOff(sbUser.id)){ box.innerHTML = '<div class="mk-empty">운영자만 쓸 수 있어요</div>'; return; }
