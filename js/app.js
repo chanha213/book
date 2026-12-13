@@ -5218,7 +5218,7 @@ async function gmLoad(){
   gmOpen = !!(gm.st && (gm.st.open || gm.st.admin));
 }
 function drawGame(){
-  clearInterval(gmTick);
+  clearInterval(gmTick); document.documentElement.classList.remove('gm-lock');
   if (gm.run && gm.rev) return drawGameRev();
   if (gm.run && gm.q) return drawGameQ();
   if (gm.fin) return drawGameFin();
@@ -5304,33 +5304,77 @@ async function gmBegin(){
 async function gmNextQ(){
   const { data, error } = await sb.rpc('game_q', { p_attempt: gm.run.attempt });
   if (error || data?.error){ gm.run = null; toast('이 도전은 끝났어요'); await gmLoad(); return drawGame(); }
-  gm.q = { ...data, end: data.left != null ? Date.now() + data.left * 1000 : 0, ans: '' }; gm.rev = null; gm.hide = false; gm.typing = false; drawGame(); window.scrollTo(0, 0);
-  setTimeout(() => $('gmAns')?.focus(), 60);
+  const q = gm.q = { ...data, end: data.started && data.left != null ? Date.now() + data.left * 1000 : 0, ans: '', phase: data.started ? 'play' : 'intro' };
+  gm.rev = null; gm.hide = false; drawGame();
+  if (q.phase === 'intro') setTimeout(() => { if (gm.q !== q) return; q.phase = 'play'; $('gmQ')?.classList.remove('intro'); gmFocusGo(); }, 700);
+  else gmFocusGo();
 }
-function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(img)}" alt="${esc(alt || '책 표지')}" style="width:${w}px" draggable="false" referrerpolicy="no-referrer">` : ''; }
+const GM_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function gmKbProxy(){   // iOS는 누른 순간에만 키보드를 열 수 있어서, 누를 때 보이지 않는 칸에 먼저 커서를 둬요(그 뒤 문제 칸으로 옮기면 키보드가 이어져요)
+  if (!GM_IOS) return;
+  let k = $('gmKb');
+  if (!k){ k = document.createElement('input'); k.id = 'gmKb'; k.tabIndex = -1; k.setAttribute('aria-hidden', 'true'); k.autocomplete = 'off';
+    k.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none'; document.body.appendChild(k); }
+  k.focus({ preventScroll: true });
+}
+const gmKbUp = () => { const vv = window.visualViewport; return !!vv && vv.height < innerHeight * .85; };
+function gmFocusGo(){   // 입력칸에 커서 → 키보드가 열리면(늦어도 0.9초) 서버 시계로 시작
+  const q = gm.q; if (!q) return;
+  $('gmAns')?.focus({ preventScroll: true });
+  if (q.started) return gmStartTick();
+  let done = false;
+  const go = async () => {
+    if (done) return; done = true; window.visualViewport?.removeEventListener('resize', onR);
+    if (gm.q !== q) return;
+    const { data } = await sb.rpc('game_go', { p_attempt: gm.run.attempt });
+    if (gm.q !== q) return;
+    q.started = true; if (q.secs) q.end = Date.now() + (data?.left ?? q.secs) * 1000;
+    gmStartTick();
+  };
+  const onR = () => { if (gmKbUp()) setTimeout(go, 150); };
+  if (gmKbUp()) setTimeout(go, 150); else { window.visualViewport?.addEventListener('resize', onR); setTimeout(go, 900); }
+}
+function gmStartTick(){   // 남은 시간: 시작 전 · 떠나 있는 동안은 멈춰 있어요
+  clearInterval(gmTick); const q = gm.q; if (!q) return;
+  const paint = () => {
+    if (gm.q !== q) return clearInterval(gmTick);
+    const bar = $('gmBar'), sec = $('gmSec'); if (!sec) return;
+    const left = !q.secs ? 0 : q.started ? Math.max(0, ((q.awayLeft ?? (q.end - Date.now())) / 1000)) : q.secs, low = q.started && left <= 3;
+    if (q.secs){ sec.textContent = `${Math.ceil(left)}초`; sec.classList.toggle('low', low); if (bar){ bar.style.width = (left / q.secs * 100) + '%'; bar.classList.toggle('low', low); } }
+    if (q.secs && q.started && q.awayLeft == null && left <= 0){ clearInterval(gmTick); gmReply(true); }
+  };
+  paint(); if (q.secs && q.started && q.awayLeft == null) gmTick = setInterval(paint, 200);
+}
+function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(img)}" alt="${esc(alt || '책 표지')}"${w ? ` style="width:${w}px"` : ''} draggable="false" referrerpolicy="no-referrer">` : ''; }
 function drawGameQ(){
-  const q = gm.q, easyLen = q.len;
-  const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, easyLen || 3))}</span>${esc(q.post || '')}</div>` : '';
-  $('gameBody').innerHTML = `<div class="gm-play${gm.typing ? ' typing' : ''}${gm.st?.admin && gm.run?.tier === 'easy' ? ' admin-preview' : ''}">${gmTop()}
-    ${gm.st?.admin && gm.run?.tier === 'easy' ? `<div class="gm-timer gm-timer-unlimited" role="timer" aria-label="시간 제한 없음"><span>시간 제한 없음</span></div>`
-      : q.secs ? `<div class="gm-timer" role="timer" aria-live="off"><div class="bar"><i id="gmBar"></i></div><span id="gmSec"></span></div>` : ''}
-    <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 210, '책 표지 (단어 하나를 가렸어요)') : sentence}
-      ${gm.hide ? `<button type="button" class="gm-blur" id="gmUnblur"><span class="ic">${GM_CLOCK('#B26A12').replace('width="26" height="26"', 'width="32" height="32"')}</span><b>다른 곳에 다녀왔네요</b><small>시간은 계속 가고 있어요<br>누르면 문제가 다시 보여요</small></button>` : ''}</div>
-    <div class="gm-hints">${q.hint || q.len ? `${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}`
-      : q.hints ? `<button type="button" class="gm-hintbtn" id="gmHint" ${q.hints_left ? '' : 'disabled'}>${q.hints_left ? `힌트 보기 <small>${q.hints_left}번 남음</small>` : '힌트를 다 썼어요'}</button>` : ''}${q.author ? `<small>${esc(q.author)} 지음</small>` : ''}</div>
-    ${easyLen ? `<label class="gm-boxes">${[...Array(easyLen)].map((_, i) => `<span class="${[...gm.q.ans][i] ? 'on' : ''}">${esc([...gm.q.ans][i] || '')}</span>`).join('')}<input id="gmAns" value="${esc(q.ans)}" aria-label="가려진 단어 (${easyLen}글자)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
-      : `<label class="gm-input${q.ans.trim() ? ' on' : ''}"><input id="gmAns" value="${esc(q.ans)}" placeholder="가려진 단어" aria-label="가려진 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}</div>
-    ${gmCta(q.ans.trim() ? '확인' : '단어를 적어 주세요', 'id="gmOk"', !q.ans.trim())}`;
-  if (q.secs){
-    const tick = () => { const left = Math.max(0, (q.end - Date.now()) / 1000), bar = $('gmBar'), sec = $('gmSec'); if (!bar) return clearInterval(gmTick);
-      const low = left <= 3; bar.style.width = (left / q.secs * 100) + '%'; bar.classList.toggle('low', low); sec.textContent = `${Math.ceil(left)}초`; sec.classList.toggle('low', low);
-      if (left <= 0){ clearInterval(gmTick); gmReply(true); } };
-    tick(); gmTick = setInterval(tick, 200);
-  }
+  const q = gm.q, len = q.len;
+  const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, len || 3))}</span>${esc(q.post || '')}</div>` : '';
+  const hint = q.hint || q.len ? `${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}`
+    : q.hints ? `<button type="button" class="gm-hintbtn" id="gmHint" ${q.hints_left ? '' : 'disabled'}>${q.hints_left ? `초성 힌트 보기 <small>${q.hints_left}번 남음</small>` : '힌트를 다 썼어요'}</button>` : '<small class="gm-nohint">힌트 없음</small>';
+  $('gameBody').innerHTML = `<div class="gm-qv gm-play${q.phase === 'intro' ? ' intro' : ''}" id="gmQ">${gmTop()}
+    ${q.secs ? '<div class="gm-tbar" aria-hidden="true"><i id="gmBar"></i></div>' : ''}
+    <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 0, '책 표지 (단어 하나를 가렸어요)') : sentence}
+      ${gm.hide ? `<button type="button" class="gm-blur" id="gmUnblur"><b>다른 곳에 다녀왔네요</b><small>떠나 있는 동안 시간은 멈춰 있었어요<br>누르면 이어서 풀어요</small></button>` : ''}</div>
+    <div class="gm-qinfo"><span class="gm-hints">${hint}</span><span class="grow"></span>${q.secs ? `<span class="gm-sec" id="gmSec" role="timer">${q.secs}초</span>` : '<span class="gm-sec free">시간 제한 없음</span>'}</div>
+    <div class="gm-qbar">${len ? `<label class="gm-boxes">${[...Array(len)].map((_, i) => `<span class="${[...q.ans][i] ? 'on' : ''}">${esc([...q.ans][i] || '')}</span>`).join('')}<input id="gmAns" value="${esc(q.ans)}" aria-label="가려진 단어 (${len}글자)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
+      : `<label class="gm-input${q.ans.trim() ? ' on' : ''}"><input id="gmAns" value="${esc(q.ans)}" placeholder="가려진 단어" aria-label="가려진 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}
+      <button type="button" class="gm-ok" id="gmOk" ${q.ans.trim() ? '' : 'disabled'}>확인</button></div></div>`;
+  const img = $('gmQ').querySelector('.gm-cover'); if (img && !img.complete) img.addEventListener('load', gmPos, { once: true });
+  gmPos(); gmStartTick();
+}
+// 문제 화면은 보이는 화면(키보드를 뺀 높이)에 딱 맞춰요: 표지는 화면 폭의 1/1.8, 남은 높이를 넘지 않게
+function gmPos(){
+  const el = $('gmQ'); document.documentElement.classList.toggle('gm-lock', !!el);
+  if (!el) return;
+  const vv = window.visualViewport; el.style.top = (vv ? vv.offsetTop : 0) + 'px'; el.style.height = (vv ? vv.height : innerHeight) + 'px';
+  const st = el.querySelector('.gm-stage'), c = st?.querySelector('.gm-cover, .gm-sentence'); if (!c) return;
+  const ar = c.naturalWidth ? c.naturalHeight / c.naturalWidth : 1.45, w = Math.min(el.clientWidth, 480) / 1.8, h = st.clientHeight - 8;
+  c.style.width = Math.max(90, Math.min(w, h / ar)) + 'px';
+  if (c.classList.contains('gm-sentence')) c.style.minHeight = Math.max(90, Math.min(w, h / ar)) * ar + 'px';
 }
 function gmAnsUpdate(){   // 입력할 때 화면 전체를 다시 그리지 않고 글자 칸 · 버튼만
-  const q = gm.q, has = !!q.ans.trim(), b = $('gameBody').querySelector('.gm-go');
-  if (b){ b.disabled = !has; b.textContent = has ? '확인' : '단어를 적어 주세요'; }
+  const q = gm.q, has = !!q.ans.trim(), b = $('gmOk');
+  if (b) b.disabled = !has;
   $('gameBody').querySelector('.gm-input')?.classList.toggle('on', has);
   $('gameBody').querySelectorAll('.gm-boxes span').forEach((s, i) => { const ch = [...q.ans][i] || ''; s.textContent = ch; s.classList.toggle('on', !!ch); });
 }
@@ -5338,14 +5382,15 @@ async function gmReply(timeUp){
   if (gm.busy || !gm.q) return;
   if (!timeUp && !gm.q.ans.trim()) return;
   gm.busy = true; clearInterval(gmTick);
-  const b = $('gameBody').querySelector('.gm-go'); if (b){ b.disabled = true; b.textContent = timeUp ? '시간이 다 됐어요' : '확인하는 중…'; }
+  const b = $('gmOk'); if (b){ b.disabled = true; b.textContent = timeUp ? '시간 끝' : '확인 중'; }
   const given = gm.q.ans, qimg = gm.q.img;
   const { data, error } = await sb.rpc('game_reply', { p_attempt: gm.run.attempt, p_answer: given || '' }); gm.busy = false;
   if (error || data?.error){ toast('답을 보내지 못했어요: ' + (error?.message || data?.error)); gm.run = null; gm.q = null; await gmLoad(); return drawGame(); }
-  gm.marks[data.idx - 1] = { ok: data.ok, img: qimg, title: data.title, answer: data.answer, author: data.author, pre: gm.q.pre, post: gm.q.post };
+  document.activeElement?.blur();   // 정답 화면에서는 키보드를 내려요
+  gm.marks[data.idx - 1] = { ok: data.ok, img: qimg, orig: data.orig, title: data.title, answer: data.answer, author: data.author, pre: gm.q.pre, post: gm.q.post };
   gm.run.correct = data.correct; gm.rev = { ...data, given, secs: gm.q.secs }; gm.q = null;
   if (data.done){ if (data.result === 'need_signup') store.set('gameGuest', { id: gm.run.attempt, at: Date.now(), item: gm.run.item, tier: gm.run.tier, correct: data.correct, marks: gm.marks }); gmLoad().catch(() => {}); }
-  drawGame();
+  drawGame(); window.scrollTo(0, 0);
 }
 /* ④ 정답 공개 */
 function drawGameRev(){
@@ -5361,18 +5406,14 @@ function drawGameRev(){
     ${gmCta(v.done ? '결과 보기' : '다음 문제', 'id="gmNext"')}`;
 }
 /* ⑤ 결과 */
-function gmShareCard(f){
-  const t = f.tier || gm.run?.tier, it = f.item || gm.run?.item || {}, passed = f.result === 'win' || f.result === 'need_signup';
-  const tl = (gm.st?.tiers || []).find(x => x.tier === t)?.label || '';
-  return `<div class="gm-share"><div class="top"><b>꽂다 · 책 제목 맞히기</b>${t ? gmBadge(t, true) : ''}</div>
-    <div class="score">${gmSnack(it.key, 72)}<span><b>${f.correct}<i> / ${f.total || 5}</i></b><small>${esc(tl)} ${passed ? '통과' : '도전'} · ${esc(it.label || '')}</small></span></div>
-    <div class="thumbs">${[...Array(f.total || 5)].map((_, i) => { const m = gm.marks[i];
-      return `<span class="th">${m?.img ? `<img src="${esc(photoUrl(m.img))}" alt="">` : `<span class="ph">${esc(m ? (m.pre || '') + '□' + (m.post || '') : '')}</span>`}${m ? `<i class="${m.ok ? 'ok' : 'no'}">${m.ok ? '✓' : '✕'}</i>` : ''}</span>`; }).join('')}</div>
-    <small class="foot">책 표지에서 가려진 한 단어, 너도 맞혀 볼래?</small></div>`;
+function gmShareCard(f){   // 결과: 다섯 문제를 표지 · 정답 · 맞힘으로
+  return `<section class="gm-card2 gm-res" aria-label="문제별 결과">${[...Array(f.total || 5)].map((_, i) => { const m = gm.marks[i]; if (!m) return '';
+    const cv = m.orig || (m.img ? photoUrl(m.img) : '');
+    return `<div class="gm-feed">${cv ? `<img class="gm-rcv" src="${esc(cv)}" alt="" referrerpolicy="no-referrer">` : '<span class="gm-rcv"></span>'}<span class="grow"><b>${esc(m.answer || '')}</b><small>『${esc(m.title || '')}』</small></span><span class="gm-st ${m.ok ? 'ok' : 'no'}">${m.ok ? '맞힘' : '틀림'}</span></div>`; }).join('')}</section>`;
 }
 function drawGameFin(){
   const f = gm.fin, w = f.win, it = f.item || w || {}, n = gmChances();
-  const share = '<button type="button" class="gm-soft" id="gmBrag"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg>친구에게 자랑하기</button>';
+  const share = '<button type="button" class="gm-soft" id="gmBrag">친구에게 공유하기</button>';
   let body = '', cta = '';
   if (f.result === 'win'){ body = `<div class="gm-h fadeup"><h1>${esc(w.label)} 당첨</h1>${w.test ? '<span class="gm-chip">운영자 테스트 · 수량에서 빠지지 않아요</span>' : ''}<p>${f.correct}개 맞혔어요. 2일 안에 받아 주세요${w.review ? ' · 독서록을 확인한 뒤 보내요' : ''}</p></div>${gmShareCard(f)}`;
     cta = `<div class="gm-cta"><button type="button" class="gm-go" data-gmclaim="${w.id}">받기</button>${share}</div>`; }
@@ -5433,32 +5474,39 @@ async function gmAdmin(){
 /* 치팅 방지: 문제 화면에서는 복사 · 붙여넣기 · 끌기를 막고, 다른 탭 · 앱으로 가면 문제를 흐리게 (누르면 다시 보여요, 타이머는 계속 가요) */
 const gmPlaying = () => view === 'game' && gm.run && gm.q;
 ['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => { if (gmPlaying() && $('gameBody').contains(e.target)){ e.preventDefault(); if (t === 'paste') toast('붙여넣기는 할 수 없어요'); } }));
-const gmAway = () => { if (!gmPlaying() || gm.hide) return; gm.hide = true; const st = $('gameBody').querySelector('.gm-stage'); if (st){ const end = gm.q.end; drawGameQ(); gm.q.end = end; } };
-addEventListener('blur', gmAway);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') gmAway(); });
+const gmAway = () => {
+  const q = gm.q; if (!gmPlaying() || q.awayAt) return;
+  q.awayAt = Date.now(); if (q.started && q.secs) q.awayLeft = Math.max(0, q.end - Date.now()); clearInterval(gmTick);
+  const k = 'gmBlur:' + gm.run.attempt;
+  if (!store.get(k, false)){ store.set(k, true); gm.hide = true; drawGameQ(); }   // 흐림은 한 판에 한 번만
+};
+const gmBack = async () => {
+  const q = gm.q; if (!gmPlaying() || !q.awayAt || gm.hide || document.visibilityState !== 'visible') return;
+  const ms = Date.now() - q.awayAt, left = q.awayLeft; q.awayAt = 0;
+  const { data } = q.started ? await sb.rpc('game_resume', { p_attempt: gm.run.attempt, p_away_ms: Math.round(ms) }) : {};
+  if (gm.q !== q) return;
+  q.awayLeft = null; if (q.started && q.secs) q.end = Date.now() + (data?.left != null ? data.left * 1000 : left ?? 0);
+  gmStartTick();
+};
+addEventListener('blur', gmAway); addEventListener('focus', gmBack);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') gmAway(); else gmBack(); });
 $('gameBody').addEventListener('input', e => {
   if (e.target.id !== 'gmAns' || !gm.q) return;
   if (gm.q.len){ const v = [...e.target.value.replace(/\s/g, '')].slice(0, gm.q.len).join(''); if (v !== e.target.value) e.target.value = v; }   // 쉬움: 글자 칸 수만큼, 띄어쓰기 없이
   gm.q.ans = e.target.value; gmAnsUpdate();
 });
 $('gameBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gmAns'){ e.preventDefault(); gmReply(false); } });
-// 키보드가 올라오면 입력칸을 표지 위로 옮기고, 표지는 남은 화면 높이에 맞춰 줄여요 (화면이 밀려 올라가 표지가 가리지 않게)
-const gmVV = () => { const vv = window.visualViewport, h = vv ? vv.height : innerHeight;
-  document.documentElement.style.setProperty('--gm-vh', h + 'px');
-  if (!gm.typing || !gmPlaying()) return;
-  if (h > innerHeight * .85 && document.activeElement?.id !== 'gmAns') return gmType(false);   // 키보드가 내려갔어요
-  window.scrollTo(0, 0); };
-const gmType = on => { if (!gm.q || !!gm.typing === on) return; gm.typing = on; $('gameBody').querySelector('.gm-play')?.classList.toggle('typing', on); gmVV(); if (on) [60, 250, 500].forEach(t => setTimeout(gmVV, t)); };
-window.visualViewport?.addEventListener('resize', gmVV);
-window.visualViewport?.addEventListener('scroll', () => { if (gm.typing && gmPlaying()) window.scrollTo(0, 0); });
-$('gameBody').addEventListener('focusin', e => { if (e.target.id === 'gmAns') gmType(true); });
+addEventListener('hashchange', () => setTimeout(() => { if (view !== 'game') document.documentElement.classList.remove('gm-lock'); }, 0));
+window.visualViewport?.addEventListener('resize', () => gmPos());
+window.visualViewport?.addEventListener('scroll', () => gmPos());
+addEventListener('resize', () => gmPos());
 $('gameBody').addEventListener('click', async e => {
   const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
   if (e.target.closest('#gmToSnack')){ gm.step = 'snack'; gm.item = null; drawGame(); return window.scrollTo(0, 0); }
   if (e.target.closest('#gmToTier') || e.target.closest('#gmToTier2')){ gm.step = 'tier'; return drawGame(); }
   const it = e.target.closest('[data-gmitem]'); if (it){ if (it.getAttribute('aria-disabled')) return toast('오늘 다 나간 간식이에요'); gm.item = it.dataset.gmitem; return drawGame(); }
   const jp = e.target.closest('[data-gmjump]'); if (jp) return $(jp.dataset.gmjump)?.scrollIntoView({ behavior: 'smooth' });
-  if (e.target.closest('#gmStart')) return gmBegin();
+  if (e.target.closest('#gmStart')){ gmKbProxy(); return gmBegin(); }
   if (e.target.closest('#gmHint')){   // 힌트 쓰기: 이 문제의 초성 + 글자 수 (한 판에 정해진 횟수만)
     if (gm.busy || !gm.q) return; gm.busy = true;
     const { data, error } = await sb.rpc('game_hint', { p_attempt: gm.run.attempt }); gm.busy = false;
@@ -5466,12 +5514,12 @@ $('gameBody').addEventListener('click', async e => {
     if (error || data?.error) return toast(data?.error === 'no_hint' ? '힌트를 다 썼어요' : '힌트를 불러오지 못했어요');
     Object.assign(gm.q, { hint: data.hint, len: data.len, hints_left: data.hints_left });
     if (gm.q.len) gm.q.ans = [...gm.q.ans.replace(/\s/g, '')].slice(0, gm.q.len).join('');
-    drawGame(); return $('gmAns')?.focus();
+    drawGame(); return $('gmAns')?.focus({ preventScroll: true });
   }
-  if (e.target.closest('#gmUnblur')){ gm.hide = false; const end = gm.q.end; drawGameQ(); gm.q.end = end; return $('gmAns')?.focus(); }
+  if (e.target.closest('#gmUnblur')){ gm.hide = false; drawGameQ(); $('gmAns')?.focus(); return gmBack(); }
   if (e.target.closest('#gmOk')) return gmReply(false);
   if (e.target.closest('#gmQuit')){ if (!confirm('그만할까요? 이 도전은 다시 할 수 없어요')) return; gm.run = null; gm.q = null; gm.rev = null; gm.step = 'tier'; await gmLoad(); return drawGame(); }
-  if (e.target.closest('#gmNext')){ const v = gm.rev; if (v.done){ gm.fin = { ...v, total: v.total, tier: gm.run.tier, item: v.item || gm.run.item }; gm.run = null; gm.rev = null; await gmLoad(); drawGame(); return window.scrollTo(0, 0); } return gmNextQ(); }
+  if (e.target.closest('#gmNext')){ const v = gm.rev; if (!v.done) gmKbProxy(); if (v.done){ gm.fin = { ...v, total: v.total, tier: gm.run.tier, item: v.item || gm.run.item }; gm.run = null; gm.rev = null; await gmLoad(); drawGame(); return window.scrollTo(0, 0); } return gmNextQ(); }
   const pk = e.target.closest('[data-gmpick]'); if (pk){ gm.fin = null; gm.step = 'snack'; gm.item = pk.dataset.gmpick; return drawGame(); }
   if (e.target.closest('#gmBack') || e.target.closest('#gmBack2')){ gm.fin = null; gm.step = 'tier'; await gmLoad(); return drawGame(); }
   const c = e.target.closest('[data-gmclaim]'); if (c) return gmClaimSheet(c.dataset.gmclaim);
@@ -5479,9 +5527,11 @@ $('gameBody').addEventListener('click', async e => {
   if (e.target.closest('#gmShare') || e.target.closest('#gmBrag')){
     if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
     const u = sbUser ? `${location.origin}/?${inviteQS()}&utm_source=game#game` : `${location.origin}/?utm_source=game#game`;
-    const brag = e.target.closest('#gmBrag'), text = brag ? `책 표지에서 가려진 한 단어, 너도 맞혀 볼래? 나는 ${gm.fin?.correct ?? ''}개 맞혔어 📚` : '책 표지에서 가려진 한 단어, 너도 맞혀 볼래?';
-    if (navigator.share){ try { await navigator.share({ title: '꽂다 · 책 제목 맞히기', text, url: u }); return; } catch (er){ if (er.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(u); toast(sbUser ? '게임 링크를 복사했어요 · 친구가 가입해서 도전하면 1번 더!' : '게임 링크를 복사했어요'); } catch { sheetLink(u); }
+    // 친구 초대와 같은 방식: 제목 + 문장 + 링크만
+    const brag = e.target.closest('#gmBrag'), nick = profile?.nick || '독서가';
+    const text = brag ? `${nick}님이 책 제목 맞히기에서 5문제 중 ${gm.fin?.correct ?? 0}개를 맞혔어요. 책 표지에서 가려진 한 단어, 맞혀 볼래요?` : `${nick}님이 꽂다 책 제목 맞히기에 초대했어요. 책 표지에서 가려진 한 단어를 맞히면 간식을 받아요.`;
+    if (navigator.share){ try { await navigator.share({ title: '꽂다 책 제목 맞히기', text, url: u }); return; } catch (er){ if (er.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(`${text}\n${u}`); toast('링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내 주세요'); } catch { sheetLink(u); }
     return;
   }
   const bk = e.target.closest('[data-gmbook]');

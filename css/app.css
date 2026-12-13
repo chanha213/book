@@ -1141,13 +1141,6 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm-recv.done{align-items:center;text-align:center}.gm-recv.done h3{margin:0}.gm-recv.done p{margin:0;color:var(--mute);line-height:1.6}
 .gm-recv .gm-bigic{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center}
 /* 게임: 키보드가 올라오면 입력칸을 표지 위로 */
-.gm .gm-play.typing .gm-timer{order:1}
-.gm .gm-play.typing .gm-easy{display:none}
-.gm .gm-play.typing .gm-input,.gm .gm-play.typing .gm-boxes{order:2}
-.gm .gm-play.typing .gm-hints{order:3}
-.gm .gm-play.typing .gm-stage{order:4}
-.gm .gm-play.typing .gm-cover{width:auto!important;max-width:210px;max-height:max(140px,calc(var(--gm-vh,100vh) - 280px))}
-.gm .gm-play.typing + .gm-cta{position:static;background:none;box-shadow:none}
 /* 게임: 단계는 얇은 막대 세 칸 */
 .gm .gm-stages{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .gm .gm-stages li{border-top:3px solid var(--line);padding-top:6px;font-size:12px;line-height:1.4;color:#8793A0}
@@ -1174,3 +1167,24 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-play.admin-preview.typing .gm-cover{width:min(378px,calc(100vw - 48px))!important;max-width:100%;max-height:calc(var(--gm-vh,100vh) - 280px)}
 .gm .gm-play.admin-preview.typing .gm-input,.gm .gm-play.admin-preview.typing .gm-boxes{order:4;margin-top:auto;margin-bottom:4px}
 .gm .gm-play.admin-preview.typing + .gm-cta{display:none}
+/* 게임 문제 화면: 보이는 화면(키보드 위)에 꽉 차게 · 표지 → 힌트 · 남은 시간 → 입력칸 */
+html.gm-lock,html.gm-lock body{overflow:hidden;overscroll-behavior:none}
+.gm .gm-qv{position:fixed;left:0;right:0;top:0;height:100vh;z-index:60;margin:0 auto;max-width:480px;background:#F3F6F9;display:flex;flex-direction:column;gap:8px;padding:0 20px 8px;box-sizing:border-box}
+.gm .gm-qv .gm-prog{flex:none}
+.gm .gm-tbar{flex:none;height:4px;border-radius:2px;background:#E6EBF1;overflow:hidden}.gm .gm-tbar i{display:block;height:4px;width:100%;background:var(--acc);transition:width .2s linear}.gm .gm-tbar i.low{background:#C42D45}
+.gm .gm-qv .gm-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0}
+.gm .gm-qv .gm-cover{max-height:none;height:auto;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.gm .gm-qv .gm-sentence{min-height:0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.gm .gm-qv.intro .gm-cover,.gm .gm-qv.intro .gm-sentence{transform:scale(1.8);position:relative;z-index:2}
+.gm .gm-qv .gm-qinfo,.gm .gm-qv .gm-qbar,.gm .gm-qv .gm-tbar{transition:opacity .25s}
+.gm .gm-qv.intro .gm-qinfo,.gm .gm-qv.intro .gm-qbar,.gm .gm-qv.intro .gm-tbar{opacity:0;pointer-events:none}
+.gm .gm-qinfo{flex:none;display:flex;align-items:center;gap:8px;min-height:40px}.gm .gm-qinfo .gm-hints{justify-content:flex-start}
+.gm .gm-sec{font-size:16px;font-weight:800;min-width:44px;text-align:right}.gm .gm-sec.low{color:#C42D45}.gm .gm-sec.free{font-size:13px;font-weight:400;color:var(--mute)}
+.gm .gm-nohint{font-size:13px;color:var(--mute)}
+.gm .gm-qbar{flex:none;display:flex;gap:8px;align-items:stretch}
+.gm .gm-qbar .gm-input{flex:1;min-height:52px}
+.gm .gm-qbar .gm-boxes{flex:1;justify-content:flex-start;gap:6px}.gm .gm-qbar .gm-boxes span{flex:1;width:auto;max-width:52px;height:52px;font-size:22px}
+.gm .gm-ok{flex:none;min-width:72px;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}.gm .gm-ok:disabled{background:#C9D3DF;cursor:default}
+/* 게임 결과: 문제별 목록 */
+.gm .gm-res .gm-rcv{flex:none;width:36px;height:52px;object-fit:cover;border-radius:2px 4px 4px 2px;background:#EEF2F7;box-shadow:inset 3px 0 0 rgba(0,0,0,.14),0 2px 8px rgba(14,22,33,.12)}
+.gm .gm-st{flex:none;padding:3px 8px;border-radius:8px;font-size:12px;font-weight:700}.gm .gm-st.ok{background:#E1F2EA;color:#1F6B47}.gm .gm-st.no{background:#FBE3E6;color:#A1263A}

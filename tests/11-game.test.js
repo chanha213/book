@@ -47,7 +47,7 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '#gmHint'), /2번 남음/, '힌트 남은 횟수가 줄지 않았어요');
     await play(p, RIGHT.slice(1));
     assert.match(await text(p, '#gameBody'), /4개 맞혔어요/);
-    assert.equal(await p.locator('.gm-share .th i.ok').count(), 4, '결과 카드에 맞힌 표시가 없어요');
+    assert.equal(await p.locator('.gm-res .gm-st.ok').count(), 4, '결과 목록에 맞힌 표시가 없어요');
     assert.equal((await p.evaluate(() => JSON.parse(localStorage.gameGuest || 'null')))?.item?.key, 'chupa', '가입 뒤 받을 판을 기억하지 않았어요');
     assert.equal(await p.locator('[data-gmgo="login"]').count(), 1);
     assert.deepEqual(E.errors, []);
@@ -59,16 +59,26 @@ describe('책 제목 맞히기', () => {
     await pick(p, 'hard', 'jjapa'); await p.waitForSelector('#gmAns');
     assert.equal(await p.locator('.gm-boxes').count(), 0, '힌트 전인데 글자 칸이 보여요');
     assert.match(await text(p, '#gmHint'), /1번 남음/);
-    assert.equal(await p.locator('.gm-timer').count(), 1);
-    assert.match(await text(p, '#gmSec'), /1[01]초/);
-    await p.click('#gmAns'); await p.waitForTimeout(100);   // 입력하면(키보드) 입력칸이 문제 위로 올라가요
-    const [inTop, stTop] = await p.evaluate(() => [document.querySelector('.gm-input').getBoundingClientRect().top, document.querySelector('.gm-stage').getBoundingClientRect().top]);
-    assert.ok(inTop < stTop, '입력 중인데 입력칸이 표지 아래에 있어요');
+    assert.ok(await p.locator('#gmQ.intro').count(), '시작할 때 표지를 크게 보여주지 않았어요');
+    assert.match(await text(p, '#gmSec'), /^10초$/, '키보드가 열리기 전인데 시간이 가요');
+    assert.ok(!(E.DB.game.calls || []).includes('game_go'), '표지를 보여주는 중인데 시간을 시작했어요');
+    await p.waitForTimeout(1900);   // 0.7초 뒤 줄어들고 → 커서 → (키보드) → 시작
+    assert.equal(await p.locator('#gmQ.intro').count(), 0);
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'gmAns', '입력칸에 커서가 가지 않았어요');
+    assert.ok(E.DB.game.calls.includes('game_go'), '시간을 시작하지 않았어요');
+    const [inTop, stBot, qBot, inBot] = await p.evaluate(() => [document.querySelector('.gm-input').getBoundingClientRect().top, document.querySelector('.gm-stage').getBoundingClientRect().bottom, document.getElementById('gmQ').getBoundingClientRect().bottom, document.querySelector('.gm-qbar').getBoundingClientRect().bottom]);
+    assert.ok(inTop >= stBot, '입력칸이 표지 아래에 있지 않아요'); assert.ok(qBot - inBot < 20, '입력칸이 화면(키보드) 바로 위에 붙어 있지 않아요');
     const pasted = await p.evaluate(() => { const i = document.getElementById('gmAns'); const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); i.dispatchEvent(ev); return ev.defaultPrevented; });
     assert.ok(pasted, '붙여넣기를 막지 않았어요');
     await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
     assert.equal(await p.locator('#gmUnblur').count(), 1, '다른 곳에 다녀왔는데 흐려지지 않았어요');
+    const frozen = await text(p, '#gmSec'); await p.waitForTimeout(1300);
+    assert.equal(await text(p, '#gmSec'), frozen, '떠나 있는 동안 시간이 갔어요');
     await p.click('#gmUnblur'); assert.equal(await p.locator('#gmUnblur').count(), 0);
+    await p.waitForTimeout(300); assert.ok(E.DB.game.calls.includes('game_resume'), '돌아왔는데 시간을 이어 달라고 하지 않았어요');
+    await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#gmUnblur').count(), 0, '흐림은 한 판에 한 번만이어야 해요');
+    await p.evaluate(() => dispatchEvent(new Event('focus'))); await p.waitForTimeout(200);
     await p.click('#gmHint'); await p.waitForSelector('.gm-hint');
     assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
     E.DB.game.forceLate = true;   // 서버가 늦었다고 판정
