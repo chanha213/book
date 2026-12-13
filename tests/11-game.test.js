@@ -1,4 +1,4 @@
-// 책 제목 맞히기: 상품을 고르면 난이도가 정해지고, 한 문제씩 풀고 답할 때마다 정답을 보여줘요 · 4개 이상이면 그 상품 · 받기에 휴대폰 번호
+// 책 제목 맞히기: 난이도 → 간식을 고르고, 한 문제씩 풀고 답할 때마다 정답을 보여줘요 · 4개 이상이면 그 간식 · 받기에 휴대폰 번호와 나이 확인
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -6,6 +6,7 @@ const { setup, text } = require('./harness');
 
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 const RIGHT = ['떡볶이', '열 심히', '편의점!', '습관', '틀림'];   // 4개 정답 (띄어쓰기 · 부호는 무시)
+async function pick(p, tier, item){ await p.click(`[data-gmtier="${tier}"]`); await p.click('#gmToSnack'); await p.click(`[data-gmitem="${item}"]`); await p.click('#gmStart'); }
 async function play(p, ans){   // 한 문제씩: 답하고 → 정답 확인 → 다음
   for (let i = 0; i < ans.length; i++){
     await p.waitForSelector('#gmAns'); await p.fill('#gmAns', ans[i]); await p.click('#gmOk');
@@ -24,56 +25,66 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('가입 전: 쉬움 상품을 고르면 한 문제씩, 글자 수 · 초성 3글자 · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
+  it('가입 전: 난이도 → 간식 → 한 문제씩, 쉬움은 글자 칸 · 초성 전부 · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ hash: '#game' });
     assert.equal(await p.evaluate(() => location.hash), '#game');
-    assert.equal(await p.locator('[data-gmitem="banana"]').isDisabled(), true, '독서록 상품이 잠기지 않았어요');
-    await p.click('[data-gmitem="chupa"]'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.locator('.gm-play').count(), 1, '한 문제만 보여야 해요');
-    assert.equal(await p.getAttribute('#gmAns', 'placeholder'), '○○○', '쉬움인데 글자 수가 안 보여요');
+    assert.match(await text(p, '.gm-chip'), /가입 없이 1번/);
+    assert.equal(await p.getAttribute('[data-gmtier="review"]', 'aria-disabled'), 'true', '독서록 난이도가 잠기지 않았어요');
+    assert.ok(await p.locator('.gm-go').isDisabled(), '난이도를 안 골랐는데 다음으로 가져요');
+    await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmAns');
+    assert.equal(await p.locator('.gm-boxes span').count(), 3, '쉬움인데 글자 칸이 안 보여요');
     assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/);
-    assert.equal(await p.locator('.gm-time').count(), 0, '쉬움인데 타이머가 있어요');
+    assert.equal(await p.locator('.gm-timer').count(), 0, '쉬움인데 타이머가 있어요');
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
-    assert.match(await text(p, '.gm-rev'), /정답!/); assert.match(await text(p, '.gm-rev'), /죽고 싶지만 떡볶이는 먹고 싶어/);
+    assert.match(await text(p, '.gm-verdict'), /정답!/); assert.match(await text(p, '.gm-ans'), /죽고 싶지만 떡볶이는 먹고 싶어/);
     await p.click('#gmNext');
     await play(p, RIGHT.slice(1));
     assert.match(await text(p, '#gameBody'), /4개 맞혔어요/);
+    assert.equal(await p.locator('.gm-share .th i.ok').count(), 4, '결과 카드에 맞힌 표시가 없어요');
     assert.equal((await p.evaluate(() => JSON.parse(localStorage.gameGuest || 'null')))?.item?.key, 'chupa', '가입 뒤 받을 판을 기억하지 않았어요');
     assert.equal(await p.locator('[data-gmgo="login"]').count(), 1);
     assert.deepEqual(E.errors, []);
   });
 
-  it('어려움: 글자 수 숨김 · 초성 1글자 · 타이머 · 시간이 지나면 오답, 복사 · 붙여넣기 막기', async () => {
+  it('어려움: 글자 수 숨김 · 첫 글자 초성 · 타이머 · 시간이 지나면 오답, 붙여넣기 막기, 다른 탭에 다녀오면 흐리게', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', wait: 2000 });
-    await p.click('[data-gmitem="jjapa"]'); await p.waitForSelector('#gmAns');
-    assert.equal(await p.getAttribute('#gmAns', 'placeholder'), '?', '어려움인데 글자 수가 보여요');
+    await pick(p, 'hard', 'jjapa'); await p.waitForSelector('#gmAns');
+    assert.equal(await p.locator('.gm-boxes').count(), 0, '어려움인데 글자 칸이 보여요');
     assert.equal((await text(p, '.gm-hint')).trim(), '초성 ㄸ');
-    assert.equal(await p.locator('.gm-time').count(), 1);
+    assert.equal(await p.locator('.gm-timer').count(), 1);
     assert.match(await text(p, '#gmSec'), /1[01]초/);
     const pasted = await p.evaluate(() => { const i = document.getElementById('gmAns'); const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); i.dispatchEvent(ev); return ev.defaultPrevented; });
     assert.ok(pasted, '붙여넣기를 막지 않았어요');
+    await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#gmUnblur').count(), 1, '다른 곳에 다녀왔는데 흐려지지 않았어요');
+    await p.click('#gmUnblur'); assert.equal(await p.locator('#gmUnblur').count(), 0);
     E.DB.game.forceLate = true;   // 서버가 늦었다고 판정
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
-    assert.match(await text(p, '.gm-rev'), /시간 초과/);
+    assert.match(await text(p, '.gm-verdict'), /시간 초과/);
+    assert.equal(await p.locator('.gm-dot.no').count(), 1);
     assert.deepEqual(E.errors, []);
   });
 
-  it('가입한 뒤 돌아오면 고른 상품으로 당첨, 받기에 휴대폰 번호를 확인해요', async () => {
+  it('가입한 뒤 돌아오면 고른 간식으로 당첨, 받기는 휴대폰 번호와 만 14세 확인', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: { 'aaaaaaaa-0000-4000-8000-000000000001': { id: 'aaaaaaaa-0000-4000-8000-000000000001', uid: null, item: 'chupa', tier: 'easy', done: true, passed: true, oks: [] } }, chances: [], wins: [] };
-    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', local: { gameGuest: { id: 'aaaaaaaa-0000-4000-8000-000000000001', at: Date.now(), item: { key: 'chupa', label: '츄파춥스' }, correct: 4 } }, wait: 2500 });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#game', local: { gameGuest: { id: 'aaaaaaaa-0000-4000-8000-000000000001', at: Date.now(), item: { key: 'chupa', label: '츄파춥스' }, tier: 'easy', correct: 4, marks: [] } }, wait: 2500 });
     assert.match(await text(p, '#gameBody'), /츄파춥스 당첨/);
     assert.equal(E.DB.game.attempts['aaaaaaaa-0000-4000-8000-000000000001'].uid, 'u-me');
-    await p.click('[data-gmclaim]'); await p.waitForSelector('#gmPhone');
-    await p.fill('#gmPhone', '1234'); await p.click('#gmClaimGo'); await p.waitForTimeout(400);
-    assert.equal(E.DB.game.wins[0].claimed_at, undefined, '잘못된 번호로 받아졌어요');
-    await p.fill('#gmPhone', '010-1234-5678'); await p.click('#gmClaimGo'); await p.waitForTimeout(800);
+    await p.click('.gm-cta [data-gmclaim]'); await p.waitForSelector('#gmPhone');
+    await p.fill('#gmPhone', '1234'); await p.click('#gmAge');
+    assert.ok(await p.locator('#gmClaimGo').isDisabled(), '잘못된 번호인데 받기가 눌려요');
+    await p.fill('#gmPhone', '010-1234-5678'); await p.click('#gmAge');
+    assert.ok(await p.locator('#gmClaimGo').isDisabled(), '만 14세 확인 없이 받기가 눌려요');
+    await p.click('#gmAge'); await p.click('#gmClaimGo'); await p.waitForTimeout(800);
     assert.ok(E.DB.game.wins[0].claimed_at);
+    assert.match(await text(p, '#sheet'), /받기 신청을 마쳤어요/); assert.match(await text(p, '#sheet'), /010-\*\*\*\*-5678/);
+    await p.click('#sheet [data-x]'); await p.waitForTimeout(500);
     assert.match(await text(p, '#gameBody'), /보내는 중/);
-    assert.match(await text(p, '.gm-hero'), /남은 도전 1번/);   // 회원가입 보너스
-    await p.click('[data-gmitem="sour"]'); await play(p, ['x', 'x', 'x', 'x', 'x']);
-    assert.match(await text(p, '#gameBody'), /5문제 중 0개/);
+    assert.match(await text(p, '.gm-chip'), /남은 도전 1번/);   // 회원가입 보너스
+    await pick(p, 'easy', 'sour'); await play(p, ['x', 'x', 'x', 'x', 'x']);
+    assert.match(await text(p, '#gameBody'), /0개 맞혔어요/);
     assert.deepEqual(E.errors, []);
   });
 

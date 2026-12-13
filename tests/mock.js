@@ -58,7 +58,7 @@ function gameRpc(fn, a, uid){
   G.left ||= Object.fromEntries(GI.map(([k]) => [k, 5]));
   const grant = () => { for (const [st, src] of [[1, 'first'], [2, 'signup']]) if (!G.chances.some(c => c.uid === uid && c.source === src)) G.chances.push({ uid, stage: st, source: src, used: false }); };
   const award = t => { if (G.left[t.item] <= 0) return { result: 'soldout' }; G.left[t.item]--; const [, label, tier] = GI.find(x => x[0] === t.item);
-    const w = { id: 'w' + seq++, uid, label, value: 100, pick: false, stage: 1, review: tier === 'review', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; };
+    const w = { id: 'w' + seq++, uid, item: t.item, label, value: 100, pick: false, stage: 1, review: tier === 'review', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; };
   if (fn === 'game_status'){ if (uid) grant(); const admin = !!DB.profiles.find(p => p.id === uid)?.is_official;
     return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', has_review: !!G.hasReview, chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
       wins: G.wins.filter(w => w.uid === uid), tiers: Object.values(GT), items: GI.map(([key, label, tier]) => ({ key, label, tier, value: 100, left: G.left[key], daily: 5 })) }, error: null }; }
