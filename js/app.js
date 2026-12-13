@@ -3267,8 +3267,8 @@ async function renderMarket(){
 }
 function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], ['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
-/* 꽂다에 팔기(22_buyback.sql): 구매자가 생기면 꽂다가 회원에게 사서 팔아요. 회원은 구매자에게 바로 택배로 보내고, 매입가는 포인트(+20%)로 받아요 */
-const BB_BONUS = 1.2, PT_MAX = 0.5, INVITE_PT = 300;   // 친구 초대: 23_invite.sql
+/* 꽂다에 팔기: 입력 매입 기준가 대비 재판매 120%, 현금 정산 90%, 포인트 정산 105% */
+const PT_MAX = 0.5, INVITE_PT = 300;   // 친구 초대: 23_invite.sql
 /* 독후감 이벤트(24_review_points.sql): 1월 31일까지 전체 공개 · 200자 이상 독후감을 발행하면 500P (같은 책 한 번 · 하루 1편 · 20편까지) */
 const REVIEW_PT = 500, REVIEW_MIN = 200, REVIEW_END = Date.parse('2027-02-01T00:00:00+09:00'), REVIEW_START = '2026-12-11T15:00:00Z';
 const rvEvent = () => Date.now() < REVIEW_END;
@@ -3286,8 +3286,8 @@ async function checkReviewPts(quiet){   // 서버가 준 독후감 포인트가 
   if (view === 'home') drawTodo();
 }
 const isShop = l => !!l && (isOff(l.seller) || !!l.buyback);
-const bbPayout = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
-const bbPts = p => Math.round(bbPayout(p) * BB_BONUS);
+const bbPayout = p => Math.round(p * 0.9);
+const bbPts = p => Math.round(p * 1.05);
 const ptN = n => n.toLocaleString('ko-KR') + 'P';
 const shopWho = l => isOff(l.seller) ? '꽂다 공식 · 검수 완료' : '꽂다 판매 · 회원이 바로 보내요';
 function drawMarket(){
@@ -3383,10 +3383,11 @@ async function openTrades(){
 /* 판매 등록 */
 function newSell(){
   const b = lib.filter(owns).filter(x => x.status === 'done').sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0))[0] || lib.filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))[0] || null;
-  return { book: b, photos: [], cond: 'good', price: '', offer: true, meet: true, ship: false, note: '', buyback: true };
+  return { book: b, photos: [], cond: 'good', price: '', offer: true, meet: true, ship: false, note: '', buyback: true, buybackMethod: 'points' };
 }
 const sellBB = () => !!sell?.buyback && !isOff(sbUser?.id);
-const bbLine = p => p >= 1000 ? `꽂다가 <b>${wonN(bbPayout(p))}</b>에 사요 → <b style="color:var(--acc)">${ptN(bbPts(p))}</b>로 받아요 (+20%) · 택배비 ${ptN(SHIP_FEE)} 따로` : '꽂다에 팔기는 1,000원부터 할 수 있어요';
+const bbLine = p => p >= 1000 ? `마켓 판매가 <b>${wonN(Math.round(p*1.2))}</b> · 현금 정산 <b>${wonN(bbPayout(p))}</b> · 포인트 정산 <b style="color:var(--acc)">${ptN(bbPts(p))}</b> (택배비 별도 보전)` : '매입 기준가는 1,000원부터 입력할 수 있어요';
+const bbMethodPick = on => `<div class="fr-pick" role="radiogroup" aria-label="판매대금 정산 방식" style="max-height:none"><button type="button" role="radio" data-bbmethod="cash" aria-checked="${on==='cash'}" aria-pressed="${on==='cash'}"><b>현금 정산</b><small>매입 기준가의 90%를 계좌로 지급</small></button><button type="button" role="radio" data-bbmethod="points" aria-checked="${on==='points'}" aria-pressed="${on==='points'}"><b>포인트 정산</b><small>매입 기준가의 105%를 포인트로 자동 지급</small></button></div>`;
 const BB_WAYS = [[true, '꽂다에 팔기', '안전결제로 바로 팔려요 · 택배로 보내고 포인트로 받아요'], [false, '직접 팔기', '구매 문의로 이야기해서 직거래 · 택배로 팔아요']];
 const bbPick = on => `<div class="fr-pick" id="bbPick" role="radiogroup" aria-label="판매 방법" style="max-height:none">${BB_WAYS.map(([v, lb, ds]) => `<button type="button" role="radio" data-bb="${v}" aria-checked="${on === v}" aria-pressed="${on === v}"><b style="white-space:nowrap;flex:none">${lb}</b><small style="color:var(--mute)">${ds}</small></button>`).join('')}</div>`;
 function renderSell(){
@@ -3411,10 +3412,10 @@ function drawSell(){
       ${sell.photos.length < 10 ? '<button class="add" id="sbAddPh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>' + sell.photos.length + '/10</button>' : ''}</div></div>
     <div><h4>책 상태</h4><div class="conds" role="radiogroup" aria-label="책 상태">${Object.entries(COND).map(([k, [lb, ds]]) => `<button role="radio" aria-checked="${sell.cond === k}" data-cond="${k}"><b>${lb}</b><small>${ds}</small></button>`).join('')}</div></div>
     ${isOff(sbUser.id) ? '' : `<div><h4>판매 방법</h4>${bbPick(!!sell.buyback)}</div>`}
-    <div><div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0"><label for="sbPrice">판매 가격</label></h4>
+    <div><div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0"><label for="sbPrice">${sellBB() ? '매입 기준가' : '판매 가격'}</label></h4>
       ${sellBB() ? '' : `<button class="sw" role="switch" aria-checked="${sell.offer}" id="sbOffer">가격 제안 받기 <i aria-hidden="true"></i></button>`}</div>
       <div class="price"><input id="sbPrice" inputmode="numeric" placeholder="0" value="${sell.price ? (+sell.price).toLocaleString('ko-KR') : ''}" aria-label="판매 가격"><span>원</span></div><span class="hint" id="sbHint">${esc(priceHint())}</span>
-      ${sellBB() ? `<span class="hint" id="sbBB" style="color:var(--ink)">${bbLine(+sell.price || 0)}</span>` : ''}</div>
+      ${sellBB() ? `<span class="hint" id="sbBB" style="color:var(--ink)">${bbLine(+sell.price || 0)}</span>${bbMethodPick(sell.buybackMethod || 'points')}` : ''}</div>
     ${isOff(sbUser.id) ? '<p class="refund" style="margin:0">이 계정은 <b>꽂다 공식</b> 판매자예요. 올린 책은 마켓의 공식 코너에 보여요. 7일 반품 안내와 사업자 정보가 함께 표시돼요.</p>' : ''}
     ${sellBB() ? `<p class="refund" style="margin:0">구매자가 결제하면 알려 드려요. 3일 안에 구매자 주소로 택배를 보내고 송장 번호를 적어 주세요. 택배비는 구매자가 낸 배송비 ${wonN(SHIP_FEE)}만큼 포인트로 함께 돌려받아요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요. 포인트는 꽂다 판매 책을 살 때 결제 금액의 절반까지 쓸 수 있어요.</p>` : ''}
     <div ${sellBB() ? 'hidden' : ''}><h4>거래 방법<small>여러 개 선택 가능</small></h4><div class="ways"><button aria-pressed="${sell.meet}" data-way="meet">직거래</button><button aria-pressed="${sell.ship}" data-way="ship">택배 거래</button></div>
@@ -3432,6 +3433,7 @@ $('sellBody').addEventListener('click', e => {
   const rm = e.target.closest('[data-rmp]'); if (rm){ URL.revokeObjectURL(sell.photos[+rm.dataset.rmp].url); sell.photos.splice(+rm.dataset.rmp, 1); return drawSell(); }
   const c = e.target.closest('[data-cond]'); if (c){ sell.cond = c.dataset.cond; return drawSell(); }
   const bb = e.target.closest('[data-bb]'); if (bb){ sell.buyback = bb.dataset.bb === 'true'; return drawSell(); }
+  const bm = e.target.closest('[data-bbmethod]'); if (bm){ sell.buybackMethod = bm.dataset.bbmethod; return drawSell(); }
   const w = e.target.closest('[data-way]'); if (w){ sell[w.dataset.way] = !sell[w.dataset.way]; sell.touchedWay = true; return drawSell(); }
   if (e.target.closest('#sbOffer')){ sell.offer = !sell.offer; $('sbOffer').setAttribute('aria-checked', sell.offer); }
 });
@@ -3482,7 +3484,7 @@ async function pointsSheet(){
     <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
     <div class="list2" style="margin-top:10px"><div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
-      <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 매입가의 120% + 택배비</small></span><span class="v" style="color:var(--acc)">+120%</span></div></div>
+      <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
     <button class="sbtn ghostb" id="ptInvite" style="width:100%;margin-top:8px">초대 링크 복사</button>
     <p class="foot-note">1P는 1원이에요. 꽂다 판매 책을 살 때 결제 금액의 절반까지 쓸 수 있어요. 주문을 취소하면 쓴 포인트는 돌아와요. 현금으로 바꾸기는 아직 준비 중이에요.</p>
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='market'">꽂다 판매 책 보기</button></div>`,
