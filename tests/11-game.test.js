@@ -42,7 +42,7 @@ describe('책 제목 맞히기', () => {
     assert.equal(await p.locator('.gm-boxes span').count(), 3, '힌트를 썼는데 글자 칸이 안 보여요');
     assert.equal(await p.locator('.gm-timer').count(), 0, '쉬움인데 타이머가 있어요');
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
-    assert.match(await text(p, '.gm-verdict'), /정답!/); assert.match(await text(p, '.gm-ans'), /죽고 싶지만 떡볶이는 먹고 싶어/);
+    assert.match(await text(p, '.gm-verdict'), /맞혔어요/); assert.match(await text(p, '.gm-ans'), /죽고 싶지만 떡볶이는 먹고 싶어/);
     await p.click('#gmNext'); await p.waitForSelector('#gmHint');
     assert.match(await text(p, '#gmHint'), /2번 남음/, '힌트 남은 횟수가 줄지 않았어요');
     await play(p, RIGHT.slice(1));
@@ -73,7 +73,7 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/); assert.match(await text(p, '.gm-len'), /3글자/);
     E.DB.game.forceLate = true;   // 서버가 늦었다고 판정
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
-    assert.match(await text(p, '.gm-verdict'), /시간 초과/);
+    assert.match(await text(p, '.gm-verdict'), /시간이 지났어요/);
     assert.equal(await p.locator('.gm-dot.no').count(), 1);
     await p.click('#gmNext'); await p.waitForSelector('#gmAns');
     assert.ok(await p.locator('#gmHint').isDisabled(), '어려움인데 힌트를 두 번 쓸 수 있어요');
