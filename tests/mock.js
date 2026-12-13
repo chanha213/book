@@ -76,6 +76,10 @@ function gameRpc(fn, a, uid){
     w.claimed_at = new Date().toISOString(); w.phone = a.p_phone; return { data: 'ok', error: null }; }
   if (fn === 'game_admin') return { data: { open: String(G.open), today: { started: 0, answered: 0, passed: 0, guests: 0 }, all: { started: 0, answered: 0, passed: 0, players: 0 }, todo: [], items: [], questions: [] }, error: null };
   if (fn === 'game_admin_open'){ G.open = !!a.p_open; return { error: null }; }
+  if (fn === 'game_q_list') return { data: (G.qs || []).map(q => ({ ...q, custom: true, active: true, shown: 0, right: 0 })), error: null };
+  if (fn === 'game_q_save'){ const p = a.p; G.qs ||= [];
+    if (p.id){ const q = G.qs.find(x => x.id === p.id); Object.assign(q, { ...p, img: p.img || q.img }); return { data: q.id, error: null }; }
+    const q = { ...p, id: 100 + G.qs.length }; G.qs.push(q); return { data: q.id, error: null }; }
   return { error: null };
 }
 function reviewReward(r){   // 서버의 독후감 포인트 트리거 흉내 (24_review_points.sql)

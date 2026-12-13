@@ -69,18 +69,33 @@ describe('책 제목 맞히기', () => {
     await p.waitForSelector('#gkCv');
     await p.click('#gkSave'); await p.waitForTimeout(300);
     assert.ok(!E.rpcLog.some(r => r.fn === 'game_q_save'), '정답 없이 저장됐어요');
-    await p.fill('#gkAns', '떡볶이'); await p.click('#gkSave'); await p.waitForTimeout(300);
+    await p.fill('[data-gkf="answer"]', '떡볶이'); await p.click('#gkSave'); await p.waitForTimeout(300);
     assert.ok(!E.rpcLog.some(r => r.fn === 'game_q_save'), '가리지 않고 저장됐어요');
     await p.locator('#gkCv').scrollIntoViewIfNeeded(); await p.evaluate(() => document.getElementById('gkCv').scrollIntoView({ block: 'start' }));
     const box = await p.locator('#gkCv').boundingBox();
     await p.mouse.move(box.x + 10, box.y + 10); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 4 }); await p.mouse.up();
-    await p.fill('#gkTitle', '죽고 싶지만 떡볶이는 먹고 싶어'); await p.fill('#gkAlts', '떡뽀끼, 떡볶기');
+    await p.fill('[data-gkf="title"]', '죽고 싶지만 떡볶이는 먹고 싶어'); await p.fill('[data-gkf="alts"]', '떡뽀끼, 떡볶기');
     await p.click('#gkSave'); await p.waitForTimeout(1200);
     const call = E.rpcLog.find(r => r.fn === 'game_q_save');
     assert.ok(call, '저장하지 않았어요');
     assert.equal(call.a.p.answer, '떡볶이'); assert.equal(call.a.p.hint, 'ㄸㅂㅇ'); assert.deepEqual(call.a.p.alts, ['떡뽀끼', '떡볶기']);
     assert.match(call.a.p.img, /^u-op\/game\/.+\.jpg$/);
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.__ups || '[]'))).includes(call.a.p.img), '가린 그림을 올리지 않았어요');
+    // 만든 문제 고치기: 힌트 · 빈칸 앞뒤 문장을 바꾸고, 표지는 그대로
+    await p.click('[data-gked="100"]'); await p.waitForTimeout(300);
+    assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㄸㅂㅇ');
+    await p.fill('[data-gkf="hint"]', 'ㄸ'); await p.fill('[data-gkf="pre"]', '죽고 싶지만 '); await p.fill('[data-gkf="post"]', '는 먹고 싶어');
+    await p.fill('[data-gkf="answer"]', '떡볶이'); assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㄸ', '고친 힌트를 정답이 덮어썼어요');
+    assert.match(await text(p, '#gkPrev'), /죽고 싶지만 ○○○는 먹고 싶어/);
+    await p.click('#gkSave'); await p.waitForTimeout(800);
+    const ed = E.rpcLog.filter(r => r.fn === 'game_q_save').pop().a.p;
+    assert.equal(ed.id, 100); assert.equal(ed.hint, 'ㄸ'); assert.equal(ed.pre, '죽고 싶지만 '); assert.equal(ed.img, null, '표지를 안 바꿨는데 새 그림을 보냈어요');
+    assert.equal(E.DB.game.qs[0].img, call.a.p.img);
+    // 표지 없이 문장만으로 새 문제
+    await p.fill('[data-gkf="pre"]', '하마터면 '); await p.fill('[data-gkf="answer"]', '열심히'); await p.fill('[data-gkf="post"]', ' 살 뻔했다');
+    assert.equal(await p.inputValue('[data-gkf="hint"]'), 'ㅇㅅㅎ');
+    await p.click('#gkSave'); await p.waitForTimeout(800);
+    assert.equal(E.DB.game.qs.length, 2); assert.equal(E.DB.game.qs[1].img, null);
     assert.deepEqual(E.errors, []);
   });
 });

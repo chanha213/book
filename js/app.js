@@ -5329,31 +5329,39 @@ $('gameBody').addEventListener('click', async e => {
 
 /* 문제 만들기 (운영자): 책 검색 → 표지 불러오기(또는 사진) → 검은 상자로 가리기 → 정답 적고 저장.
    가린 채로 합친 그림만 올려서 원래 글자는 남지 않아요 (27_game_cover.sql) */
-let gk = { list: [], book: null, bm: null, rects: [], draw: null, qs: null };
+let gk = { list: [], book: null, bm: null, rects: [], draw: null, qs: null, edit: null, form: {}, hintEdited: false };
 const CHO_K = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const choOf = s => [...String(s)].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO_K[Math.floor(c / 588)] : ch; }).join('');
+const GK_F = [['pre', '빈칸 앞 문장 (선택) · 예: 죽고 싶지만', 120], ['answer', '정답 (가린 말 · 빈칸에 들어갈 말)', 40], ['post', '빈칸 뒤 문장 (선택) · 예: 는 먹고 싶어', 120],
+  ['hint', '초성 힌트 · 예: ㄸㅂㅇ', 40], ['alts', '다른 정답 (쉼표로 나눠요, 선택)', 120], ['title', '책 제목 (채점 뒤에 보여줘요)', 200], ['author', '지은이 (문제에 보여요, 선택)', 60]];
 async function renderGmake(){
   const box = $('gmakeBody');
   if (!sbUser || !isOff(sbUser.id)){ box.innerHTML = '<div class="mk-empty">운영자만 쓸 수 있어요</div>'; return; }
   drawGmake(); gmakeList();
 }
+function gkPrev(){
+  const f = gk.form, el = $('gkPrev'); if (!el) return;
+  el.innerHTML = `<span class="n">미리보기 · 문제 화면</span><span class="t">${esc(f.pre || '')}<u style="display:inline-block;min-width:3em;text-align:center">${'○'.repeat(Math.max(1, [...(f.answer || '')].length))}</u>${esc(f.post || '')}</span>
+    <span class="meta"><span>${esc(f.author || '')}</span><span>힌트 ${esc(f.hint || '없음')}</span></span>`;
+}
 function drawGmake(){
-  const box = $('gmakeBody'), b = gk.book;
-  box.innerHTML = `<div class="gm-card"><h3>1. 책 고르기</h3>
+  const box = $('gmakeBody'), e = gk.edit, f = gk.form, hasImg = gk.bm || e?.img, n = hasImg ? 3 : 2;
+  box.innerHTML = `${e ? `<div class="refund" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${e.id}번 문제를 고치는 중</b> · 새 표지를 안 고르면 지금 표지를 그대로 써요</span><button type="button" class="mini-btn" id="gkCancel">그만 고치기</button></div>` : ''}
+    <div class="gm-card"><h3>1. 표지 ${e ? '바꾸기' : '고르기'} <small style="font-weight:400;color:var(--mute)">선택 · 문장만으로도 만들 수 있어요</small></h3>
       <form class="inrow" id="gkForm"><input class="inp" id="gkQ" placeholder="책 제목이나 ISBN" aria-label="책 검색"><button class="sbtn">찾기</button></form>
       <div class="gm-res" id="gkRes">${gk.list.map((x, i) => `<button type="button" data-gkp="${i}">${x.cover ? `<img src="${esc(x.cover)}" alt="" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}<span>${esc(x.title)}</span></button>`).join('')}</div>
       <label class="fl-link" style="text-align:center;cursor:pointer">또는 직접 찍은 표지 사진 불러오기<input type="file" accept="image/*" id="gkFile" hidden></label></div>
     ${gk.bm ? `<div class="gm-card"><h3>2. 가릴 곳을 손가락으로 드래그해요</h3>
       <canvas class="gm-cv" id="gkCv"></canvas>
-      <div class="acts" style="margin:0"><button class="sbtn ghostb" id="gkUndo">하나 되돌리기</button><button class="sbtn ghostb" id="gkClear">모두 지우기</button></div></div>
-    <div class="gm-card"><h3>3. 정답 적기</h3>
-      <input class="inp" id="gkAns" maxlength="40" placeholder="가린 곳에 들어갈 말 (정답)" aria-label="정답">
-      <input class="inp" id="gkAlts" maxlength="120" placeholder="다른 정답 (쉼표로 나눠요, 선택)" aria-label="다른 정답">
-      <input class="inp" id="gkTitle" maxlength="200" value="${esc(b?.title || '')}" placeholder="책 제목 (채점 뒤에 보여줘요)" aria-label="책 제목">
-      <input class="inp" id="gkAuthor" maxlength="60" value="${esc(b ? authorsOf(b) : '')}" placeholder="지은이 (문제에 보여요, 선택)" aria-label="지은이">
-      <small style="color:var(--mute)">띄어쓰기 · 문장부호는 무시하고 채점해요. 초성 힌트는 정답에서 자동으로 만들어요.</small>
-      <button class="sbtn" id="gkSave">문제 저장</button></div>` : ''}
+      <div class="acts" style="margin:0"><button class="sbtn ghostb" id="gkUndo">하나 되돌리기</button><button class="sbtn ghostb" id="gkClear">모두 지우기</button>${e?.img ? '<button class="sbtn ghostb" id="gkKeep">원래 표지</button>' : ''}</div></div>`
+      : e?.img ? `<div class="gm-card"><h3>2. 지금 표지</h3><img class="gm-img" src="${esc(photoUrl(e.img))}" alt=""></div>` : ''}
+    <div class="gm-card"><h3>${n}. 문제 · 정답 · 힌트</h3>
+      ${GK_F.map(([k, ph, max]) => `<input class="inp" data-gkf="${k}" maxlength="${max}" value="${esc(f[k] || '')}" placeholder="${ph}" aria-label="${ph.split(' (')[0].split(' ·')[0]}">`).join('')}
+      <small style="color:var(--mute);line-height:1.6">초성 힌트는 정답을 적으면 자동으로 채워요. 고쳐 써도 되고, 비우면 힌트 없이 나가요. 빈칸 앞뒤 문장에 띄어쓰기를 그대로 넣어 주세요. 채점할 때 띄어쓰기 · 문장부호는 무시해요.</small>
+      <div class="gm-q" id="gkPrev"></div>
+      <button class="sbtn" id="gkSave">${e ? '고친 내용 저장' : '문제 저장'}</button></div>
     <div class="gm-card" id="gkList"><h3>만든 문제</h3><small>불러오는 중…</small></div>`;
+  gkPrev();
   if (gk.bm) gkSetup();
 }
 function gkSetup(){
@@ -5368,22 +5376,29 @@ function gkSetup(){
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   gk.paint = paint; paint();
 }
+function gkNewBook(b){   // 새로 만들 때 책을 고르면 제목 · 지은이를 채워 줘요 (고치는 중이면 그대로 둬요)
+  if (gk.edit || !b) return;
+  if (!gk.form.title) gk.form.title = b.title || '';
+  if (!gk.form.author) gk.form.author = authorsOf(b) || '';
+}
 async function gkLoad(b){
   toast('표지를 불러오는 중…');
   let token = null; try { token = (await sb.auth.getSession())?.data?.session?.access_token || null; } catch {}
   const bm = await loadCoverBmp(b, token);
   if (!bm) return toast('표지를 불러오지 못했어요. 표지 사진을 직접 불러와 주세요');
-  gk = { ...gk, book: b, bm, rects: [], draw: null }; drawGmake(); gmakeList();
+  gk = { ...gk, book: b, bm, rects: [], draw: null }; gkNewBook(b); drawGmake(); gmakeList();
 }
 async function gmakeList(){
   const box = $('gkList'); if (!box) return;
   const { data, error } = await sb.rpc('game_q_list'); if (error || !box.isConnected) return;
   gk.qs = data || [];
-  const on = gk.qs.filter(q => q.active).length, txtOn = gk.qs.some(q => !q.img && q.active);
+  const mine = gk.qs.filter(q => q.custom), on = gk.qs.filter(q => q.active).length, base = gk.qs.filter(q => !q.custom), baseOn = base.some(q => q.active);
   box.innerHTML = `<h3>만든 문제 <small style="font-weight:400;color:var(--mute)">켜진 문제 ${on}개 · 한 판에 무작위 5개</small></h3>
     ${on < 5 ? '<p class="refund" style="margin:0">켜진 문제가 5개보다 적으면 한 판에 5문제가 다 안 나와요.</p>' : ''}
-    <button class="sbtn ghostb" id="gkTxt">${txtOn ? '글자 문제(기본 42개) 모두 끄기' : '글자 문제(기본 42개) 모두 켜기'}</button>
-    ${gk.qs.filter(q => q.img).map(q => `<div class="gm-qrow${q.active ? '' : ' off'}"><img src="${esc(photoUrl(q.img))}" alt=""><span class="grow" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b>${esc(q.answer)}</b><small style="color:var(--mute)">『${esc(q.title)}』 · ${q.shown ? `정답률 ${Math.round(q.right / q.shown * 100)}% (${q.shown}번)` : '아직 안 나왔어요'}</small></span><button class="mini-btn${q.active ? '' : ' pri'}" data-gkon="${q.id}" data-on="${!q.active}">${q.active ? '끄기' : '켜기'}</button></div>`).join('') || '<small>아직 표지 문제가 없어요</small>'}`;
+    ${mine.map(q => `<div class="gm-qrow${q.active ? '' : ' off'}">${q.img ? `<img src="${esc(photoUrl(q.img))}" alt="">` : '<span style="width:44px;height:64px;border-radius:4px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute);flex:none">문장</span>'}
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b>${esc(q.answer)} <small style="font-weight:400;color:var(--mute)">힌트 ${esc(q.hint || '없음')}</small></b><small style="color:var(--mute)">『${esc(q.title)}』 · ${q.shown ? `정답률 ${Math.round(q.right / q.shown * 100)}% (${q.shown}번)` : '아직 안 나왔어요'}</small></span>
+      <span style="display:flex;flex-direction:column;gap:4px"><button class="mini-btn" data-gked="${q.id}">고치기</button><button class="mini-btn${q.active ? '' : ' pri'}" data-gkon="${q.id}" data-on="${!q.active}">${q.active ? '끄기' : '켜기'}</button></span></div>`).join('') || '<small>아직 직접 만든 문제가 없어요</small>'}
+    <button class="sbtn ghostb" id="gkTxt">${baseOn ? `처음 넣어 둔 기본 문제 ${base.length}개 모두 끄기` : `처음 넣어 둔 기본 문제 ${base.length}개 모두 켜기`}</button>`;
 }
 $('gmakeBody').addEventListener('submit', async e => {
   if (e.target.id !== 'gkForm') return; e.preventDefault();
@@ -5392,31 +5407,50 @@ $('gmakeBody').addEventListener('submit', async e => {
   gk.list = isbn ? [(await lookup(isbn).catch(() => ({}))).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q).catch(() => []);
   if (!gk.list.length) toast('책을 찾지 못했어요'); drawGmake(); gmakeList(); $('gkQ').value = q;
 });
+$('gmakeBody').addEventListener('input', e => {
+  const k = e.target.dataset.gkf; if (!k) return;
+  gk.form[k] = e.target.value;
+  if (k === 'hint') gk.hintEdited = true;
+  if (k === 'answer' && !gk.hintEdited){ gk.form.hint = choOf(e.target.value.replace(/\s/g, '')); const h = $('gmakeBody').querySelector('[data-gkf="hint"]'); if (h) h.value = gk.form.hint; }
+  gkPrev();
+});
 $('gmakeBody').addEventListener('change', async e => {
   if (e.target.id !== 'gkFile' || !e.target.files[0]) return;
-  try { const bm = await createImageBitmap(await shrink(e.target.files[0])); gk = { ...gk, book: gk.book || { title: '' }, bm, rects: [], draw: null }; drawGmake(); gmakeList(); }
+  try { const bm = await createImageBitmap(await shrink(e.target.files[0])); gk = { ...gk, bm, rects: [], draw: null }; drawGmake(); gmakeList(); }
   catch { toast('사진을 읽지 못했어요'); }
 });
 $('gmakeBody').addEventListener('click', async e => {
   const p = e.target.closest('[data-gkp]'); if (p) return gkLoad(gk.list[+p.dataset.gkp]);
   if (e.target.closest('#gkUndo')){ gk.rects.pop(); return gk.paint?.(); }
   if (e.target.closest('#gkClear')){ gk.rects = []; return gk.paint?.(); }
-  if (e.target.closest('#gkTxt')){ const on = !gk.qs.some(q => !q.img && q.active); const { error } = await sb.rpc('game_q_active', { p_id: null, p_on: on }); if (error) return toast('실패했어요'); toast(on ? '글자 문제를 켰어요' : '글자 문제를 껐어요'); return gmakeList(); }
+  if (e.target.closest('#gkKeep')){ gk.bm = null; gk.rects = []; drawGmake(); return gmakeList(); }
+  if (e.target.closest('#gkCancel')){ gk = { ...gk, edit: null, form: {}, bm: null, rects: [], hintEdited: false }; drawGmake(); return gmakeList(); }
+  const ed = e.target.closest('[data-gked]');
+  if (ed){ const q = gk.qs.find(x => x.id === +ed.dataset.gked); if (!q) return;
+    gk = { ...gk, edit: q, bm: null, rects: [], draw: null, hintEdited: true, form: { pre: q.pre, answer: q.answer, post: q.post, hint: q.hint, alts: (q.alts || []).join(', '), title: q.title, author: q.author } };
+    drawGmake(); gmakeList(); window.scrollTo(0, 0); return; }
+  if (e.target.closest('#gkTxt')){ const on = !gk.qs.some(q => !q.custom && q.active); const { error } = await sb.rpc('game_q_active', { p_id: null, p_on: on }); if (error) return toast('실패했어요'); toast(on ? '기본 문제를 켰어요' : '기본 문제를 껐어요'); return gmakeList(); }
   const t = e.target.closest('[data-gkon]'); if (t){ const { error } = await sb.rpc('game_q_active', { p_id: +t.dataset.gkon, p_on: t.dataset.on === 'true' }); if (error) return toast('실패했어요'); return gmakeList(); }
   if (e.target.closest('#gkSave')){
-    const ans = $('gkAns').value.trim(); if (!ans) return $('gkAns').focus(), toast('정답을 적어 주세요');
-    if (!gk.rects.length) return toast('가릴 곳을 하나 이상 그려 주세요');
+    const f = gk.form, ans = (f.answer || '').trim(), ed2 = gk.edit;
+    if (!ans) return $('gmakeBody').querySelector('[data-gkf="answer"]').focus(), toast('정답을 적어 주세요');
+    if (gk.bm && !gk.rects.length) return toast('가릴 곳을 하나 이상 그려 주세요');
+    if (!gk.bm && !ed2?.img && !((f.pre || '') + (f.post || '')).trim()) return toast('표지를 가리거나 빈칸 앞뒤 문장을 적어 주세요');
     const btn = $('gkSave'); btn.disabled = true; btn.textContent = '저장하는 중…';
     try {
-      gk.draw = null; gk.paint();
-      const blob = await new Promise(r => $('gkCv').toBlob(r, 'image/jpeg', .86));
-      const path = `${sbUser.id}/game/${crypto.randomUUID()}.jpg`;
-      const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
-      const { error } = await sb.rpc('game_q_save', { p: { img: path, answer: ans, alts: $('gkAlts').value.split(',').map(s => s.trim()).filter(Boolean), hint: choOf(ans),
-        title: $('gkTitle').value.trim(), author: $('gkAuthor').value.trim(), isbn: gk.book?.isbn || null } });
+      let img = null;
+      if (gk.bm){
+        gk.draw = null; gk.paint();
+        const blob = await new Promise(r => $('gkCv').toBlob(r, 'image/jpeg', .86));
+        img = `${sbUser.id}/game/${crypto.randomUUID()}.jpg`;
+        const up = await sb.storage.from('photos').upload(img, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      }
+      const { error } = await sb.rpc('game_q_save', { p: { id: ed2?.id || null, img, pre: f.pre || '', answer: ans, post: f.post || '', hint: (f.hint || '').trim(),
+        alts: (f.alts || '').split(',').map(s => s.trim()).filter(Boolean), title: (f.title || '').trim(), author: (f.author || '').trim(), isbn: gk.book?.isbn || null } });
       if (error) throw error;
-      toast('문제를 저장했어요'); gk = { ...gk, book: null, bm: null, rects: [], draw: null }; drawGmake(); gmakeList();
-    } catch (er){ btn.disabled = false; btn.textContent = '문제 저장'; toast('저장하지 못했어요: ' + (er.message || er)); }
+      toast(ed2 ? `${ed2.id}번 문제를 고쳤어요` : '문제를 저장했어요');
+      gk = { ...gk, book: null, bm: null, rects: [], draw: null, edit: null, form: {}, hintEdited: false }; drawGmake(); gmakeList();
+    } catch (er){ btn.disabled = false; btn.textContent = ed2 ? '고친 내용 저장' : '문제 저장'; toast('저장하지 못했어요: ' + (er.message || er)); }
   }
 });
 
