@@ -2737,7 +2737,7 @@ async function onAuth(session){
   const u = session?.user || null;
   if (!u){ if (sbUser){ sbUser = null; } if (view === 'home'){ loadPopular(); loadSaseo(); } return; }
   if (sbUser?.id === u.id) return;
-  sbUser = u;
+  sbUser = u; gmOpen = null;
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if (error){ toast('프로필을 불러오지 못했어요: ' + error.message); return; }
   if (store.get('cloudUid', '') && store.get('cloudUid', '') !== u.id) clearCloudLocal();
@@ -5305,14 +5305,14 @@ async function gmBegin(){
 async function gmNextQ(){
   const { data, error } = await sb.rpc('game_q', { p_attempt: gm.run.attempt });
   if (error || data?.error){ gm.run = null; toast('이 도전은 끝났어요'); await gmLoad(); return drawGame(); }
-  gm.q = { ...data, end: data.left != null ? Date.now() + data.left * 1000 : 0, ans: '' }; gm.rev = null; gm.hide = false; drawGame(); window.scrollTo(0, 0);
+  gm.q = { ...data, end: data.left != null ? Date.now() + data.left * 1000 : 0, ans: '' }; gm.rev = null; gm.hide = false; gm.typing = false; drawGame(); window.scrollTo(0, 0);
   setTimeout(() => $('gmAns')?.focus(), 60);
 }
 function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(img)}" alt="${esc(alt || '책 표지')}" style="width:${w}px" draggable="false" referrerpolicy="no-referrer">` : ''; }
 function drawGameQ(){
   const q = gm.q, easyLen = q.len;
   const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, easyLen || 3))}</span>${esc(q.post || '')}</div>` : '';
-  $('gameBody').innerHTML = `<div class="gm-play">${gmTop()}
+  $('gameBody').innerHTML = `<div class="gm-play${gm.typing ? ' typing' : ''}">${gmTop()}
     ${q.secs ? `<div class="gm-timer" role="timer" aria-live="off"><div class="bar"><i id="gmBar"></i></div><span id="gmSec"></span></div>`
       : `<div class="gm-easy">${GM_CLOCK('#1F7A4D').replace('width="26" height="26"', 'width="18" height="18"')}쉬움은 시간 제한이 없어요. 천천히 생각해요</div>`}
     <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 210, '책 표지 (단어 하나를 가렸어요)') : sentence}
@@ -5445,6 +5445,16 @@ $('gameBody').addEventListener('input', e => {
   gm.q.ans = e.target.value; gmAnsUpdate();
 });
 $('gameBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gmAns'){ e.preventDefault(); gmReply(false); } });
+// 키보드가 올라오면 입력칸을 표지 위로 옮기고, 표지는 남은 화면 높이에 맞춰 줄여요 (화면이 밀려 올라가 표지가 가리지 않게)
+const gmVV = () => { const vv = window.visualViewport, h = vv ? vv.height : innerHeight;
+  document.documentElement.style.setProperty('--gm-vh', h + 'px');
+  if (!gm.typing || !gmPlaying()) return;
+  if (h > innerHeight * .85 && document.activeElement?.id !== 'gmAns') return gmType(false);   // 키보드가 내려갔어요
+  window.scrollTo(0, 0); };
+const gmType = on => { if (!gm.q || !!gm.typing === on) return; gm.typing = on; $('gameBody').querySelector('.gm-play')?.classList.toggle('typing', on); gmVV(); if (on) [60, 250, 500].forEach(t => setTimeout(gmVV, t)); };
+window.visualViewport?.addEventListener('resize', gmVV);
+window.visualViewport?.addEventListener('scroll', () => { if (gm.typing && gmPlaying()) window.scrollTo(0, 0); });
+$('gameBody').addEventListener('focusin', e => { if (e.target.id === 'gmAns') gmType(true); });
 $('gameBody').addEventListener('click', async e => {
   const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
   if (e.target.closest('#gmToSnack')){ gm.step = 'snack'; gm.item = null; drawGame(); return window.scrollTo(0, 0); }

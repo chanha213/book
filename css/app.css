@@ -1148,3 +1148,11 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-stages li.on{border-color:#2A56C6;background:#EEF3FD;color:#1C2B4A}
 .gm .gm-stages li.on b{color:#2A56C6}
 .gm .gm-stages li.done{color:#1F7A4D}
+/* 게임: 키보드가 올라오면 입력칸을 표지 위로 */
+.gm .gm-play.typing .gm-timer{order:1}
+.gm .gm-play.typing .gm-easy{display:none}
+.gm .gm-play.typing .gm-input,.gm .gm-play.typing .gm-boxes{order:2}
+.gm .gm-play.typing .gm-hints{order:3}
+.gm .gm-play.typing .gm-stage{order:4}
+.gm .gm-play.typing .gm-cover{width:auto!important;max-width:210px;max-height:max(140px,calc(var(--gm-vh,100vh) - 280px))}
+.gm .gm-play.typing + .gm-cta{position:static;background:none;box-shadow:none}

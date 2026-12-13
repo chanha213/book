@@ -56,6 +56,9 @@ describe('책 제목 맞히기', () => {
     assert.equal((await text(p, '.gm-hint')).trim(), '초성 ㄸ');
     assert.equal(await p.locator('.gm-timer').count(), 1);
     assert.match(await text(p, '#gmSec'), /1[01]초/);
+    await p.click('#gmAns'); await p.waitForTimeout(100);   // 입력하면(키보드) 입력칸이 문제 위로 올라가요
+    const [inTop, stTop] = await p.evaluate(() => [document.querySelector('.gm-input').getBoundingClientRect().top, document.querySelector('.gm-stage').getBoundingClientRect().top]);
+    assert.ok(inTop < stTop, '입력 중인데 입력칸이 표지 아래에 있어요');
     const pasted = await p.evaluate(() => { const i = document.getElementById('gmAns'); const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); i.dispatchEvent(ev); return ev.defaultPrevented; });
     assert.ok(pasted, '붙여넣기를 막지 않았어요');
     await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(200);
