@@ -1161,3 +1161,16 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-hintbtn small{font-size:13px;font-weight:400;color:var(--mute);margin-left:4px}
 .gm .gm-hintbtn:disabled{color:#8793A0;font-weight:400;cursor:default}
 .gm .gm-input:focus-within,.gm .gm-boxes:focus-within{outline:0}   /* 파란 테두리로 이미 보여요 */
+
+/* 운영자 전용 쉬움 문제 화면 미리보기: 실제 이용자 레이아웃과 게임 규칙은 그대로 */
+.gm .gm-timer-unlimited{justify-content:flex-end;min-height:24px}
+.gm .gm-timer-unlimited span{min-width:0;font-size:12px;font-weight:600;color:var(--mute)}
+.gm .gm-timer-unlimited span::before{content:"◷";margin-right:6px;font-size:15px}
+.gm .gm-play.admin-preview.typing{min-height:calc(var(--gm-vh,100vh) - 8px);gap:8px}
+.gm .gm-play.admin-preview.typing .gm-head{order:0;margin-top:-4px}
+.gm .gm-play.admin-preview.typing .gm-timer{order:1}
+.gm .gm-play.admin-preview.typing .gm-hints{order:2;min-height:34px}
+.gm .gm-play.admin-preview.typing .gm-stage{order:3;flex:1;min-height:0;align-items:center;padding:0}
+.gm .gm-play.admin-preview.typing .gm-cover{width:min(378px,calc(100vw - 48px))!important;max-width:100%;max-height:calc(var(--gm-vh,100vh) - 280px)}
+.gm .gm-play.admin-preview.typing .gm-input,.gm .gm-play.admin-preview.typing .gm-boxes{order:4;margin-top:auto;margin-bottom:4px}
+.gm .gm-play.admin-preview.typing + .gm-cta{display:none}

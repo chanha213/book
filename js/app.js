@@ -5311,9 +5311,9 @@ function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(im
 function drawGameQ(){
   const q = gm.q, easyLen = q.len;
   const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, easyLen || 3))}</span>${esc(q.post || '')}</div>` : '';
-  $('gameBody').innerHTML = `<div class="gm-play${gm.typing ? ' typing' : ''}">${gmTop()}
-    ${q.secs ? `<div class="gm-timer" role="timer" aria-live="off"><div class="bar"><i id="gmBar"></i></div><span id="gmSec"></span></div>`
-      : ''}
+  $('gameBody').innerHTML = `<div class="gm-play${gm.typing ? ' typing' : ''}${gm.st?.admin && gm.run?.tier === 'easy' ? ' admin-preview' : ''}">${gmTop()}
+    ${gm.st?.admin && gm.run?.tier === 'easy' ? `<div class="gm-timer gm-timer-unlimited" role="timer" aria-label="시간 제한 없음"><span>시간 제한 없음</span></div>`
+      : q.secs ? `<div class="gm-timer" role="timer" aria-live="off"><div class="bar"><i id="gmBar"></i></div><span id="gmSec"></span></div>` : ''}
     <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 210, '책 표지 (단어 하나를 가렸어요)') : sentence}
       ${gm.hide ? `<button type="button" class="gm-blur" id="gmUnblur"><span class="ic">${GM_CLOCK('#B26A12').replace('width="26" height="26"', 'width="32" height="32"')}</span><b>다른 곳에 다녀왔네요</b><small>시간은 계속 가고 있어요<br>누르면 문제가 다시 보여요</small></button>` : ''}</div>
     <div class="gm-hints">${q.hint || q.len ? `${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}`
