@@ -5139,7 +5139,7 @@ function todoCards(){
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
     if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('📚'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
-  if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('🎁'), t: '책 제목 맞히기 · 4개 맞히면 경품', s: '죽고 싶지만 ___는 먹고 싶어 · 빈칸에 들어갈 말은?', acts: [['도전하기', 'go:game', 'pri']] });
+  if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('🎁'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
   if (uid && rvEvent() && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('✍️'), t: `독후감 쓰면 ${ptN(REVIEW_PT)}`, s: `1월 31일까지 · 전체 공개 · ${REVIEW_MIN}자 이상 · 하루 1편`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
   if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('📲'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   if (!lib.filter(owns).length) add({ k: 'first', u: 0, tag: ['시작', 'green'], th: ic('📷'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
@@ -5174,22 +5174,23 @@ $('books').addEventListener('click', e => { if (e.target.closest('#libFindT')) s
 
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && profile && !gs.att.days.includes(todayS())){ checkin(); goalRefresh(); } });
 
-/* ---------- 책 제목 맞히기 게임 (26_game.sql) ----------
-   무작위 5문제 중 4문제 이상 맞히면 그 판의 단계 경품을 뽑아요. 정답 · 채점 · 추첨 · 재고는 모두 서버에서.
-   가입 전에도 풀 수 있고, 4문제 이상 맞혔으면 가입한 뒤 그 판으로 1단계 추첨을 해요 */
-let gm = { st: null, feed: [], play: null, res: null }, gmOpen = null;
+/* ---------- 책 제목 맞히기 게임 (26 · 30_game_tiers.sql) ----------
+   상품을 먼저 고르면 난이도가 정해져요(쉬움 · 보통 · 어려움 · 독서록). 문제는 한 번에 하나씩, 제한시간은 서버 시각으로 재요.
+   답할 때마다 원래 표지와 정답을 보여주고, 5문제 중 4문제 이상 맞히면 고른 상품을 받아요(추첨 없음). 가입 전에도 할 수 있어요 */
+let gm = { st: null, feed: [], run: null, q: null, rev: null, fin: null, busy: false }, gmOpen = null, gmTick = 0;
 const GM_SRC = { first: '첫 판', signup: '회원가입 보너스', day: '오늘의 판', friend: '친구 초대 보너스', review: '독후감 보너스' };
 const gmLeft = it => it.left == null || it.left > 1e8 ? '' : `${Math.max(0, it.left)}개 남음`;
 const gmHours = t => Math.max(0, Math.round((new Date(t) - Date.now()) / 36e5));
+const gmTierLine = t => `초성 ${t.hints ? t.hints + '글자' : '없음'} · ${t.secs ? `문제당 ${t.secs}초` : '시간 제한 없음'}${t.show_len ? ' · 글자 수 보여요' : ''}`;
 async function renderGame(){
   const box = $('gameBody');
   if (!sb){ box.innerHTML = '<div class="mk-empty">게임은 서버가 연결돼야 할 수 있어요</div>'; return; }
-  if (!gm.play && !gm.res) box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
-  const ga = store.get('gameGuest', null);   // 가입 전에 맞힌 판 → 가입 뒤 추첨
+  if (!gm.run && !gm.fin) box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+  const ga = store.get('gameGuest', null);   // 가입 전에 통과한 판 → 가입 뒤 상품으로
   if (sbUser && ga){
     store.set('gameGuest', null);
     if (Date.now() - (ga.at || 0) < 864e5){ const { data } = await sb.rpc('game_claim_guest', { p_attempt: ga.id });
-      if (data && !data.error) gm.res = { ...data, items: ga.items };
+      if (data && !data.error) gm.fin = { ...data, correct: ga.correct ?? data.correct, total: 5, item: ga.item, done: true };
       else if (data?.error === 'used') toast('첫 판 기회는 이미 썼어요. 다른 기회로 도전해 보세요'); }
   }
   await gmLoad();
@@ -5200,83 +5201,107 @@ async function gmLoad(){
   if (!s.error) gm.st = s.data; gm.feed = f.data || [];
   gmOpen = !!(gm.st && (gm.st.open || gm.st.admin));
 }
-function gmNext(){ const c = gm.st?.chances || []; return sbUser ? c[0] || null : { stage: 1, source: 'first' }; }
+const gmChances = () => sbUser ? (gm.st?.chances || []).length : (store.get('gameGuest', null) ? 0 : 1);
 function drawGame(){
+  clearInterval(gmTick);
+  if (gm.run && gm.rev) return drawGameRev();
+  if (gm.run && gm.q) return drawGameQ();
+  if (gm.fin) return drawGameFin();
   const st = gm.st || {}, box = $('gameBody');
-  if (gm.play) return drawGamePlay();
-  if (gm.res) return drawGameRes();
-  if (!st.open && !st.admin){ box.innerHTML = `<div class="gm-hero"><b>책 제목 맞히기,<br>곧 열려요</b><small>문장으로 된 책 제목에서 빠진 한 단어를 맞히는 게임이에요. 열리면 홈에서 알려 드릴게요.</small></div>`; return; }
-  const nx = gmNext(), used = new Set(st.used || []), ch = st.chances || [];
-  const wins = (st.wins || []).filter(w => !w.claimed_at);
-  const won = (st.wins || []).filter(w => w.claimed_at);
-  const way = (k, stg, lb, sub, done, btn) => `<div class="gm-row"><span class="grow"><b>${lb} <small style="font-weight:400">· ${stg}단계</small></b><small>${sub}</small></span>${done ? `<span class="gm-st done">${done}</span>` : btn || ''}</div>`;
+  if (!st.open && !st.admin){ box.innerHTML = `<div class="gm-hero"><b>책 제목 맞히기,<br>곧 열려요</b><small>책 표지에서 가려진 말을 맞히는 게임이에요. 열리면 홈에서 알려 드릴게요.</small></div>`; return; }
+  const used = new Set(st.used || []), ch = st.chances || [], n = gmChances();
+  const wins = (st.wins || []).filter(w => !w.claimed_at), won = (st.wins || []).filter(w => w.claimed_at);
+  const way = (lb, sub, right) => `<div class="gm-row"><span class="grow"><b>${lb}</b><small>${sub}</small></span>${right}</div>`;
   const nFriend = ch.filter(c => c.source === 'friend').length + (used.has('friend') ? 1 : 0);
   box.innerHTML = `${!st.open ? '<p class="refund" style="margin:0"><b>운영자 미리보기</b> · 아직 닫혀 있어요. 아래 운영 칸에서 열 수 있어요.</p>' : ''}
-    <div class="gm-hero"><b>빈칸에 들어갈 한 단어는?</b><small>문장으로 된 책 제목 5개가 나와요. <b>4개 이상</b> 맞히면 경품을 뽑아요.<br>예) 죽고 싶지만 ___는 먹고 싶어</small>
-      ${nx ? `<button class="sbtn" id="gmGo">${nx.stage}단계 시작하기 · ${GM_SRC[nx.source] || ''}</button>` : `<button class="sbtn" disabled>오늘 기회를 다 썼어요</button><small>아래에서 기회를 더 받을 수 있어요</small>`}</div>
-    ${wins.map(w => `<div class="gm-card" style="border-color:var(--acc)"><h3>🎉 ${esc(w.label)} 당첨</h3><small style="color:var(--mute)">${gmHours(w.expires_at)}시간 안에 받기를 눌러야 해요 · 안 받으면 다른 분께 돌아가요</small><button class="sbtn" data-gmclaim="${w.id}">받기</button></div>`).join('')}
-    <div class="gm-card"><h3>기회 더 받기</h3>
-      ${way('signup', 2, '회원가입', '가입하면 한 판 더', sbUser ? (ch.some(c => c.source === 'signup') ? '' : '받음') : '', sbUser ? '<span class="gm-st">있음</span>' : '<button class="mini-btn pri" data-gmgo="login">가입하기</button>')}
-      ${way('day', 2, '내일 다시', '처음 푼 다음 날부터 하루 한 판', '', ch.some(c => c.source === 'day') ? '<span class="gm-st">있음</span>' : '<span class="gm-st done">내일</span>')}
-      ${way('friend', 2, '친구 초대', `내 링크로 친구가 가입해서 풀면 한 판씩 · 최대 10판 (${nFriend}/10)`, '', sbUser ? '<button class="mini-btn pri" id="gmShare">링크 복사</button>' : '')}
-      ${way('review', 3, '책 꽂고 독후감', '책 1권 이상 꽂고 전체 공개 독후감(50자 이상) · 고액권 도전', used.has('review') ? '받음' : '', ch.some(c => c.source === 'review') ? '<span class="gm-st">있음</span>' : sbUser ? '<button class="mini-btn pri" data-gmgo="rwrite">쓰러 가기</button>' : '')}</div>
-    <div class="gm-card"><h3>오늘 남은 경품</h3>${(st.items || []).map(it => `<div class="gm-row"><span class="grow">${esc(it.label)}</span><small>${gmLeft(it)}</small></div>`).join('')}</div>
-    ${gm.feed.length ? `<div class="gm-card"><h3>당첨 소식</h3>${gm.feed.slice(0, 8).map(f => `<div class="gm-row"><span class="grow">${esc(f.who)}님 · ${esc(f.label)}</span><small>${f.stage}단계</small></div>`).join('')}</div>` : ''}
-    ${won.length ? `<div class="gm-card"><h3>내 경품</h3>${won.map(w => `<div class="gm-row"><span class="grow">${esc(w.label)}${w.brand ? ` · ${esc(w.brand)}` : ''}</span><span class="gm-st${w.sent_at ? ' done' : ''}">${w.sent_at ? '보냈어요' : '보내는 중'}</span></div>`).join('')}</div>` : ''}
+    <div class="gm-hero"><b>받고 싶은 상품을 골라요</b><small>상품마다 난이도가 달라요. 책 표지에서 가려진 말을 <b>5문제 중 4개</b> 맞히면 그 상품을 드려요.</small>
+      <small style="margin-top:6px;font-weight:700">${sbUser ? (n ? `남은 도전 ${n}번` : '오늘 도전을 다 썼어요 · 아래에서 더 받을 수 있어요') : '가입 없이 1번 도전할 수 있어요'}</small></div>
+    ${wins.map(w => `<div class="gm-card" style="border-color:var(--acc)"><h3>🎉 ${esc(w.label)} 당첨</h3><small style="color:var(--mute)">${gmHours(w.expires_at)}시간 안에 받기를 눌러야 해요${w.review ? ' · 독서록 확인 후 보내 드려요' : ''}</small><button class="sbtn" data-gmclaim="${w.id}">받기</button></div>`).join('')}
+    ${(st.tiers || []).map(t => { const its = (st.items || []).filter(i => i.tier === t.tier), lock = t.need_review && !st.has_review;
+      return `<div class="gm-card"><h3>${esc(t.label)} <small style="font-weight:400;color:var(--mute)">${gmTierLine(t)}</small></h3>
+        ${lock ? `<p class="shint" style="margin:0">책을 1권 이상 꽂고 전체 공개 독서록(50자 이상)을 쓰면 열려요. 상품은 독서록을 확인한 뒤 보내 드려요.</p>` : ''}
+        <div class="gm-items">${its.map(i => { const out = i.left != null && i.left <= 0; return `<button type="button" class="gm-item" data-gmitem="${i.key}" ${lock || out || (sbUser && !n) ? 'disabled' : ''}><b>${esc(i.label)}</b><small>${out ? '오늘 다 나갔어요' : gmLeft(i) || ''}</small></button>`; }).join('')}</div>
+        ${lock ? `<button class="sbtn ghostb" data-gmgo="${sbUser ? 'rwrite' : 'login'}">${sbUser ? '독서록 쓰러 가기' : '가입하고 독서록 쓰기'}</button>` : ''}</div>`; }).join('')}
+    <div class="gm-card"><h3>도전 더 받기</h3>
+      ${way('회원가입', '가입하면 1번 더', sbUser ? '<span class="gm-st done">받음</span>' : '<button class="mini-btn pri" data-gmgo="login">가입하기</button>')}
+      ${way('친구 공유', `내 링크로 친구가 가입해서 도전하면 1번씩 · 최대 10번 (${nFriend}/10)`, sbUser ? '<button class="mini-btn pri" id="gmShare">링크 복사</button>' : '<span class="gm-st done">가입 후</span>')}
+      ${way('내일 다시', '처음 도전한 다음 날부터 하루 1번', ch.some(c => c.source === 'day') ? '<span class="gm-st">있음</span>' : '<span class="gm-st done">내일</span>')}</div>
+    ${gm.feed.length ? `<div class="gm-card"><h3>당첨 소식</h3>${gm.feed.slice(0, 8).map(f => `<div class="gm-row"><span class="grow">${esc(f.who)}님 · ${esc(f.label)}</span></div>`).join('')}</div>` : ''}
+    ${won.length ? `<div class="gm-card"><h3>내 상품</h3>${won.map(w => `<div class="gm-row"><span class="grow">${esc(w.label)}${w.brand ? ` · ${esc(w.brand)}` : ''}</span><span class="gm-st${w.sent_at ? ' done' : ''}">${w.sent_at ? '보냈어요' : w.review ? '독서록 확인 중' : '보내는 중'}</span></div>`).join('')}</div>` : ''}
     ${gmRules(st)}${st.admin ? '<div id="gmAdmin" class="gm-card"><h3>운영</h3><small>불러오는 중…</small></div>' : ''}`;
   if (st.admin) gmAdmin();
 }
 function gmRules(st){
-  const it = Object.fromEntries((st.items || []).map(x => [x.key, x])), od = st.odds || [];
-  const pct = s => { const t = od.filter(o => o.stage === s).reduce((a, o) => a + o.weight, 0) || 1; return od.filter(o => o.stage === s).map(o => `${o.item === 'none' ? '꽝' : esc(it[o.item]?.label || o.item)} ${Math.round(o.weight / t * 1000) / 10}%`).join(' · '); };
   const end = st.ends_at ? new Date(st.ends_at) : null;
-  return `<details><summary>경품 · 확률 · 유의사항</summary>
-    <p style="margin:6px 0">무작위 5문제 중 4문제 이상 맞히면 그 판의 단계 확률로 추첨해요. 띄어쓰기 · 문장부호는 무시하고 채점해요.</p>
-    <table><tr><th>단계</th><th>확률</th></tr>${[1, 2, 3].map(s => `<tr><td>${s}단계</td><td>${pct(s)}</td></tr>`).join('')}</table>
-    <table><tr><th>경품</th><th>하루</th><th>전체</th></tr>${(st.items || []).map(x => `<tr><td>${esc(x.label)}${x.key.startsWith('g') ? ' (올리브영 · 다이소 · CU 중 선택)' : ''}</td><td>${x.daily ?? '-'}개</td><td>${x.total ?? '-'}개</td></tr>`).join('')}</table>
-    <ul style="margin:6px 0;padding-left:18px"><li>${end ? `행사 기간: ${end.getMonth() + 1}월 ${end.getDate()}일 0시 전까지 · ` : ''}경품이 다 나가면 그날 추첨은 끝나요(1단계는 기회를 돌려드려요).</li>
-      <li>당첨 후 2일 안에 「받기」를 눌러야 하고, 안 받으면 물량이 다른 분께 돌아가요. 기프티콘은 받기 후 영업일 기준 2일 안에 보내요.</li>
-      <li>경품은 만 14세 이상만 받을 수 있어요. 휴대폰 번호는 기프티콘 발송에만 쓰고, 보낸 뒤 30일이 지나면 지워요.</li>
-      <li>여러 계정 · 자동 참여 · 베낀 독후감 등 부정 참여는 당첨을 취소할 수 있어요. 문의는 사업자 정보의 이메일로 받아요.</li></ul></details>`;
+  return `<details><summary>상품 · 난이도 · 유의사항</summary>
+    <table><tr><th>난이도</th><th>규칙</th><th>상품 (하루 수량)</th></tr>${(st.tiers || []).map(t => `<tr><td>${esc(t.label)}</td><td>${gmTierLine(t)}</td><td>${(st.items || []).filter(i => i.tier === t.tier).map(i => `${esc(i.label)}(${i.daily ?? '-'}개)`).join(', ')}</td></tr>`).join('')}</table>
+    <ul style="margin:6px 0;padding-left:18px"><li>${end ? `행사 기간: ${end.getMonth() + 1}월 ${end.getDate()}일 0시 전까지 · ` : ''}5문제 중 4문제 이상 맞히면 고른 상품을 드려요(추첨 없음). 상품이 그날 다 나가면 내일 다시 열려요.</li>
+      <li>시작하면 상품 1개를 10분 동안 잡아 둬요. 제한시간은 서버 시각으로 재고, 시간이 지나면 오답이에요. 띄어쓰기 · 문장부호는 무시해요.</li>
+      <li>당첨 후 2일 안에 「받기」를 눌러야 하고, 안 받으면 다른 분께 돌아가요. 독서록 상품은 독서록을 확인한 뒤 보내요.</li>
+      <li>상품은 만 14세 이상만 받을 수 있어요. 휴대폰 번호는 기프티콘 발송에만 쓰고, 보낸 뒤 30일이 지나면 지워요.</li>
+      <li>여러 계정 · 자동 참여 · 베낀 독서록 등 부정 참여는 당첨을 취소할 수 있어요.</li></ul></details>`;
 }
-async function gmStart(){
-  const b = $('gmGo'); if (b){ b.disabled = true; b.textContent = '문제를 고르는 중…'; }
-  const { data, error } = await sb.rpc('game_start');
-  if (error || data?.error){ toast({ closed: '아직 열리지 않았어요', no_chance: '남은 기회가 없어요' }[data?.error] || '시작하지 못했어요: ' + (error?.message || data?.error)); await gmLoad(); return drawGame(); }
-  gm.play = { ...data, ans: Array(data.questions.length).fill(''), hint: {} }; gm.res = null; drawGame(); window.scrollTo(0, 0);
+async function gmBegin(key){
+  if (gm.busy) return; gm.busy = true;
+  const { data, error } = await sb.rpc('game_begin', { p_item: key }); gm.busy = false;
+  if (error || data?.error){ toast({ closed: '아직 열리지 않았어요', no_chance: '남은 도전이 없어요', soldout: '오늘 다 나간 상품이에요', need_review: '독서록을 쓰면 열려요', no_item: '없는 상품이에요' }[data?.error] || '시작하지 못했어요: ' + (error?.message || data?.error)); await gmLoad(); return drawGame(); }
+  gm.run = data; gm.fin = null; gm.rev = null;
+  if (data.item?.key !== key) toast(`하던 「${data.item?.label}」 도전을 이어서 해요`);
+  return gmNextQ();
 }
-function drawGamePlay(){
-  const p = gm.play;
-  $('gameBody').innerHTML = `<p style="margin:0;color:var(--mute);font-size:14px">${p.stage}단계 · ${esc(GM_SRC[p.source] || '')} · 빈칸에 들어갈 한 단어를 써 주세요. 4개 이상 맞히면 추첨해요.</p>
-    ${p.questions.map((q, i) => `<div class="gm-q"><span class="n">${i + 1} / ${p.questions.length}</span>
-      ${q.img ? `<img class="gm-img" src="${esc(photoUrl(q.img))}" alt="${i + 1}번 표지 (일부를 가렸어요)"><span class="t" style="text-align:center">${esc(q.pre)}<input data-gmi="${i}" value="${esc(p.ans[i])}" placeholder="${'○'.repeat(q.len)}" aria-label="${i + 1}번 가려진 말" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(q.post)}</span><small style="color:var(--mute);text-align:center">검게 가린 곳에 들어갈 말은?</small>`
-        : `<span class="t">${esc(q.pre)}<input data-gmi="${i}" value="${esc(p.ans[i])}" placeholder="${'○'.repeat(q.len)}" aria-label="${i + 1}번 빈칸" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(q.post)}</span>`}
-      <span class="meta"><span>${esc(q.author)}</span><button type="button" data-gmh="${i}">${p.hint[i] ? `초성 ${esc(q.hint)}` : '초성 힌트'}</button></span></div>`).join('')}
-    <button class="sbtn" id="gmSubmit" style="width:100%">채점하기</button>`;
+async function gmNextQ(){
+  const { data, error } = await sb.rpc('game_q', { p_attempt: gm.run.attempt });
+  if (error || data?.error){ gm.run = null; toast('이 도전은 끝났어요'); await gmLoad(); return drawGame(); }
+  gm.q = { ...data, end: data.left != null ? Date.now() + data.left * 1000 : 0, ans: '' }; gm.rev = null; drawGame(); window.scrollTo(0, 0);
+  setTimeout(() => $('gameBody').querySelector('#gmAns')?.focus(), 50);
 }
-async function gmSubmit(){
-  const p = gm.play, b = $('gmSubmit'); b.disabled = true; b.textContent = '채점하는 중…';
-  const { data, error } = await sb.rpc('game_answer', { p_attempt: p.attempt, p_answers: p.ans });
-  if (error || data?.error){ b.disabled = false; b.textContent = '채점하기'; if (data?.error === 'not_mine' || data?.error === 'done'){ gm.play = null; toast('이 판은 끝났어요. 새로 시작해 주세요'); await gmLoad(); return drawGame(); } return toast('채점하지 못했어요: ' + (error?.message || data?.error)); }
-  if (data.result === 'need_signup') store.set('gameGuest', { id: p.attempt, at: Date.now(), items: data.items });
-  gm.play = null; gm.res = data; await gmLoad(); drawGame(); window.scrollTo(0, 0);
+function drawGameQ(){
+  const r = gm.run, q = gm.q;
+  $('gameBody').innerHTML = `<div class="gm-top"><span>${q.idx} / ${q.total}</span><span>${esc(r.tier_label)} · ${esc(r.item?.label || '')} 도전</span><span>맞힘 ${r.correct || 0}</span></div>
+    ${q.secs ? '<div class="gm-time" aria-hidden="true"><i id="gmBar"></i></div><small id="gmSec" class="gm-sec" role="timer"></small>' : ''}
+    <div class="gm-q gm-play">
+      ${q.img ? `<img class="gm-img" src="${esc(photoUrl(q.img))}" alt="${q.idx}번 표지 (일부를 가렸어요)" draggable="false">` : ''}
+      <span class="t" style="text-align:center">${esc(q.pre || '')}<input id="gmAns" value="${esc(q.ans)}" ${q.len ? `placeholder="${'○'.repeat(q.len)}"` : 'placeholder="?"'} aria-label="가려진 말" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">${esc(q.post || '')}</span>
+      <small style="color:var(--mute);text-align:center">${q.img ? '검게 가린 곳에 들어갈 말은?' : '빈칸에 들어갈 말은?'}</small>
+      <span class="meta"><span>${esc(q.author || '')}</span>${q.hint ? `<span class="gm-hint">초성 ${esc(q.hint)}</span>` : ''}</span></div>
+    <button class="sbtn" id="gmOk" style="width:100%">확인</button>`;
+  if (q.secs){
+    const tick = () => { const left = Math.max(0, (q.end - Date.now()) / 1000), bar = $('gmBar'); if (!bar) return clearInterval(gmTick);
+      bar.style.width = (left / q.secs * 100) + '%'; bar.classList.toggle('low', left <= 3); $('gmSec').textContent = `${Math.ceil(left)}초`;
+      if (left <= 0){ clearInterval(gmTick); gmReply(true); } };
+    tick(); gmTick = setInterval(tick, 200);
+  }
 }
-function drawGameRes(){
-  const r = gm.res, w = r.win, nx = gmNext();
-  const head = r.result === 'win' ? `<div class="gm-hero"><b>🎉 ${esc(w.label)} 당첨!</b><small>2일 안에 받기를 눌러 주세요.</small><button class="sbtn" data-gmclaim="${w.id}">받기</button></div>`
-    : r.result === 'need_signup' ? `<div class="gm-hero"><b>${r.correct}개 맞혔어요! 추첨 자격 통과</b><small>가입하면 이 판으로 바로 경품을 뽑아요. 가입하면 한 판이 더 생겨요.</small><button class="sbtn" data-gmgo="login">가입하고 경품 뽑기</button></div>`
-    : r.result === 'none' ? `<div class="gm-card"><h3>${r.correct}개 맞혔어요 · 아쉽게 꽝이에요</h3><small style="color:var(--mute)">기회를 더 받아서 다시 도전해 보세요.</small></div>`
-    : r.result === 'soldout' ? `<div class="gm-card"><h3>오늘 경품이 모두 나갔어요</h3><small style="color:var(--mute)">기회는 돌려드렸어요. 내일 다시 도전해 주세요.</small></div>`
-    : `<div class="gm-card"><h3>5개 중 ${r.correct}개 맞혔어요</h3><small style="color:var(--mute)">4개 이상 맞히면 추첨해요. 정답을 보고 다시 도전해 보세요!</small></div>`;
+async function gmReply(timeUp){
+  if (gm.busy || !gm.q) return; gm.busy = true; clearInterval(gmTick);
+  const b = $('gmOk'); if (b){ b.disabled = true; b.textContent = timeUp ? '시간이 다 됐어요' : '확인하는 중…'; }
+  const { data, error } = await sb.rpc('game_reply', { p_attempt: gm.run.attempt, p_answer: gm.q.ans || '' }); gm.busy = false;
+  if (error || data?.error){ toast('답을 보내지 못했어요: ' + (error?.message || data?.error)); gm.run = null; gm.q = null; await gmLoad(); return drawGame(); }
+  gm.run.correct = data.correct; gm.rev = data; gm.q = null;
+  if (data.done){ if (data.result === 'need_signup') store.set('gameGuest', { id: gm.run.attempt, at: Date.now(), item: gm.run.item, correct: data.correct }); gmLoad().catch(() => {}); }
+  drawGame();
+}
+function drawGameRev(){
+  const v = gm.rev;
+  $('gameBody').innerHTML = `<div class="gm-top"><span>${v.idx} / ${v.total}</span><span>맞힘 ${v.correct}</span></div>
+    <div class="gm-q gm-rev ${v.ok ? 'ok' : 'no'}"><b class="gm-mark">${v.ok ? '정답!' : v.late ? '시간 초과' : '아쉬워요'}</b>
+      ${v.orig || v.img ? `<img class="gm-img" src="${esc(v.orig || photoUrl(v.img))}" alt="『${esc(v.title)}』 표지" referrerpolicy="no-referrer">` : ''}
+      <span class="t" style="text-align:center">정답 <u>${esc(v.answer)}</u></span><small style="text-align:center;color:var(--mute)">『${esc(v.title)}』${v.author ? ' · ' + esc(v.author) : ''}</small>
+      <button type="button" class="fl-link" data-gmbook="${esc(v.title)}">이 책 보기</button></div>
+    <button class="sbtn" id="gmNext" style="width:100%">${v.done ? '결과 보기' : '다음 문제'}</button>`;
+}
+function drawGameFin(){
+  const f = gm.fin, w = f.win, n = gmChances();
+  const head = f.result === 'win' ? `<div class="gm-hero"><b>🎉 ${esc(w.label)} 당첨!</b><small>${f.correct}개 맞혔어요. 2일 안에 받기를 눌러 주세요.${w.review ? ' 독서록을 확인한 뒤 보내 드려요.' : ''}</small><button class="sbtn" data-gmclaim="${w.id}">받기</button></div>`
+    : f.result === 'need_signup' ? `<div class="gm-hero"><b>${f.correct}개 맞혔어요! 통과</b><small>가입하면 「${esc(f.item?.label || '')}」을 바로 받을 수 있어요. 가입하면 1번 더 도전할 수 있어요.</small><button class="sbtn" data-gmgo="login">가입하고 받기</button></div>`
+    : f.result === 'soldout' ? `<div class="gm-card"><h3>통과했는데 그 사이 상품이 다 나갔어요</h3><small style="color:var(--mute)">도전은 돌려드렸어요. 다른 상품으로 다시 도전해 주세요.</small></div>`
+    : `<div class="gm-card"><h3>${f.total || 5}문제 중 ${f.correct}개 맞혔어요</h3><small style="color:var(--mute)">4개 이상 맞혀야 받을 수 있어요. 친구에게 공유하면 1번 더 도전할 수 있어요.</small></div>`;
   $('gameBody').innerHTML = `${head}
-    ${(r.items || []).map((q, i) => `<div class="gm-q ${q.ok ? 'ok' : 'no'}"><span class="n">${i + 1} · ${q.ok ? '정답' : '오답'}${!q.ok && q.given ? ` (내 답: ${esc(q.given)})` : ''}</span>
-      ${q.img ? `<img class="gm-img" src="${esc(photoUrl(q.img))}" alt=""><span class="t">정답 <u>${esc(q.answer)}</u> · 『${esc(q.title || '')}』</span>` : `<span class="t">${esc(q.pre)}<u>${esc(q.answer)}</u>${esc(q.post)}</span>`}
-      <span class="meta"><span>${esc(q.author)}</span><button type="button" data-gmbook="${esc(q.title || q.pre + q.answer + q.post)}">책 보기</button></span></div>`).join('')}
-    <div class="acts" style="margin:0"><button class="sbtn ghostb" id="gmBack">처음으로</button>${nx && sbUser ? `<button class="sbtn" id="gmGo">한 판 더 (${nx.stage}단계)</button>` : sbUser ? '<button class="sbtn" id="gmShare">친구 초대하고 한 판 더</button>' : ''}</div>`;
+    <div class="acts" style="margin:0"><button class="sbtn ghostb" id="gmBack">상품 고르기</button>${sbUser ? (n ? `<button class="sbtn" id="gmBack2">다시 도전 (${n}번 남음)</button>` : '<button class="sbtn" id="gmShare">친구 공유하고 1번 더</button>') : ''}</div>`;
 }
 function gmClaimSheet(id){
-  const w = (gm.st?.wins || []).find(x => x.id === id) || (gm.res?.win?.id === id ? gm.res.win : null); if (!w) return;
-  sheet(`<h3 style="margin-bottom:4px">${esc(w.label)} 받기</h3><p style="margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.6">기프티콘을 보낼 휴대폰 번호를 적어 주세요. 번호는 발송에만 쓰고, 보낸 뒤 30일이 지나면 지워요. 경품은 만 14세 이상만 받을 수 있어요.</p>
+  const w = (gm.st?.wins || []).find(x => x.id === id) || (gm.fin?.win?.id === id ? gm.fin.win : null); if (!w) return;
+  sheet(`<h3 style="margin-bottom:4px">${esc(w.label)} 받기</h3><p style="margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.6">기프티콘을 보낼 휴대폰 번호를 적어 주세요. 번호는 발송에만 쓰고, 보낸 뒤 30일이 지나면 지워요. 상품은 만 14세 이상만 받을 수 있어요.</p>
     <input class="inp" id="gmPhone" inputmode="tel" maxlength="13" placeholder="010-0000-0000" aria-label="휴대폰 번호">
     ${w.pick ? `<div class="seg" role="radiogroup" aria-label="받을 곳" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${['올리브영', '다이소', 'CU'].map(b => `<button type="button" role="radio" aria-checked="false" data-gmb="${b}">${b}</button>`).join('')}</div>` : ''}
     <label class="wrap-opt" style="margin-top:10px"><input type="checkbox" id="gmFeed"> 당첨 소식에 닉네임 첫 글자로 보여도 돼요 (선택)</label>
@@ -5287,8 +5312,8 @@ function gmClaimSheet(id){
       const btn = ev.currentTarget; btn.disabled = true;
       const { data, error } = await sb.rpc('game_win_claim', { p_win: id, p_phone: s.querySelector('#gmPhone').value, p_brand: brand, p_feed: s.querySelector('#gmFeed').checked });
       if (error){ btn.disabled = false; return toast(error.message.replace(/^.*?: /, '')); }
-      closeSheet(); toast(data === 'already' ? '이미 받기를 눌렀어요' : '받기 완료! 영업일 기준 2일 안에 기프티콘을 보내 드려요');
-      gm.res = null; await gmLoad(); drawGame();
+      closeSheet(); toast(data === 'already' ? '이미 받기를 눌렀어요' : w.review ? '받기 완료! 독서록을 확인한 뒤 보내 드려요' : '받기 완료! 영업일 기준 2일 안에 기프티콘을 보내 드려요');
+      gm.fin = null; await gmLoad(); drawGame();
     });
   });
 }
@@ -5296,29 +5321,36 @@ async function gmAdmin(){
   const box = $('gmAdmin'); if (!box) return;
   const { data: a, error } = await sb.rpc('game_admin'); if (error || !box.isConnected) return;
   const t = a.today || {}, all = a.all || {}, rate = x => x.answered ? Math.round(x.passed / x.answered * 100) + '%' : '-';
+  const TL = Object.fromEntries((gm.st?.tiers || []).map(x => [x.tier, x.label]));
   box.innerHTML = `<h3>운영 <small style="font-weight:400;color:var(--mute)">운영자만 보여요</small></h3>
     <div class="gm-row"><span class="grow"><b>게임 ${a.open === 'true' ? '열림' : '닫힘'}</b><small>닫혀 있으면 운영자만 할 수 있어요</small></span><button class="mini-btn pri" id="gmToggle">${a.open === 'true' ? '닫기' : '열기'}</button></div>
     <a class="sbtn ghostb" href="#gmake" style="text-align:center">표지 문제 만들기 · 문제 관리</a>
-    <div class="gm-row"><span class="grow">오늘 시작 ${t.started} · 채점 ${t.answered} · 통과 ${t.passed} (${rate(t)}) · 손님 ${t.guests}</span></div>
+    <div class="gm-row"><span class="grow">오늘 시작 ${t.started} · 끝까지 ${t.answered} · 통과 ${t.passed} (${rate(t)}) · 손님 ${t.guests}</span></div>
     <div class="gm-row"><span class="grow">전체 시작 ${all.started} · 통과율 ${rate(all)} · 참여 회원 ${all.players}</span></div>
-    <b style="font-size:14px;margin-top:6px">보낼 경품 ${(a.todo || []).length}건</b>
-    ${(a.todo || []).map(x => `<div class="gm-row"><span class="grow"><b>${esc(x.label)}${x.brand ? ` · ${esc(x.brand)}` : ''}</b><small>${esc(x.nick || '')} · ${esc(x.phone || '')}</small></span><button class="mini-btn" data-gmsent="${x.id}">보냈어요</button></div>`).join('') || '<small>아직 없어요</small>'}
-    <b style="font-size:14px;margin-top:6px">경품 재고</b>${(a.items || []).map(x => `<div class="gm-row"><span class="grow">${esc(x.label)}</span><small>보냄·받기 ${x.given} / 전체 ${x.total ?? '-'} · 오늘 ${gmLeft(x) || '-'}</small></div>`).join('')}
-    <details><summary>문제별 정답률 (낮은 순)</summary>${(a.questions || []).map(q => `<div class="gm-row"><span class="grow">${esc(q.title)}</span><small>${q.shown ? Math.round(q.right / q.shown * 100) + '% · ' + q.shown + '번' : '-'}</small></div>`).join('')}</details>`;
+    ${(a.tiers || []).length ? `<div class="gm-row"><span class="grow">${a.tiers.map(x => `${esc(TL[x.tier] || x.tier)} ${x.passed}/${x.started}`).join(' · ')}</span></div>` : ''}
+    <b style="font-size:14px;margin-top:6px">보낼 상품 ${(a.todo || []).length}건</b>
+    ${(a.todo || []).map(x => `<div class="gm-row"><span class="grow"><b>${esc(x.label)}${x.brand ? ` · ${esc(x.brand)}` : ''}${x.review ? ' · <span style="color:#B42339">독서록 확인</span>' : ''}</b><small>${esc(x.nick || '')} · ${esc(x.phone || '')}</small></span><button class="mini-btn" data-gmsent="${x.id}">보냈어요</button></div>`).join('') || '<small>아직 없어요</small>'}
+    <b style="font-size:14px;margin-top:6px">상품 수량 (오늘)</b>${(a.items || []).map(x => `<div class="gm-row"><span class="grow">${esc(x.label)}</span><small>남음 ${gmLeft(x) || '-'} · 하루 ${x.daily ?? '-'}개 · 보냄·받기 ${x.given}</small></div>`).join('')}`;
 }
-$('gameBody').addEventListener('input', e => { const i = e.target.dataset.gmi; if (i != null && gm.play) gm.play.ans[+i] = e.target.value; });
-$('gameBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.gmi != null){ e.preventDefault(); const n = $('gameBody').querySelector(`[data-gmi="${+e.target.dataset.gmi + 1}"]`); n ? n.focus() : $('gmSubmit')?.focus(); } });
+/* 치팅 방지: 문제 화면에서는 복사 · 붙여넣기 · 끌기를 막고, 다른 탭 · 창으로 가면 문제를 흐리게 (타이머는 계속 가요) */
+const gmPlaying = () => view === 'game' && gm.run && gm.q;
+['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => { if (gmPlaying() && $('gameBody').contains(e.target)){ e.preventDefault(); if (t === 'paste') toast('붙여넣기는 할 수 없어요'); } }));
+const gmBlur = on => $('gameBody').classList.toggle('gm-hide', !!on && !!gmPlaying());
+addEventListener('blur', () => gmBlur(true)); addEventListener('focus', () => gmBlur(false));
+document.addEventListener('visibilitychange', () => gmBlur(document.visibilityState !== 'visible'));
+$('gameBody').addEventListener('input', e => { if (e.target.id === 'gmAns' && gm.q) gm.q.ans = e.target.value; });
+$('gameBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gmAns'){ e.preventDefault(); gmReply(false); } });
 $('gameBody').addEventListener('click', async e => {
-  if (e.target.closest('#gmGo')) return gmStart();
-  if (e.target.closest('#gmSubmit')){ if (gm.play.ans.filter(x => x.trim()).length < gm.play.ans.length && !confirm('빈 칸이 있어요. 그대로 채점할까요?')) return; return gmSubmit(); }
-  const h = e.target.closest('[data-gmh]'); if (h){ gm.play.hint[+h.dataset.gmh] = true; h.textContent = '초성 ' + gm.play.questions[+h.dataset.gmh].hint; return; }
-  if (e.target.closest('#gmBack')){ gm.res = null; return drawGame(); }
+  const it = e.target.closest('[data-gmitem]'); if (it) return gmBegin(it.dataset.gmitem);
+  if (e.target.closest('#gmOk')) return gmReply(false);
+  if (e.target.closest('#gmNext')){ const v = gm.rev; if (v.done){ gm.fin = { ...v, total: v.total }; gm.run = null; gm.rev = null; await gmLoad(); return drawGame(); } return gmNextQ(); }
+  if (e.target.closest('#gmBack') || e.target.closest('#gmBack2')){ gm.fin = null; await gmLoad(); return drawGame(); }
   const c = e.target.closest('[data-gmclaim]'); if (c) return gmClaimSheet(c.dataset.gmclaim);
   const g = e.target.closest('[data-gmgo]'); if (g){ if (g.dataset.gmgo === 'login') store.set('browse', false); location.hash = g.dataset.gmgo; return; }
   if (e.target.closest('#gmShare')){
     if (!inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
     const u = `${location.origin}/?${inviteQS()}&utm_source=game#game`;
-    try { await navigator.clipboard.writeText(u); toast('게임 초대 링크를 복사했어요 · 친구가 가입해서 풀면 한 판 더!'); } catch { sheetLink(u); }
+    try { await navigator.clipboard.writeText(u); toast('게임 링크를 복사했어요 · 친구가 가입해서 도전하면 1번 더!'); } catch { sheetLink(u); }
     return;
   }
   const bk = e.target.closest('[data-gmbook]');
@@ -5459,7 +5491,7 @@ $('gmakeBody').addEventListener('click', async e => {
       }
       const cover = !!(gk.bm || ed2?.img);   // 표지 문제는 제목이 표지에 보이니까 앞뒤 문장을 비워요
       const { error } = await sb.rpc('game_q_save', { p: { id: ed2?.id || null, img, pre: cover ? '' : f.pre || '', answer: ans, post: cover ? '' : f.post || '', hint: (f.hint || '').trim(),
-        alts: (f.alts || '').split(',').map(s => s.trim()).filter(Boolean), title: (f.title || '').trim(), author: (f.author || '').trim(), isbn: gk.book?.isbn || null, slot: f.slot ?? null } });
+        alts: (f.alts || '').split(',').map(s => s.trim()).filter(Boolean), title: (f.title || '').trim(), author: (f.author || '').trim(), isbn: gk.book?.isbn || null, slot: f.slot ?? null, orig: gk.bm && gk.book?.cover ? coverHi(gk.book.cover) : null } });
       if (error) throw error;
       toast(ed2 ? `${ed2.id}번 문제를 고쳤어요` : '문제를 저장했어요');
       gk = { ...gk, book: null, bm: null, rects: [], draw: null, edit: null, form: {}, hintEdited: false }; drawGmake(); gmakeList();

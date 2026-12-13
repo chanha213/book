@@ -1027,3 +1027,16 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .gm .gm-res img,.gm .gm-res .ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#E6EBF1}
 .gm .gm-qrow{display:flex;gap:10px;align-items:center}.gm .gm-qrow img{width:44px;height:64px;object-fit:cover;border-radius:4px;flex:none;background:#E6EBF1}
 .gm .gm-qrow.off{opacity:.45}
+/* 게임: 상품 고르기 · 한 문제씩 · 타이머 · 정답 공개 */
+.gm .gm-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gm .gm-item{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;min-height:64px}
+.gm .gm-item b{font-size:14px;word-break:keep-all}.gm .gm-item small{font-size:11px;color:var(--mute)}
+.gm .gm-item:disabled{opacity:.45}
+.gm .gm-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute)}
+.gm .gm-time{height:8px;border-radius:4px;background:#E6EBF1;overflow:hidden}.gm .gm-time i{display:block;height:100%;background:var(--acc);transition:width .2s linear}.gm .gm-time i.low{background:#C42D45}
+.gm .gm-sec{align-self:flex-end;font-size:13px;font-weight:700;color:var(--mute);margin-top:-8px}
+.gm .gm-play,.gm .gm-play *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.gm .gm-play input{-webkit-user-select:text;user-select:text}
+.gm .gm-play .t input{min-width:6em}
+.gm .gm-hint{font-weight:700;color:var(--acc);font-size:14px}
+.gm .gm-rev{align-items:stretch}.gm .gm-mark{font-size:22px;text-align:center}.gm .gm-rev.ok .gm-mark{color:#1F7A4D}.gm .gm-rev.no .gm-mark{color:#B42339}
+.gm.gm-hide .gm-play{filter:blur(14px)}

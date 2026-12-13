@@ -47,34 +47,48 @@ function orTest(r, expr){
 function cond(r, c){ const [k, op, ...v] = c.split('.'); return op === 'eq' ? r[k] === v.join('.') : false; }
 
 const iso = d => d.toISOString().slice(0, 10);
-/* 책 제목 맞히기 흉내 (26_game.sql): 문제는 늘 같은 5개, 1단계 통과 = 츄파춥스, 2단계 통과 = 꽝 */
-const GQ = [['죽고 싶지만 ', '떡볶이', '는 먹고 싶어'], ['하마터면 ', '열심히', ' 살 뻔했다'], ['불편한 ', '편의점', ''], ['아주 작은 ', '습관', '의 힘'], ['', '소년', '이 온다']];
+/* 책 제목 맞히기 흉내 (30_game_tiers.sql): 문제는 늘 같은 5개 · 한 문제씩 · 통과하면 고른 상품 */
+const GQ = [['죽고 싶지만 ', '떡볶이', '는 먹고 싶어', 'ㄸㅂㅇ'], ['하마터면 ', '열심히', ' 살 뻔했다', 'ㅇㅅㅎ'], ['불편한 ', '편의점', '', 'ㅍㅇㅈ'], ['아주 작은 ', '습관', '의 힘', 'ㅅㄱ'], ['', '소년', '이 온다', 'ㅅㄴ']];
+const GT = { easy: { tier: 'easy', label: '쉬움', hints: 3, secs: 0, show_len: true, need_review: false }, normal: { tier: 'normal', label: '보통', hints: 2, secs: 15, show_len: false, need_review: false },
+  hard: { tier: 'hard', label: '어려움', hints: 1, secs: 10, show_len: false, need_review: false }, review: { tier: 'review', label: '독서록', hints: 0, secs: 10, show_len: false, need_review: true } };
+const GI = [['chupa', '츄파춥스', 'easy'], ['sour', '새콤달콤', 'easy'], ['mentos', '멘토스', 'normal'], ['jjapa', '짜파게티', 'hard'], ['banana', '바나나우유', 'review']];
 const gnorm = s => String(s || '').replace(/[\s.,!?·'"]/g, '').toLowerCase();
 function gameRpc(fn, a, uid){
   const G = (DB.game ||= { open: false, attempts: {}, chances: [], wins: [] });
+  G.left ||= Object.fromEntries(GI.map(([k]) => [k, 5]));
   const grant = () => { for (const [st, src] of [[1, 'first'], [2, 'signup']]) if (!G.chances.some(c => c.uid === uid && c.source === src)) G.chances.push({ uid, stage: st, source: src, used: false }); };
-  const win = (att) => { if (att.stage === 1){ const w = { id: 'w' + seq++, uid, label: '츄파춥스', value: 300, pick: false, stage: 1, expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; } return { result: 'none', stage: att.stage }; };
+  const award = t => { if (G.left[t.item] <= 0) return { result: 'soldout' }; G.left[t.item]--; const [, label, tier] = GI.find(x => x[0] === t.item);
+    const w = { id: 'w' + seq++, uid, label, value: 100, pick: false, stage: 1, review: tier === 'review', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }; G.wins.push(w); return { result: 'win', win: w }; };
   if (fn === 'game_status'){ if (uid) grant(); const admin = !!DB.profiles.find(p => p.id === uid)?.is_official;
-    return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
-      wins: G.wins.filter(w => w.uid === uid), items: [{ key: 'chupa', label: '츄파춥스', value: 300, left: 70, total: 200, daily: 70 }], odds: [{ stage: 1, item: 'chupa', weight: 100 }, { stage: 2, item: 'none', weight: 100 }] }, error: null }; }
+    return { data: { open: G.open, admin, ends_at: '2027-01-01T00:00:00+09:00', has_review: !!G.hasReview, chances: G.chances.filter(c => c.uid === uid && !c.used).map(c => ({ stage: c.stage, source: c.source })), used: G.chances.filter(c => c.uid === uid && c.used).map(c => c.source),
+      wins: G.wins.filter(w => w.uid === uid), tiers: Object.values(GT), items: GI.map(([key, label, tier]) => ({ key, label, tier, value: 100, left: G.left[key], daily: 5 })) }, error: null }; }
   if (fn === 'game_feed') return { data: [], error: null };
-  if (fn === 'game_start'){ if (!G.open) return { data: { error: 'closed' }, error: null };
+  if (fn === 'game_begin'){ if (!G.open) return { data: { error: 'closed' }, error: null };
+    const it = GI.find(x => x[0] === a.p_item); if (!it) return { data: { error: 'no_item' }, error: null };
+    if (GT[it[2]].need_review && !G.hasReview) return { data: { error: 'need_review' }, error: null };
+    if (G.left[it[0]] <= 0) return { data: { error: 'soldout' }, error: null };
     let ch = null; if (uid){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
-    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, stage: ch ? ch.stage : 1 };
-    return { data: { attempt: id, stage: G.attempts[id].stage, source: ch ? ch.source : 'first', questions: GQ.map(([pre, ans, post]) => ({ pre, post, len: ans.length, hint: 'ㅇ', author: '지은이' })) }, error: null }; }
-  if (fn === 'game_answer'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
-    const items = GQ.map(([pre, ans, post], i) => ({ pre, answer: ans, post, author: '지은이', given: a.p_answers[i] || '', ok: gnorm(a.p_answers[i]) === gnorm(ans) && gnorm(ans) !== '' }));
-    const n = items.filter(x => x.ok).length; t.done = true; t.passed = n >= 4; const out = { correct: n, passed: n >= 4, items, stage: t.stage };
-    if (n < 4) return { data: { ...out, result: 'fail' }, error: null };
-    if (!uid) return { data: { ...out, result: 'need_signup' }, error: null };
-    return { data: { ...out, ...win(t) }, error: null }; }
+    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, item: it[0], tier: it[2], idx: 0, oks: [], issued: [] };
+    const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
+  if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
+    const k = t.idx, [pre, ans, post, hint] = GQ[k], tt = GT[t.tier]; t.issued[k] ||= Date.now();
+    return { data: { idx: k + 1, total: 5, img: null, pre, post, author: '지은이', len: tt.show_len ? ans.length : null, hint: tt.hints ? hint.slice(0, tt.hints) : null, secs: tt.secs, left: tt.secs ? Math.max(0, tt.secs - (Date.now() - t.issued[k]) / 1000) : null }, error: null }; }
+  if (fn === 'game_reply'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
+    const k = t.idx, [pre, ans, post] = GQ[k], tt = GT[t.tier]; const late = !!tt.secs && Date.now() - t.issued[k] > (tt.secs + 2) * 1000 || !!G.forceLate;
+    const ok = !late && gnorm(a.p_answer) !== '' && gnorm(a.p_answer) === gnorm(ans); t.oks[k] = ok; t.idx++; const n = t.oks.filter(Boolean).length;
+    const out = { idx: k + 1, total: 5, ok, late, answer: ans, title: pre + ans + post, img: null, orig: null, author: '지은이', correct: n };
+    if (t.idx < 5) return { data: { ...out, done: false }, error: null };
+    t.done = true; t.passed = n >= 4; const fin = { ...out, done: true, passed: n >= 4, item: { key: t.item, label: GI.find(x => x[0] === t.item)[1] } };
+    if (n < 4) return { data: { ...fin, result: 'fail' }, error: null };
+    if (!uid) return { data: { ...fin, result: 'need_signup' }, error: null };
+    return { data: { ...fin, ...award(t) }, error: null }; }
   if (fn === 'game_claim_guest'){ const t = G.attempts[a.p_attempt]; if (!t || t.uid || !t.passed) return { data: { error: 'invalid' }, error: null }; grant();
-    const ch = G.chances.find(c => c.uid === uid && c.source === 'first' && !c.used); if (!ch) return { data: { error: 'used' }, error: null }; ch.used = true; t.uid = uid; t.stage = 1;
-    return { data: { correct: 4, passed: true, stage: 1, ...win(t) }, error: null }; }
+    const ch = G.chances.find(c => c.uid === uid && c.source === 'first' && !c.used); if (!ch) return { data: { error: 'used' }, error: null }; ch.used = true; t.uid = uid;
+    return { data: { correct: 4, passed: true, ...award(t) }, error: null }; }
   if (fn === 'game_win_claim'){ const w = G.wins.find(x => x.id === a.p_win && x.uid === uid); if (!w) return { error: { message: '당첨 내역을 찾을 수 없어요' } };
     if (!/^01[016789]\d{7,8}$/.test(String(a.p_phone || '').replace(/\D/g, ''))) return { error: { message: 'P0001: 휴대폰 번호를 확인해 주세요' } };
     w.claimed_at = new Date().toISOString(); w.phone = a.p_phone; return { data: 'ok', error: null }; }
-  if (fn === 'game_admin') return { data: { open: String(G.open), today: { started: 0, answered: 0, passed: 0, guests: 0 }, all: { started: 0, answered: 0, passed: 0, players: 0 }, todo: [], items: [], questions: [] }, error: null };
+  if (fn === 'game_admin') return { data: { open: String(G.open), today: { started: 0, answered: 0, passed: 0, guests: 0 }, all: { started: 0, answered: 0, passed: 0, players: 0 }, tiers: [], todo: [], items: [], questions: [] }, error: null };
   if (fn === 'game_admin_open'){ G.open = !!a.p_open; return { error: null }; }
   if (fn === 'game_q_list') return { data: (G.qs || []).map(q => ({ ...q, custom: true, active: true, shown: 0, right: 0 })), error: null };
   if (fn === 'game_q_save'){ const p = a.p; G.qs ||= [];
