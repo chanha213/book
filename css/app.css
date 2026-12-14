@@ -990,6 +990,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .nbadge{display:inline-flex;align-items:center;margin-left:5px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap}
 .nbadge.staff{background:#DDE7FA;color:#1D3F8F}
 .nbadge.author{background:#FBEBD3;color:#7A4A0C}
+.nbadge.creator{background:#E4F2EA;color:#236344}
 .dock:has(#resAlt:not(.hide)){grid-template-columns:1fr 1.3fr}#resAlt{white-space:nowrap;padding:0 10px}
 /* 독서 카드: 인스타 스토리 링크 스티커 안내 */
 .ig-tip{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.55;color:var(--mute)}
