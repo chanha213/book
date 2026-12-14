@@ -5395,7 +5395,11 @@ function gmStartTick(){   // 남은 시간: 시작 전 · 떠나 있는 동안�
 function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(img)}" alt="${esc(alt || '책 표지')}"${w ? ` style="width:${w}px"` : ''} draggable="false" referrerpolicy="no-referrer">` : ''; }
 function drawGameQ(){
   const q = gm.q, len = q.len;
-  const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, len || 3))}</span>${esc(q.post || '')}</div>` : '';
+  const postText = q.post || '';
+  const particleMatch = postText.match(/^(\\s*)(은|는|이|가|을|를)(?=\\s|$)/);
+  const particle = gm.run?.tier === 'easy' ? (particleMatch?.[2] || '') : '';
+  const sentencePost = particleMatch ? postText.replace(/^(\\s*)(은|는|이|가|을|를)(?=\\s|$)/, '$1') : postText;
+  const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, len || 3))}</span>${esc(sentencePost)}</div>` : '';
   const hint = q.hint || q.len ? `${q.hint ? `<span class="gm-hint">초성 <b>${q.hint.split(' ').map(esc).join('<i class="gm-sp" aria-label="띄어쓰기"></i>')}</b></span>` : ''}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}${q.free_hint ? '<small class="gm-free">첫 문제 무료</small>' : ''}`
     : q.hints ? `<button type="button" class="gm-hintbtn" id="gmHint" ${q.hints_left ? '' : 'disabled'}>${q.hints_left ? `초성 힌트 보기 <small>${q.hints_left}번 남음</small>` : '힌트를 다 썼어요'}</button>` : '<small class="gm-nohint">힌트 없음</small>';
   const groups = (() => { const g = (q.hint || '').split(' ').map(w => [...w].length).filter(Boolean); return len && g.reduce((a, b) => a + b, 0) === len ? g : [len]; })();
@@ -5406,7 +5410,7 @@ function drawGameQ(){
     ${q.secs ? '<div class="gm-tbar" aria-hidden="true"><i id="gmBar"></i></div>' : ''}
     <div class="gm-stage${gm.hide ? ' away' : ''}">${q.img ? gmCover(photoUrl(q.img), 0, '책 표지 (단어 하나를 가렸어요)') : sentence}
       ${gm.hide ? `<button type="button" class="gm-blur" id="gmUnblur"><b>다른 곳에 다녀왔네요</b><small>떠나 있는 동안 시간은 멈춰 있었어요<br>누르면 이어서 풀어요</small></button>` : ''}</div>
-    <div class="gm-qinfo"><span class="gm-hints">${hint}</span><span class="grow"></span>${q.secs ? `<span class="gm-sec" id="gmSec" role="timer">${q.secs}초</span>` : '<span class="gm-sec free">시간 제한 없음</span>'}</div>
+    <div class="gm-qinfo"><span class="gm-hints">${hint}${particle ? `<span class="gm-particle" aria-label="조사 힌트">조사 · ${particle}</span>` : ''}</span><span class="grow"></span>${q.secs ? `<span class="gm-sec" id="gmSec" role="timer">${q.secs}초</span>` : '<span class="gm-sec free">시간 제한 없음</span>'}</div>
     <div class="gm-qbar">${len ? `<label class="gm-boxes">${boxes}<input id="gmAns" value="${esc(q.ans)}" aria-label="가려진 단어 (${len}글자)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
       : `<label class="gm-input${q.ans.trim() ? ' on' : ''}"><input id="gmAns" value="${esc(q.ans)}" placeholder="가려진 단어" aria-label="가려진 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}
       <button type="button" class="gm-ok" id="gmOk" ${q.ans.trim() ? '' : 'disabled'}>확인</button></div></div>`;
