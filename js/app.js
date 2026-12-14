@@ -2861,7 +2861,7 @@ const dLeft = due => Math.round((new Date(due + 'T00:00:00') - today0()) / 864e5
 const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(는) 로그인해야 쓸 수 있어요.<br><small>친구·이웃과 책을 주고받으려면 서버에 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
 function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
 async function loadProfiles(ids, fresh = false, badgeOnly = false){
-  const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined);
+  const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined || !('creator_badge' in PC[id]));
   if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note,creator_badge').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
     for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p, badge: p.badge ?? null }; }
   if (badgeOnly) return;
@@ -3022,6 +3022,7 @@ async function renderFShelf(){
   const mine = new Set(lib.filter(owns).map(b => b.isbn));
   const books = bq.data.map(x => x.data).filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   await loadProfiles([id], true);
+  $('fsName').innerHTML = `${esc(nickOf(id))}${badgeHTML(id)}의 서재`;
   $('fsSub').innerHTML = `${books.length}권${PC[id]?.pages != null ? ` · 책 두께 ${pagesB(id)}` : ` · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`}`;
   const drawFs = () => {
     $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
