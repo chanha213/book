@@ -3274,7 +3274,7 @@ async function renderMarket(){
 function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], ['near', '내 근처 3km'], ['ship', '택배 가능'], ['wish', '읽고 싶은 책만'], ['liked', '관심 목록']].map(([k, l]) => `<button aria-pressed="${mk[k]}" data-mk="${k}">${l}</button>`).join(''); }
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 /* 꽂다에 팔기: 입력 매입 기준가 대비 재판매 120%, 현금 정산 90%, 포인트 정산 105% */
-const PT_MAX = 0.5, INVITE_PT = 300;   // 친구 초대: 23_invite.sql
+const PT_MAX = 0.5, INVITE_PT = 300;   // PT_MAX는 이전 주문 데이터 호환용 기본값이에요. 실제 한도는 서버 등급을 조회해요.
 /* 독후감 이벤트(24_review_points.sql): 1월 31일까지 전체 공개 · 200자 이상 독후감을 발행하면 500P (같은 책 한 번 · 하루 1편 · 20편까지) */
 const REVIEW_PT = 500, REVIEW_MIN = 200, REVIEW_END = Date.parse('2027-02-01T00:00:00+09:00'), REVIEW_START = '2026-12-11T15:00:00Z';
 const rvEvent = () => Date.now() < REVIEW_END;
@@ -3748,14 +3748,14 @@ async function renderCheckout(){
     const { data: l, error } = await sb.from('listings').select('*').eq('id', coId).maybeSingle();
     if (error || !l){ $('coMain').innerHTML = '<div class="mk-empty">판매글을 찾지 못했어요</div>'; return; }
     await loadProfiles([l.seller]);
-    coState = { l, way: l.meet && !l.buyback ? 'meet' : 'ship', method: 'card', addr: '', paid: false, pts: 0, usePts: false };
-    if (isShop(l)){ const { data: p } = await sb.rpc('my_points'); coState.pts = Math.max(0, +p || 0); }
+    coState = { l, way: l.meet && !l.buyback ? 'meet' : 'ship', method: 'card', addr: '', paid: false, pts: 0, usePts: false, usageLimit: PT_MAX };
+    if (isShop(l)){ const [{ data: p }, { data: limit }] = await Promise.all([sb.rpc('my_points'), sb.rpc('my_points_usage_limit')]); coState.pts = Math.max(0, +p || 0); coState.usageLimit = Math.max(0.5, Math.min(0.9, Number(limit ?? PT_MAX))); }
   }
   drawCheckout();
 }
 function drawCheckout(){
   const { l, way, method, paid } = coState, ship = way === 'ship' ? SHIP_FEE : 0, d = distTo(l);
-  const ptUse = paid ? (coState.used || 0) : coState.usePts && isShop(l) ? Math.min(coState.pts || 0, Math.floor((l.price + ship) * PT_MAX)) : 0;
+  const ptUse = paid ? (coState.used || 0) : coState.usePts && isShop(l) ? Math.min(coState.pts || 0, Math.floor((l.price + ship) * (coState.usageLimit ?? PT_MAX))) : 0;
   const total = l.price + ship - ptUse;
   if (paid){
     $('tossBox').hidden = true;
@@ -3775,7 +3775,7 @@ function drawCheckout(){
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">받는 방법</b>
       ${l.buyback ? '' : `<div class="seg" role="radiogroup" aria-label="받는 방법" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['meet', '직거래', l.meet], ['ship', '택배', l.ship]].map(([k, lb, ok]) => `<button role="radio" aria-checked="${way === k}" data-way="${k}" ${ok ? '' : 'aria-disabled="true" style="opacity:.4"'}>${lb}</button>`).join('')}</div>`}
       ${way === 'ship' ? `<textarea class="inp" id="coAddr" maxlength="200" placeholder="받는 분 · 연락처 · 주소" aria-label="배송지" style="font-family:inherit;font-size:14px;min-height:64px">${esc(coState.addr)}</textarea><small style="color:var(--mute)">${l.buyback ? '책을 가진 회원이 바로 보내요. 배송지는 이 주문의 책을 보내는 회원에게만 보여요' : '배송지는 판매자에게만 보여요'}</small>` : ''}</div>
-    ${isShop(l) && coState.pts > 0 ? `<button type="button" class="sw" role="switch" aria-checked="${!!coState.usePts}" id="coPts" style="width:100%;justify-content:space-between">포인트 쓰기 <small style="color:var(--mute);font-weight:400">보유 ${ptN(coState.pts)} · 결제 금액의 절반까지</small><i aria-hidden="true"></i></button>` : ''}
+    ${isShop(l) && coState.pts > 0 ? `<button type="button" class="sw" role="switch" aria-checked="${!!coState.usePts}" id="coPts" style="width:100%;justify-content:space-between">포인트 쓰기 <small style="color:var(--mute);font-weight:400">보유 ${ptN(coState.pts)} · 결제 금액의 ${Math.round((coState.usageLimit ?? PT_MAX)*100)}%까지</small><i aria-hidden="true"></i></button>` : ''}
     <div class="co-sum"><div><span>상품 금액</span><span>${wonN(l.price)}</span></div><div><span>배송비</span><span>${wonN(ship)}</span></div>${ptUse ? `<div><span>포인트</span><span style="color:var(--acc)">−${wonN(ptUse)}</span></div>` : ''}<div><span>결제 수수료</span><span>0원</span></div><hr>
       <div><b>총 결제 금액</b><b style="font-size:20px;color:var(--acc)">${wonN(total)}</b></div></div>
     <div style="display:flex;flex-direction:column;gap:8px;padding:2px 4px"><b style="font-size:13px;color:#334155">안전결제는 이렇게 진행돼요</b>
@@ -3814,7 +3814,7 @@ $('coFoot').addEventListener('click', async e => {
   if (coState.way === 'ship' && !coState.addr.trim()) return $('coAddr')?.focus(), toast('배송지를 적어주세요');
   if (!tossW) return toast('결제창을 아직 불러오는 중이에요');
   b.disabled = true; b.textContent = '결제창을 여는 중…';
-  const want = coState.usePts ? Math.min(coState.pts || 0, Math.floor((coState.l.price + (coState.way === 'ship' ? SHIP_FEE : 0)) * PT_MAX)) : 0;
+  const want = coState.usePts ? Math.min(coState.pts || 0, Math.floor((coState.l.price + (coState.way === 'ship' ? SHIP_FEE : 0)) * (coState.usageLimit ?? PT_MAX))) : 0;
   const { data: od, error } = await sb.rpc('start_order', { lid: coState.l.id, way: coState.way, addr: coState.way === 'ship' ? coState.addr.trim() : null, ...(want ? { p_points: want } : {}) });
   if (error){ b.disabled = false; b.textContent = '다시 결제하기'; return toast('주문을 만들지 못했어요: ' + (/start_order/.test(error.message) ? 'Supabase에서 18_toss.sql을 실행해 주세요' : error.message)); }
   const back = location.origin + location.pathname;
