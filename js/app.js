@@ -3489,7 +3489,9 @@ async function pointsSheet(){
   sheet(`<h3 style="margin-bottom:2px">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
     <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
-    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
+    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>가입 축하</span><small>회원 가입 완료</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
+      <div><span class="tx"><span>공개 독서록 작성</span><small>공개 게시 · 200자 이상 · 책당 1회</small></span><span class="v" style="color:var(--acc)">+500P</span></div>
+      <div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
       <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
     <button class="sbtn ghostb" id="ptInvite" style="width:100%;margin-top:8px">초대 링크 복사</button>
     <p class="foot-note">1P는 1원이에요. 현재 포인트 사용 한도는 결제 금액의 ${usagePct}%예요. 주문을 취소하면 쓴 포인트는 돌아와요. 현금으로 바꾸기는 아직 준비 중이에요.</p>
@@ -5681,8 +5683,14 @@ function drawCreatorAdmin(){
       <button class="sbtn" type="button" id="creatorSaveSettings">기준 저장</button>
     </div>
     <div class="gm-card">
+      <h3>크리에이터 보상 기준</h3>
+      <p class="gm-note">소형 계정: 초기 20,000P · 초대 가입 1명당 1,000P · 초대 회원 독서록 1개당 1,000P · 최대 500명 · 결제 사용 한도 90%</p>
+      <p class="gm-note">특별 계정: 초기 50,000P · 초대 가입 1명당 3,000P · 초대 회원 독서록 1개당 2,000P · 최대 100명 · 결제 사용 한도 90%</p>
+      <p class="gm-note">일반 크리에이터: 초대 10명 60% · 50명 75% · 100명 90%. 일반 회원은 가입 1,000P, 공개 독서록 500P, 결제 사용 한도 50%예요.</p>
+    </div>
+    <div class="gm-card">
       <h3>크리에이터별 초대 링크</h3>
-      <p class="gm-note">크리에이터를 지정하면 전용 링크가 발급돼요. 링크로 가입한 회원은 해당 크리에이터의 초대 실적으로 집계돼요.</p>
+      <p class="gm-note">회원을 검색한 뒤 유형을 적용하면 초기 보상(해당하는 경우)이 한 번 지급되고 전용 링크가 발급돼요. 이미 초대한 회원은 중복 집계되지 않아요.</p>
       <form id="creatorLinkSearch" class="inrow"><input class="inp" id="creatorLinkQ" placeholder="회원 닉네임 검색"><button class="sbtn">회원 찾기</button></form>
       <div class="list2">${(creatorAdmin.creators||[]).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')}</b><small>${({small:'소형 크리에이터',special:'특별 크리에이터',general:'일반 크리에이터'})[x.program_type]||'크리에이터 유형 미지정'} · 초대 가입 ${Number(x.referrals||0)}명 · ${x.creator_badge||'뱃지 없음'}${x.initial_granted?' · 초기 보상 지급 완료':''}</small>${x.token&&x.active?`<small style="word-break:break-all">${esc(location.origin+location.pathname+'?creator='+x.token)}</small>`:''}</span><select class="inp" data-creator-type="${x.id}" style="max-width:145px"><option value="small" ${x.program_type==='small'?'selected':''}>소형 (2만P)</option><option value="special" ${x.program_type==='special'?'selected':''}>특별 (5만P)</option><option value="general" ${x.program_type==='general'?'selected':''}>일반 (초기 보상 없음)</option></select><button type="button" class="sbtn" data-creator-configure="${x.id}">유형 적용</button><button type="button" class="sbtn ghostb" data-creator-link="${x.id}" data-active="${x.active?'1':'0'}">${x.active?'중지':'링크 발급'}</button>${x.token&&x.active?`<button type="button" class="sbtn ghostb" data-copy-creator="${x.token}">복사</button>`:''}</div>`).join('')||'<small>검색해 크리에이터를 지정해 주세요.</small>'}</div>
     </div>
@@ -5707,7 +5715,7 @@ function drawCreatorAdmin(){
       </div>
     </div>`:''}
     <div class="gm-card"><h3>최근 운영자 보상 내역</h3>
-      ${creatorAdmin.history.slice(0,30).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')} · ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'뱃지 지급',revoke_badge:'뱃지 회수'})[x.action]||x.action}</b><small>${esc(x.reason)} · ${new Date(x.created_at).toLocaleString('ko-KR')}</small></span><span>${x.delta>0?'+'+x.delta+'P':x.delta<0?x.delta+'P':x.badge||''}</span></div>`).join('') || '<small>아직 지급 내역이 없어요.</small>'}
+      ${creatorAdmin.history.slice(0,30).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')} · ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'뱃지 지급',revoke_badge:'뱃지 회수',program_initial:'크리에이터 초기 보상'})[x.action]||x.action}</b><small>${esc(x.reason)} · ${new Date(x.created_at).toLocaleString('ko-KR')}</small></span><span>${x.delta>0?'+'+x.delta+'P':x.delta<0?x.delta+'P':x.badge||''}</span></div>`).join('') || '<small>아직 지급 내역이 없어요.</small>'}
     </div>`;
 }
 $('creatorAdminBody').addEventListener('submit',async e=>{
