@@ -1862,14 +1862,14 @@ const shortDate = t => {   // 올린 시각: 방금 · n분 전 · n시간 전 �
   return d.getFullYear() === n.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 };
 const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
-/* 이름 옆 배지: 꽂다 운영자 · 크리에이터 (기존 작가 배지도 크리에이터로 표시) */
+/* 이름 옆 배지: 꽂다 운영자 · 작가 · 크리에이터 */
 const postOwner = p => p.owner || (p.mine && sbUser ? sbUser.id : '');
 function badgeHTML(id){
   const b = id && PC[id]; if (!b) return '';
-  const staff = b.badge && b.badge !== 'author' ? '<span class="nbadge staff">꽂다 운영자</span>' : '';
-  const label = b.creator_badge || (b.badge === 'author' ? '크리에이터' : '');
-  const creator = label ? `<span class="nbadge creator" title="운영자가 부여한 크리에이터 배지">${esc(label)}</span>` : '';
-  return staff + creator;
+  const staff = b.badge === 'staff' || b.is_official ? '<span class="nbadge staff">꽂다 운영자</span>' : '';
+  const author = b.badge === 'author' ? `<span class="nbadge author" title="${esc(b.badge_note || '작가')}">${esc(b.badge_note || '작가')}</span>` : '';
+  const creator = b.creator_badge ? `<span class="nbadge creator" title="운영자가 부여한 크리에이터 배지">${esc(b.creator_badge)}</span>` : '';
+  return staff + author + creator;
 }
 function needBadges(ids, redraw){   // 배지를 아직 모르는 글쓴이만 불러오고, 새로 알게 되면 다시 그려요
   if (!sbUser) return;
@@ -5699,21 +5699,21 @@ function drawCreatorAdmin(){
     <div class="gm-card">
       <h3>크리에이터 찾기</h3>
       <form id="creatorSearchForm" class="inrow"><input class="inp" id="creatorSearchQ" value="${esc(creatorAdmin.q)}" placeholder="닉네임 검색" aria-label="닉네임 검색"><button class="sbtn">검색</button></form>
-      <div class="list2">${creatorAdmin.users.map(x=>`<button type="button" class="gm-row2" data-creator-user="${x.id}" style="width:100%;text-align:left;border:0;background:transparent"><span class="grow"><b>${esc(x.nick)}</b><small>${x.badge==='author'?'크리에이터 배지':x.badge==='staff'?'운영자 뱃지':'일반 회원'}${x.creator_badge?' · '+esc(x.creator_badge):''} · 현재 ${Number(x.points||0).toLocaleString('ko-KR')}P</small></span><span>${u?.id===x.id?'선택됨':'선택'}</span></button>`).join('') || '<small>검색 결과가 없어요.</small>'}</div>
+      <div class="list2">${creatorAdmin.users.map(x=>`<button type="button" class="gm-row2" data-creator-user="${x.id}" style="width:100%;text-align:left;border:0;background:transparent"><span class="grow"><b>${esc(x.nick)}</b><small>${x.badge==='author'?'작가 배지':x.badge==='staff'?'운영자 배지':'일반 회원'}${x.creator_badge?' · '+esc(x.creator_badge):''} · 현재 ${Number(x.points||0).toLocaleString('ko-KR')}P</small></span><span>${u?.id===x.id?'선택됨':'선택'}</span></button>`).join('') || '<small>검색 결과가 없어요.</small>'}</div>
     </div>
     ${u?`<div class="gm-card">
       <h3>${esc(u.nick)} · 보상 관리</h3>
-      <p class="gm-note">현재 포인트 <b>${Number(u.points||0).toLocaleString('ko-KR')}P</b> · ${u.badge==='author'?'크리에이터 배지 보유':u.badge==='staff'?'운영자 계정':'크리에이터 배지 없음'} · ${u.creator_badge?'크리에이터 뱃지: '+esc(u.creator_badge):'크리에이터 뱃지 없음'}</p>
+      <p class="gm-note">현재 포인트 <b>${Number(u.points||0).toLocaleString('ko-KR')}P</b> · ${u.badge==='author'?'작가 배지 보유':u.badge==='staff'?'운영자 계정':'작가 배지 없음'} · ${u.creator_badge?'크리에이터 뱃지: '+esc(u.creator_badge):'크리에이터 뱃지 없음'}</p>
       <label class="fld"><span>포인트 수량</span><input class="inp" id="creatorAmount" type="number" min="1" max="1000000" step="1" placeholder="예: 500"></label>
       <label class="fld"><span>지급·회수 사유 (필수)</span><input class="inp" id="creatorReason" maxlength="120" placeholder="예: 독서 콘텐츠 기여"></label>
       <div class="acts" style="flex-wrap:wrap">
         <button type="button" class="sbtn" data-creator-action="grant_points">포인트 지급</button>
         <button type="button" class="sbtn ghostb" data-creator-action="revoke_points">포인트 회수</button>
       </div>
-      <label class="fld"><span>크리에이터 배지 표시 문구</span><input class="inp" id="creatorBadgeNote" maxlength="60" value="크리에이터" placeholder="크리에이터"></label>
+      <label class="fld"><span>작가 배지 표시 문구</span><input class="inp" id="creatorBadgeNote" maxlength="60" value="작가" placeholder="작가"></label>
       <div class="acts" style="flex-wrap:wrap">
-        <button type="button" class="sbtn" data-creator-action="grant_badge">크리에이터 배지 지급</button>
-        <button type="button" class="sbtn ghostb" data-creator-action="revoke_badge">크리에이터 배지 회수</button>
+        <button type="button" class="sbtn" data-creator-action="grant_badge">작가 배지 지급</button>
+        <button type="button" class="sbtn ghostb" data-creator-action="revoke_badge">작가 배지 회수</button>
       </div>
       <label class="fld"><span>크리에이터 뱃지 표시 문구</span><input class="inp" id="creatorBadgeLabel" maxlength="60" value="크리에이터" placeholder="예: 크리에이터"></label>
       <div class="acts" style="flex-wrap:wrap">
@@ -5722,7 +5722,7 @@ function drawCreatorAdmin(){
       </div>
     </div>`:''}
     <div class="gm-card"><h3>최근 운영자 보상 내역</h3>
-      ${creatorAdmin.history.slice(0,30).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')} · ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'크리에이터 배지 지급',revoke_badge:'크리에이터 배지 회수',grant_creator_badge:'크리에이터 뱃지 지급',revoke_creator_badge:'크리에이터 뱃지 회수',program_initial:'크리에이터 초기 보상'})[x.action]||x.action}</b><small>${esc(x.reason)} · ${new Date(x.created_at).toLocaleString('ko-KR')}</small></span><span>${x.delta>0?'+'+x.delta+'P':x.delta<0?x.delta+'P':x.badge||''}</span></div>`).join('') || '<small>아직 지급 내역이 없어요.</small>'}
+      ${creatorAdmin.history.slice(0,30).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')} · ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'작가 배지 지급',revoke_badge:'작가 배지 회수',grant_creator_badge:'크리에이터 뱃지 지급',revoke_creator_badge:'크리에이터 뱃지 회수',program_initial:'크리에이터 초기 보상'})[x.action]||x.action}</b><small>${esc(x.reason)} · ${new Date(x.created_at).toLocaleString('ko-KR')}</small></span><span>${x.delta>0?'+'+x.delta+'P':x.delta<0?x.delta+'P':x.badge||''}</span></div>`).join('') || '<small>아직 지급 내역이 없어요.</small>'}
     </div>`;
 }
 $('creatorAdminBody').addEventListener('submit',async e=>{
@@ -5744,9 +5744,9 @@ $('creatorAdminBody').addEventListener('click',async e=>{
   const action=act.dataset.creatorAction, amount=Number($('creatorAmount')?.value||0), reason=$('creatorReason')?.value.trim()||'';
   if(!reason) return toast('지급 사유를 입력해 주세요');
   if(action.includes('points')&&(!Number.isInteger(amount)||amount<1||amount>1000000)) return toast('포인트는 1~1,000,000P로 입력해 주세요');
-  if(!confirm(`${creatorAdmin.selected.nick}님에게 ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'크리에이터 배지 지급',revoke_badge:'크리에이터 배지 회수',grant_creator_badge:'크리에이터 뱃지 지급',revoke_creator_badge:'크리에이터 뱃지 회수'})[action]} 하시겠어요?`)) return;
+  if(!confirm(`${creatorAdmin.selected.nick}님에게 ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'작가 배지 지급',revoke_badge:'작가 배지 회수',grant_creator_badge:'크리에이터 뱃지 지급',revoke_creator_badge:'크리에이터 뱃지 회수'})[action]} 하시겠어요?`)) return;
   creatorAdmin.busy=true; act.disabled=true;
-  const {data,error}=await sb.rpc('creator_admin_apply',{p_user:creatorAdmin.selected.id,p_action:action,p_amount:amount,p_reason:reason,p_badge_note:action.includes('creator_badge')?($('creatorBadgeLabel')?.value||'크리에이터'):($('creatorBadgeNote')?.value||'크리에이터')});
+  const {data,error}=await sb.rpc('creator_admin_apply',{p_user:creatorAdmin.selected.id,p_action:action,p_amount:amount,p_reason:reason,p_badge_note:action.includes('creator_badge')?($('creatorBadgeLabel')?.value||'크리에이터'):($('creatorBadgeNote')?.value||'작가')});
   creatorAdmin.busy=false;
   if(error){act.disabled=false;return toast('처리하지 못했어요: '+error.message);}
   if(action==='grant_creator_badge') (PC[creatorAdmin.selected.id] ||= {}).creator_badge=data?.badge||$('creatorBadgeLabel')?.value||'크리에이터';
