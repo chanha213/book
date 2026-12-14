@@ -5701,7 +5701,7 @@ function drawCreatorAdmin(){
     </div>
     ${u?`<div class="gm-card">
       <h3>${esc(u.nick)} · 보상 관리</h3>
-      <p class="gm-note">현재 포인트 <b>${Number(u.points||0).toLocaleString('ko-KR')}P</b> · ${u.badge==='author'?'작가 뱃지 보유':u.badge==='staff'?'운영자 계정':'뱃지 없음'}</p>
+      <p class="gm-note">현재 포인트 <b>${Number(u.points||0).toLocaleString('ko-KR')}P</b> · ${u.badge==='author'?'작가 뱃지 보유':u.badge==='staff'?'운영자 계정':'작가 뱃지 없음'} · ${u.creator_badge?'크리에이터 뱃지: '+esc(u.creator_badge):'크리에이터 뱃지 없음'}</p>
       <label class="fld"><span>포인트 수량</span><input class="inp" id="creatorAmount" type="number" min="1" max="1000000" step="1" placeholder="예: 500"></label>
       <label class="fld"><span>지급·회수 사유 (필수)</span><input class="inp" id="creatorReason" maxlength="120" placeholder="예: 독서 콘텐츠 기여"></label>
       <div class="acts" style="flex-wrap:wrap">
@@ -5744,9 +5744,11 @@ $('creatorAdminBody').addEventListener('click',async e=>{
   if(action.includes('points')&&(!Number.isInteger(amount)||amount<1||amount>1000000)) return toast('포인트는 1~1,000,000P로 입력해 주세요');
   if(!confirm(`${creatorAdmin.selected.nick}님에게 ${({grant_points:'포인트 지급',revoke_points:'포인트 회수',grant_badge:'작가 뱃지 지급',revoke_badge:'작가 뱃지 회수',grant_creator_badge:'크리에이터 뱃지 지급',revoke_creator_badge:'크리에이터 뱃지 회수'})[action]} 하시겠어요?`)) return;
   creatorAdmin.busy=true; act.disabled=true;
-  const {error}=await sb.rpc('creator_admin_apply',{p_user:creatorAdmin.selected.id,p_action:action,p_amount:amount,p_reason:reason,p_badge_note:action.includes('creator_badge')?($('creatorBadgeLabel')?.value||'크리에이터'):($('creatorBadgeNote')?.value||'작가')});
+  const {data,error}=await sb.rpc('creator_admin_apply',{p_user:creatorAdmin.selected.id,p_action:action,p_amount:amount,p_reason:reason,p_badge_note:action.includes('creator_badge')?($('creatorBadgeLabel')?.value||'크리에이터'):($('creatorBadgeNote')?.value||'작가')});
   creatorAdmin.busy=false;
   if(error){act.disabled=false;return toast('처리하지 못했어요: '+error.message);}
+  if(action==='grant_creator_badge') (PC[creatorAdmin.selected.id] ||= {}).creator_badge=data?.badge||$('creatorBadgeLabel')?.value||'크리에이터';
+  if(action==='revoke_creator_badge' && PC[creatorAdmin.selected.id]) PC[creatorAdmin.selected.id].creator_badge=null;
   toast('보상 처리가 완료됐어요.');
   await renderCreatorAdmin();
 });
