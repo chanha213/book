@@ -1865,15 +1865,17 @@ const avc = p => p.mine ? ['#DDE7FA', '#1D3F8F'] : avOf(p.code || p.writer);
 /* 이름 옆 배지: 꽂다 운영자 · 작가 (21_badges.sql, 관리자만 줄 수 있어요) */
 const postOwner = p => p.owner || (p.mine && sbUser ? sbUser.id : '');
 function badgeHTML(id){
-  const b = id && PC[id]; if (!b?.badge) return '';
-  return b.badge === 'author' ? `<span class="nbadge author" title="${esc(b.badge_note || '작가')}">작가</span>` : '<span class="nbadge staff">꽂다 운영자</span>';
+  const b = id && PC[id]; if (!b) return '';
+  const own = !b.badge ? '' : b.badge === 'author' ? `<span class="nbadge author" title="${esc(b.badge_note || '작가')}">작가</span>` : '<span class="nbadge staff">꽂다 운영자</span>';
+  const creator = b.creator_badge ? `<span class="nbadge author" title="초대 실적에 따른 크리에이터 배지">${esc(b.creator_badge)}</span>` : '';
+  return own + creator;
 }
 function needBadges(ids, redraw){   // 배지를 아직 모르는 글쓴이만 불러오고, 새로 알게 되면 다시 그려요
   if (!sbUser) return;
   const miss = [...new Set(ids)].filter(id => id && !(PC[id] && 'badge' in PC[id]));
   if (!miss.length) return;
   for (const id of miss) (PC[id] ||= {}).badge ??= undefined;
-  loadProfiles(miss, false, true).then(() => { for (const id of miss) if (!('badge' in PC[id]) || PC[id].badge === undefined) PC[id].badge = PC[id].badge ?? null; if (miss.some(id => PC[id]?.badge)) redraw(); }).catch(() => {});
+  loadProfiles(miss, false, true).then(() => { for (const id of miss) if (!('badge' in PC[id]) || PC[id].badge === undefined) PC[id].badge = PC[id].badge ?? null; if (miss.some(id => PC[id]?.badge || PC[id]?.creator_badge)) redraw(); }).catch(() => {});
 }
 const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
 const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
@@ -2859,7 +2861,7 @@ const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(�
 function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
 async function loadProfiles(ids, fresh = false, badgeOnly = false){
   const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined);
-  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
+  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note,creator_badge').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
     for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p, badge: p.badge ?? null }; }
   if (badgeOnly) return;
   const tn = all.filter(id => fresh || PC[id]?.pages == null);
@@ -3421,7 +3423,7 @@ function drawSell(){
       <div class="price"><input id="sbPrice" inputmode="numeric" placeholder="0" value="${sell.price ? (+sell.price).toLocaleString('ko-KR') : ''}" aria-label="판매 가격"><span>원</span></div><span class="hint" id="sbHint">${esc(priceHint())}</span>
       ${sellBB() ? `<span class="hint" id="sbBB" style="color:var(--ink)">${bbLine(+sell.price || 0)}</span>${bbMethodPick(sell.buybackMethod || 'points')}` : ''}</div>
     ${isOff(sbUser.id) ? '<p class="refund" style="margin:0">이 계정은 <b>꽂다 공식</b> 판매자예요. 올린 책은 마켓의 공식 코너에 보여요. 7일 반품 안내와 사업자 정보가 함께 표시돼요.</p>' : ''}
-    ${sellBB() ? `<p class="refund" style="margin:0">구매자가 결제하면 알려 드려요. 3일 안에 구매자 주소로 택배를 보내고 송장 번호를 적어 주세요. 택배비는 구매자가 낸 배송비 ${wonN(SHIP_FEE)}만큼 포인트로 함께 돌려받아요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요. 포인트는 꽂다 판매 책을 살 때 결제 금액의 절반까지 쓸 수 있어요.</p>` : ''}
+    ${sellBB() ? `<p class="refund" style="margin:0">구매자가 결제하면 알려 드려요. 3일 안에 구매자 주소로 택배를 보내고 송장 번호를 적어 주세요. 택배비는 구매자가 낸 배송비 ${wonN(SHIP_FEE)}만큼 포인트로 함께 돌려받아요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요. 포인트는 포인트 사용 한도는 회원 등급에 따라 결제 금액의 50~90%예요.</p>` : ''}
     <div ${sellBB() ? 'hidden' : ''}><h4>거래 방법<small>여러 개 선택 가능</small></h4><div class="ways"><button aria-pressed="${sell.meet}" data-way="meet">직거래</button><button aria-pressed="${sell.ship}" data-way="ship">택배 거래</button></div>
       <span class="hint">직거래를 고르면 대략적인 위치(약 1km 단위)가 함께 올라가 근처 사람에게 보여요.</span></div>
     <div><h4>설명<small>선택</small></h4><textarea class="inp" id="sbNote" maxlength="500" placeholder="예: 한 번 읽었어요. 띠지 있어요." style="font-family:inherit;font-size:15px;min-height:84px">${esc(sell.note)}</textarea></div>`;
@@ -3482,15 +3484,15 @@ $('sellGo').addEventListener('click', async () => {
 let coId = '', coState = null, payFilter = 'all', trTab = 'how', orders = [], fees = [], payAcct = null, salesN = 0, myPts = 0;
 /* 포인트: 꽂다에 팔기로 받고, 꽂다 판매 책을 살 때 결제 금액의 절반까지 써요 (1P = 1원) */
 async function pointsSheet(){
-  const [{ data: bal }, { data: rows }] = await Promise.all([sb.rpc('my_points'), sb.from('points').select('*').eq('user_id', sbUser.id).order('created_at', { ascending: false }).limit(50)]);
-  myPts = Math.max(0, +bal || 0);
+  const [{ data: bal }, { data: rows }, { data: capData }] = await Promise.all([sb.rpc('my_points'), sb.from('points').select('*').eq('user_id', sbUser.id).order('created_at', { ascending: false }).limit(50), sb.rpc('my_points_usage_limit')]);
+  myPts = Math.max(0, +bal || 0); const usagePct = Math.round(Number(capData ?? 0.5) * 100);
   sheet(`<h3 style="margin-bottom:2px">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
     <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
     <div class="list2" style="margin-top:10px"><div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
       <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
     <button class="sbtn ghostb" id="ptInvite" style="width:100%;margin-top:8px">초대 링크 복사</button>
-    <p class="foot-note">1P는 1원이에요. 꽂다 판매 책을 살 때 결제 금액의 절반까지 쓸 수 있어요. 주문을 취소하면 쓴 포인트는 돌아와요. 현금으로 바꾸기는 아직 준비 중이에요.</p>
+    <p class="foot-note">1P는 1원이에요. 현재 포인트 사용 한도는 결제 금액의 ${usagePct}%예요. 주문을 취소하면 쓴 포인트는 돌아와요. 현금으로 바꾸기는 아직 준비 중이에요.</p>
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='market'">꽂다 판매 책 보기</button></div>`,
     s => s.querySelector('#ptInvite').addEventListener('click', () => shareInvite(false)));
   if (view === 'my') drawMy();
