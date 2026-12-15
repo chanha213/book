@@ -67,8 +67,7 @@ begin
     'tier', t.tier, 'tier_label', t.label, 'hints', t.hints, 'secs', t.secs,
     'show_len', t.show_len, 'total', array_length(a.qids, 1), 'idx', a.idx,
     'correct', (select count(*) from unnest(a.oks) o where o)
-  );
-end
+  )
 $function$;
 
 create or replace function public.game_guest_ok(p_device text default null)
