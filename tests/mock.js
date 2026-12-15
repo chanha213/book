@@ -69,7 +69,7 @@ function gameRpc(fn, a, uid){
     if (rv && !adm && !G.chances.some(c => c.uid === uid && c.stage === 3 && !c.used)) return { data: { error: 'need_review' }, error: null };
     if (G.left[it[0]] <= 0 && !adm) return { data: { error: 'soldout' }, error: null };
     let ch = null; if (uid && !adm){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used && (c.stage === 3) === rv); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
-    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, item: it[0], tier: it[2], idx: 0, oks: [], issued: [], stage: ch?.stage || (rv ? 3 : 1) };
+    const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, guestDev: uid ? null : (a.p_device || null), item: it[0], tier: it[2], idx: 0, oks: [], issued: [], stage: ch?.stage || (rv ? 3 : 1) };
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
   if (fn === 'game_q'){ const t = G.attempts[a.p_attempt]; if (!t || t.done) return { data: { error: 'done' }, error: null }; if ((t.uid || null) !== (uid || null)) return { data: { error: 'not_mine' }, error: null };
     const k = t.idx, [pre, ans, post, hint] = GQ[k], tt = GT[t.tier]; const started = !!t.issued[k];   // 시간은 game_go(키보드가 열린 뒤)부터
