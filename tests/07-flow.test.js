@@ -51,6 +51,18 @@ describe('개선한 사용자 흐름', () => {
     assert.deepEqual(E.errors, []);
   });
 
+  it('바코드 스캔 없이 게스트로 바로 홈에 들어갈 수 있어요', async () => {
+    const E = H.env();
+    const p = await E.open({ hash: '' });
+    await p.click('#v-welcome .fl-go'); await p.waitForTimeout(200);
+    await p.click('[data-goal=shelf]'); await p.click('#goalNext'); await p.waitForTimeout(250);
+    assert.equal(await hash(p), '#camintro');
+    await p.click('#camSkip'); await p.waitForTimeout(250);
+    assert.equal(await hash(p), '#home');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.browse)), true);
+    assert.deepEqual(E.errors, []);
+  });
+
   it('책 정보: 큰 버튼이 읽기 시작 → 쪽 기록 → 한 줄 독후감으로 바뀌어요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book()] } });
