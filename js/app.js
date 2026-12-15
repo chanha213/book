@@ -4891,6 +4891,7 @@ $('goalNext').addEventListener('click', () => { if (!goalPick.size) return; stor
 const startGuest = () => { if (!profile) store.set('browse', true); scanSess = 0; scanBatch = []; };
 $('camGo').addEventListener('click', () => { startGuest(); location.hash = 'scan'; });
 $('camNo').addEventListener('click', () => { startGuest(); location.hash = 'scan'; setTimeout(() => $('isbnBtn').click(), 350); });
+$('camSkip').addEventListener('click', () => { startGuest(); location.hash = 'home'; });
 
 /* 꽂은 책 정리: 꽂은 곳은 한 번에, 읽기 상태는 눌러서 바꿔요 */
 let shPlace = null;
@@ -5334,9 +5335,17 @@ function gmTop(){   // 문제 · 정답 화면 위: 그만하기 · 난이도 ·
     <div class="gm-prog"><b>${idx} / ${total}</b><span class="gm-dots">${dots}</span></div>`;
 }
 /* ③ 문제 (한 문제씩) */
+function gmDeviceId(){
+  let id = store.get('gmDeviceId', '');
+  if (!/^[a-zA-Z0-9-]{16,64}$/.test(id)){
+    id = window.crypto?.randomUUID?.() || ('guest-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+    store.set('gmDeviceId', id);
+  }
+  return id;
+}
 async function gmBegin(){
   if (gm.busy || !gm.item) return; gm.busy = true;
-  const { data, error } = await sb.rpc('game_begin', { p_item: gm.item }); gm.busy = false;
+  const { data, error } = await sb.rpc('game_begin', { p_item: gm.item, p_device: gmDeviceId() }); gm.busy = false;
   if (error || data?.error){ toast({ closed: '아직 열리지 않았어요', no_chance: '남은 도전이 없어요', soldout: '오늘 다 나간 간식이에요', need_review: '독서록을 쓰면 열려요', no_item: '없는 간식이에요' }[data?.error] || '시작하지 못했어요: ' + (error?.message || data?.error)); await gmLoad(); return drawGame(); }
   if (data.item?.key !== gm.item) toast(`하던 「${data.item?.label}」 도전을 이어서 해요`);
   gm.run = data; gm.fin = null; gm.rev = null; gm.marks = [...Array(data.idx || 0)].map(() => null).filter(Boolean);
