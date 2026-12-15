@@ -34,6 +34,7 @@ describe('책 제목 맞히기', () => {
     assert.match(await text(p, '.gm-stages li.on'), /1단계/, '가입 전인데 1단계가 아니에요');
     assert.ok(await p.locator('.gm-go').isDisabled(), '난이도를 안 골랐는데 다음으로 가져요');
     await pick(p, 'easy', 'chupa'); await p.waitForSelector('#gmCount');
+    assert.ok(Object.values(E.DB.game.attempts).some(a => a.uid == null && /^[a-zA-Z0-9-]{16,64}$/.test(a.guestDev || '')), '게스트 기기 식별자를 서버에 전달하지 않았어요');
     assert.match(await text(p, '.gm-introtip'), /힌트 사용을 권장해요/, '첫 문제에 힌트 권장 안내가 없어요');
     await p.waitForSelector('#gmAns');
     assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/, '첫 문제인데 초성이 안 보여요'); assert.match(await text(p, '.gm-len'), /3글자/);
