@@ -1303,7 +1303,7 @@ nav.tabs .nav-x{display:none}
 .ssp.thin .ssp-t{font-size:12px;padding-top:16px}
 .ssp-a{writing-mode:vertical-rl;font-size:12px;opacity:.72;padding:0 0 12px;white-space:nowrap;overflow:hidden;max-height:64px}
 .ssp.band::before,.ssp.band::after{content:"";position:absolute;left:0;right:0;height:2px;background:currentColor;opacity:.4}.ssp.band::before{top:10px}.ssp.band::after{bottom:30px}
-.ssp.photo{background:#D9CFC2}.ssp.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ssp.photo{background:#D9CFC2;border-radius:1px}.ssp.photo img{width:100%;height:100%;object-fit:fill;display:block}
 .ssp.nophoto{background:#8A7C6C}
 .sp-prog{display:flex;align-items:center;gap:16px;margin-top:16px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .sp-prog-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.sp-prog-tx b{font-size:15px;font-weight:700}.sp-prog-tx small{font-size:13px;color:var(--mute)}

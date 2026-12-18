@@ -2971,9 +2971,10 @@ function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span c
 const hashN = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 알아야 줄을 나눌 수 있어요
   const H = 168 + hashN(b.isbn) % 40, lb = esc(b.title) + (b.spine?.id ? '' : ' · 책등 사진 없음');   // 책마다 키가 조금씩 달라요
-  if (b.spine?.id){
-    const w = Math.round(Math.max(18, Math.min(90, H * (b.spine.ar || .14))));
-    return { w, html: `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>` };
+  if (b.spine?.id){   // 사진 비율 그대로 (틀에 맞춰 자르면 책등 위아래가 잘려요)
+    const ar = b.spine.ar || .14; let hh = H, w = hh * ar;
+    if (w > 90){ w = 90; hh = w / ar; } if (w < 8){ w = 8; hh = Math.min(240, w / ar); }
+    return { w: Math.round(w), html: `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${Math.round(hh)}px;width:${(Math.round(w * 10) / 10)}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>` };
   }
   const [bg, ink] = palOf(b), pg = +b.pages || 0, hv = hashN(b.isbn + 'w');
   const w = pg ? Math.round(Math.max(24, Math.min(60, 18 + pg / 10))) : 30 + hv % 18;
