@@ -1867,7 +1867,8 @@ const postOwner = p => p.owner || (p.mine && sbUser ? sbUser.id : '');
 function badgeHTML(id){
   const b = id && PC[id]; if (!b) return '';
   const staff = b.badge === 'staff' || b.is_official ? '<span class="nbadge staff">꽂다 운영자</span>' : '';
-  const author = b.badge === 'author' ? `<span class="nbadge author" title="${esc(b.badge_note || '작가')}">${esc(b.badge_note || '작가')}</span>` : '';
+  const note = (b.badge_note || '').trim(), short = note && [...note].length <= 6 && !/[『』]/.test(note);   // 짧은 문구만 배지에, 긴 설명(『책』 작가)은 눌렀을 때 설명으로
+  const author = b.badge === 'author' ? `<span class="nbadge author" title="${esc(note || '작가')}">${esc(short ? note : '작가')}</span>` : '';
   const creator = b.creator_badge ? `<span class="nbadge creator" title="운영자가 부여한 크리에이터 배지">${esc(b.creator_badge)}</span>` : '';
   return staff + author + creator;
 }
@@ -2744,7 +2745,8 @@ async function onAuth(session){
   if (sbUser?.id === u.id) return;
   sbUser = u; gmOpen = null;
   const pendingCreator = store.get('creatorInvitePending', '');
-  if (pendingCreator){ const { data: claimed, error: claimErr } = await sb.rpc('creator_invite_claim', { p_token: pendingCreator }); if (!claimErr){ store.set('creatorInvitePending', ''); if (claimed === false) toast('초대 혜택을 적용하지 못했어요. 이미 다른 링크로 가입했거나 초대 한도가 끝났을 수 있어요.'); } }
+  if (pendingCreator){ const { data: claimed, error: claimErr } = await sb.rpc('creator_invite_claim', { p_token: pendingCreator }).catch(e => ({ error: e }));
+    if (!claimErr || !/fetch|network/i.test(claimErr.message || '')){ store.set('creatorInvitePending', ''); if (claimErr || claimed === false) toast('초대 혜택을 적용하지 못했어요. 링크가 잘못됐거나, 이미 다른 링크로 가입했거나, 초대 한도가 끝났을 수 있어요.'); } }
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if (error){ toast('프로필을 불러오지 못했어요: ' + error.message); return; }
   if (store.get('cloudUid', '') && store.get('cloudUid', '') !== u.id) clearCloudLocal();
@@ -3341,7 +3343,7 @@ async function listingSheet(l){
       <span>상태</span><span style="color:var(--ink)">${COND[l.cond][0]} · ${COND[l.cond][1]}</span>
       <span>거래</span><span style="color:var(--ink)">${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}${d != null ? ` · ${fmtKm(d)}` : ''}</span>
       <span>판매자</span><span style="color:var(--ink)">${l.buyback && mineL ? `나 · <b style="color:var(--acc)">꽂다에 팔기</b>` : isShop(l) ? `<b style="color:var(--acc)">${isOff(l.seller) ? '꽂다 공식</b> · 검수 완료' : '꽂다</b> · 회원에게 사서 팔아요'} <button data-shop style="border:0;background:none;padding:0;color:var(--mute);text-decoration:underline;font-size:13px">사업자 정보</button>` : `${esc(nickOf(l.seller))}${PC[l.seller]?.pages != null ? ` · 책 두께 ${pagesB(l.seller)}` : ''}`}</span>
-      ${l.buyback && mineL ? `<span>꽂다가 사는 값</span><b>${wonN(l.payout ?? bbPayout(l.price))} <small style="color:var(--acc);font-weight:600">→ ${ptN(Math.round((l.payout ?? bbPayout(l.price)) * BB_BONUS))}로 받아요</small></b>` : ''}</div>
+      ${l.buyback && mineL ? `<span>받을 정산</span><b>${l.buyback_method === 'cash' ? `현금 ${wonN(l.payout ?? 0)}` : ptN(l.payout ?? 0)} <small style="color:var(--acc);font-weight:600">${l.buyback_method === 'cash' ? '현금 정산 90%' : '포인트 정산 105%'} · 택배비 별도</small></b>` : ''}</div>
     ${l.buyback && mineL ? '<p class="shint" style="margin:0 0 8px">구매자가 결제하면 알려 드려요. 책을 택배로 보내고 송장 번호를 적으면, 구매자가 받았다고 확인할 때(또는 보낸 뒤 7일) 포인트가 들어와요.</p>' : ''}
     ${isShop(l) && !mineL ? `<p class="refund">${REFUND}</p>` : ''}${l.buyback && !mineL ? '<p class="shint" style="margin:0 0 8px">꽂다가 회원에게 사서 파는 책이에요. 결제하면 책을 가진 회원이 바로 택배로 보내 드려요.</p>' : ''}
     ${ord ? `<button class="req" data-ord="${ord.id}" style="width:100%;border:1px solid #9DB5EC;background:#F4F7FD;text-align:left;margin:4px 0 8px"><span class="grow"><b>${l.buyback && mineL ? '꽂다 매입 주문' : `안전결제 ${mineL ? `· ${esc(nickOf(ord.buyer))}님 구매` : '· 내 주문'}`}</b><small>${ORDER_ST[ord.status][mineL ? 1 : 0]}</small></span><small>›</small></button>`
@@ -3425,7 +3427,7 @@ function drawSell(){
       <div class="price"><input id="sbPrice" inputmode="numeric" placeholder="0" value="${sell.price ? (+sell.price).toLocaleString('ko-KR') : ''}" aria-label="판매 가격"><span>원</span></div><span class="hint" id="sbHint">${esc(priceHint())}</span>
       ${sellBB() ? `<span class="hint" id="sbBB" style="color:var(--ink)">${bbLine(+sell.price || 0)}</span>${bbMethodPick(sell.buybackMethod || 'points')}` : ''}</div>
     ${isOff(sbUser.id) ? '<p class="refund" style="margin:0">이 계정은 <b>꽂다 공식</b> 판매자예요. 올린 책은 마켓의 공식 코너에 보여요. 7일 반품 안내와 사업자 정보가 함께 표시돼요.</p>' : ''}
-    ${sellBB() ? `<p class="refund" style="margin:0">구매자가 결제하면 알려 드려요. 3일 안에 구매자 주소로 택배를 보내고 송장 번호를 적어 주세요. 택배비는 구매자가 낸 배송비 ${wonN(SHIP_FEE)}만큼 포인트로 함께 돌려받아요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요. 포인트는 포인트 사용 한도는 회원 등급에 따라 결제 금액의 50~90%예요.</p>` : ''}
+    ${sellBB() ? `<p class="refund" style="margin:0">구매자가 결제하면 알려 드려요. 3일 안에 구매자 주소로 택배를 보내고 송장 번호를 적어 주세요. 택배비는 구매자가 낸 배송비 ${wonN(SHIP_FEE)}만큼 포인트로 함께 돌려받아요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요. 포인트 사용 한도는 회원 등급에 따라 결제 금액의 50~90%예요.</p>` : ''}
     <div ${sellBB() ? 'hidden' : ''}><h4>거래 방법<small>여러 개 선택 가능</small></h4><div class="ways"><button aria-pressed="${sell.meet}" data-way="meet">직거래</button><button aria-pressed="${sell.ship}" data-way="ship">택배 거래</button></div>
       <span class="hint">직거래를 고르면 대략적인 위치(약 1km 단위)가 함께 올라가 근처 사람에게 보여요.</span></div>
     <div><h4>설명<small>선택</small></h4><textarea class="inp" id="sbNote" maxlength="500" placeholder="예: 한 번 읽었어요. 띠지 있어요." style="font-family:inherit;font-size:15px;min-height:84px">${esc(sell.note)}</textarea></div>`;
@@ -3472,7 +3474,7 @@ $('sellGo').addEventListener('click', async () => {
     }
     const b = sell.book;
     const { error } = await sb.from('listings').insert({ id, isbn: b.isbn, book: { title: b.title, authors: b.authors || [], publisher: b.publisher || '', cover: b.cover || '' },
-      cond: sell.cond, price: +sell.price, offer: !bbOn && sell.offer, meet: !bbOn && sell.meet, ship: bbOn || sell.ship, buyback: bbOn, note: sell.note.trim() || null, photos: paths,
+      cond: sell.cond, price: +sell.price, offer: !bbOn && sell.offer, meet: !bbOn && sell.meet, ship: bbOn || sell.ship, buyback: bbOn, buyback_method: bbOn && sell.buybackMethod === 'cash' ? 'cash' : 'points', note: sell.note.trim() || null, photos: paths,
       lat: pos ? Math.round(pos[0] * 100) / 100 : null, lng: pos ? Math.round(pos[1] * 100) / 100 : null });
     if (error) throw error;
     sell.photos.forEach(p => URL.revokeObjectURL(p.url)); sell = null;
@@ -3484,7 +3486,7 @@ $('sellGo').addEventListener('click', async () => {
 /* ---------- 마이 · 책 두께 · 결제·정산 · 안전결제 (03_trust_pay.sql) ----------
    결제는 결제대행사(PG)와 연결되기 전까지 테스트 모드예요: 실제로 돈이 오가지 않고 주문·정산 기록만 남아요. */
 let coId = '', coState = null, payFilter = 'all', trTab = 'how', orders = [], fees = [], payAcct = null, salesN = 0, myPts = 0;
-/* 포인트: 꽂다에 팔기로 받고, 꽂다 판매 책을 살 때 결제 금액의 절반까지 써요 (1P = 1원) */
+/* 포인트: 꽂다에 팔기 · 가입 · 공개 독서록 등으로 받고, 꽂다 판매 책을 살 때 등급별 한도(50~90%)까지 써요 (1P = 1원) */
 async function pointsSheet(){
   const [{ data: bal }, { data: rows }, { data: capData }] = await Promise.all([sb.rpc('my_points'), sb.from('points').select('*').eq('user_id', sbUser.id).order('created_at', { ascending: false }).limit(50), sb.rpc('my_points_usage_limit')]);
   myPts = Math.max(0, +bal || 0); const usagePct = Math.round(Number(capData ?? 0.5) * 100);
@@ -3509,7 +3511,10 @@ const TIERS = [[700, '전집'], [400, '양장본'], [150, '단행본'], [0, '문
 const tierOf = p => TIERS.find(([m]) => p >= m)[1];
 const feeOf = o => o.buyback || isOff(o.seller) ? 0 : Math.round(o.price * FEE_RATE), netOf = o => o.price + o.ship_fee - feeOf(o);
 const paidOf = o => o.price + o.ship_fee - (o.points_used || 0);   // 구매자가 실제로 낸 돈 (포인트 뺀 값)
-const ptsOf = o => Math.round((o.payout || 0) * BB_BONUS) + (o.ship_fee || 0);   // 꽂다에 팔기: 회원이 받을 포인트 (택배비 포함)
+const bbCash = o => o.buyback_method === 'cash';
+const ptsOf = o => (o.payout || 0) + (o.ship_fee || 0);   // 꽂다에 팔기: 회원이 받을 금액 (정산 방식에 따라 포인트 105% 또는 현금 90%, 택배비 포함)
+const bbAmt = o => bbCash(o) ? wonN(ptsOf(o)) : ptN(ptsOf(o));
+const bbSub = o => `${bbCash(o) ? '현금 정산 90%' : '포인트 정산 105%'} ${bbCash(o) ? wonN(o.payout || 0) : ptN(o.payout || 0)} · 택배비 ${wonN(o.ship_fee)}`;
 const wonN = n => n.toLocaleString('ko-KR') + '원';
 const mdShort = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const TESTBAN = '<div class="testban"><span aria-hidden="true">🧪</span><span><b>테스트 모드</b> · 결제대행사(PG)와 연결하기 전이라 실제로 돈이 오가지 않아요. 결제·정산 흐름과 기록만 확인할 수 있어요.</span></div>';
@@ -3645,8 +3650,8 @@ function drawPay(){
     const t = `『${o.book?.title || '책'}』`;
     if (o.buyer === uid) list.push({ kind: 'pay', at: o.created_at, id: o.id, amt: -paidOf(o), label: t + ' 구매', sub: `${mdShort(o.created_at)} · ${o.pay_method || METHOD[o.method] || '결제'}${o.points_used ? ` · 포인트 ${ptN(o.points_used)}` : ''}${o.test ? ' (테스트)' : ''}`,
       state: { paid: ['결제 완료', '#1D3F8F'], sent: ['배송 중', '#1D3F8F'], confirmed: ['구매 확정', '#556270'], canceled: ['취소 · 환불', '#556270'] }[o.status] });
-    else if (o.buyback) list.push({ kind: 'settle', at: o.created_at, id: o.id, amt: ptsOf(o), pt: true, label: t + ' 꽂다 매입', sub: `판매가 ${wonN(o.price)} · 매입가 ${wonN(o.payout || 0)} +20% · 택배비 ${wonN(o.ship_fee)}`,
-      state: o.status === 'canceled' ? ['거래 취소', '#556270'] : o.payout_status === 'paid' ? ['포인트 지급', '#556270'] : o.status === 'paid' ? ['보내 주세요', '#B42339'] : ['지급 예정', '#7A4A0C'], dim: o.status === 'canceled' });
+    else if (o.buyback) list.push({ kind: 'settle', at: o.created_at, id: o.id, amt: ptsOf(o), pt: !bbCash(o), label: t + ' 꽂다 매입', sub: `판매가 ${wonN(o.price)} · ${bbSub(o)}`,
+      state: o.status === 'canceled' ? ['거래 취소', '#556270'] : o.payout_status === 'paid' ? [bbCash(o) ? '현금 지급' : '포인트 지급', '#556270'] : o.status === 'paid' ? ['보내 주세요', '#B42339'] : ['지급 예정', '#7A4A0C'], dim: o.status === 'canceled' });
     else list.push({ kind: 'settle', at: o.created_at, id: o.id, amt: netOf(o), label: t + ' 판매 대금', sub: `${wonN(o.price)}${o.ship_fee ? ` + 배송비 ${wonN(o.ship_fee)}` : ''}${feeOf(o) ? ` · 수수료 ${wonN(feeOf(o))}` : ''}${o.test ? ' · 테스트' : ''}`,
       state: { paid: ['정산 예정', '#7A4A0C'], sent: ['정산 예정', '#7A4A0C'], confirmed: ['정산 완료', '#556270'], canceled: ['거래 취소', '#556270'] }[o.status], dim: o.status === 'canceled' });
   }
@@ -3691,10 +3696,10 @@ function orderSheet(o, l){
   if (!o) return;
   const buyer = o.buyer === sbUser.id, other = buyer ? o.seller : o.buyer, t = o.book?.title || '책', tags = new Set();
   const bb = !!o.buyback, canConfirm = buyer && (bb ? o.status === 'sent' : ['paid', 'sent'].includes(o.status));
-  const st = bb && !buyer ? { paid: '주문이 들어왔어요 · 택배로 보내 주세요', sent: '보냈어요 · 구매자가 받으면 포인트가 들어와요', confirmed: '받았다고 확인됐어요 · 포인트 지급 완료', canceled: '취소됨' }[o.status]
+  const st = bb && !buyer ? { paid: '주문이 들어왔어요 · 택배로 보내 주세요', sent: bbCash(o) ? '보냈어요 · 구매자가 받으면 현금으로 정산해 드려요' : '보냈어요 · 구매자가 받으면 포인트가 들어와요', confirmed: bbCash(o) ? (o.payout_status === 'paid' ? '받았다고 확인됐어요 · 현금 지급 완료' : '받았다고 확인됐어요 · 현금 정산을 준비하고 있어요') : '받았다고 확인됐어요 · 포인트 지급 완료', canceled: '취소됨' }[o.status]
     : bb && buyer && o.status === 'paid' ? '결제 완료 · 책이 곧 출발해요' : ORDER_ST[o.status][buyer ? 0 : 1];
   const amt = buyer ? `${wonN(paidOf(o))}${o.points_used ? ` <small style="color:var(--mute);font-weight:400">포인트 ${ptN(o.points_used)} 사용</small>` : ''}`
-    : bb ? `${ptN(ptsOf(o))} <small style="color:var(--mute);font-weight:400">매입가 ${wonN(o.payout || 0)} +20% · 택배비 ${wonN(o.ship_fee)}</small>`
+    : bb ? `${bbAmt(o)} <small style="color:var(--mute);font-weight:400">${bbSub(o)}</small>`
     : `${wonN(netOf(o))}${feeOf(o) ? ` <small style="color:var(--mute);font-weight:400">수수료 ${wonN(feeOf(o))}</small>` : ''}`;
   sheet(`<h3 style="margin-bottom:4px">「${esc(t)}」 ${bb && !buyer ? '꽂다 매입 주문' : o.method === 'toss' ? '주문' : '안전결제'}</h3><small style="color:var(--mute)">${st}</small>
     <div class="kv"><span>${buyer ? '판매자' : '구매자'}</span><span style="color:var(--ink)">${bb ? (buyer ? '꽂다' : '꽂다 고객') : `${esc(nickOf(other))}${PC[other]?.pages != null ? ` · 책 두께 ${pagesB(other)}` : ''}`}</span>
@@ -5104,12 +5109,12 @@ function sellSheet(b){
   const list = parseInt(String(b.price || '').replace(/\D/g, ''), 10) || 0;
   let cond = 'good';
   const rec = () => list ? Math.max(500, Math.round(list * COND_RATE[cond] / 500) * 500) : 3000;
-  let price = rec(), typed = false, bb = !isOff(sbUser.id);
+  let price = rec(), typed = false, bb = !isOff(sbUser.id), method = 'points';
   sheet(`<h3 style="margin-bottom:2px">중고로 팔기</h3><p style="margin:0;color:var(--mute);font-size:14px">『${esc(b.title)}』${list ? ` · 정가 ${wonN(list)}` : ''}</p>
     ${isOff(sbUser.id) ? '' : `<h4 class="sh-h">어떻게 팔까요?</h4>${bbPick(bb)}`}
     <h4 class="sh-h">책 상태가 어떤가요?</h4><div class="fr-pick" id="slC" style="max-height:none">${Object.entries(COND).map(([k, [lb, ds]]) => `<button type="button" data-cd="${k}" aria-pressed="${k === cond}"><b style="min-width:30px">${lb}</b><small style="color:var(--mute)">${ds}</small></button>`).join('')}</div>
     <div class="stp"><button type="button" data-pd="-500" aria-label="500원 내리기">−</button><input id="slP" inputmode="numeric" aria-label="판매 가격" style="width:150px"><button type="button" data-pd="500" aria-label="500원 올리기">+</button></div>
-    <p class="shint" id="slH"></p><p class="shint" id="slBB"></p><p class="shint">사진은 「자세히 올리기」에서 더할 수 있어요</p>
+    <p class="shint" id="slH"></p><p class="shint" id="slBB"></p><div id="slM"></div><p class="shint">사진은 「자세히 올리기」에서 더할 수 있어요</p>
     <button class="sbtn w" id="slGo"></button><button class="fl-link" id="slMore" style="width:100%">사진 · 설명까지 자세히 올리기 ›</button>`, s => {
     const inp = s.querySelector('#slP');
     const draw = keep => {
@@ -5117,13 +5122,15 @@ function sellSheet(b){
       s.querySelector('#slH').textContent = list ? `상태 「${COND[cond][0]}」이면 보통 ${wonN(rec())} 안팎이에요` : '정가를 몰라서 대략 추천했어요';
       s.querySelector('#slGo').textContent = `${wonN(price)}에 ${bb ? '꽂다에 팔기' : '올리기'}`;
       s.querySelector('#slBB').innerHTML = bb ? bbLine(price) + '<br>주문이 들어오면 택배로 보내고 송장 번호만 적으면 돼요' : '';
+      s.querySelector('#slM').innerHTML = bb ? bbMethodPick(method) : '';   // 정산 방식: 현금 90% · 포인트 105%
     };
     draw();
     s.querySelector('#bbPick')?.addEventListener('click', e => { const x = e.target.closest('[data-bb]'); if (!x) return; bb = x.dataset.bb === 'true'; s.querySelectorAll('[data-bb]').forEach(y => { y.setAttribute('aria-checked', y === x); y.setAttribute('aria-pressed', y === x); }); draw(true); });
     s.querySelector('#slC').addEventListener('click', e => { const x = e.target.closest('[data-cd]'); if (!x) return; cond = x.dataset.cd; s.querySelectorAll('[data-cd]').forEach(y => y.setAttribute('aria-pressed', y === x)); if (!typed) price = rec(); draw(); });
-    s.addEventListener('click', e => { const d = e.target.closest('[data-pd]'); if (d){ price = Math.max(0, price + +d.dataset.pd); typed = true; draw(); } });
+    s.addEventListener('click', e => { const d = e.target.closest('[data-pd]'); if (d){ price = Math.max(0, price + +d.dataset.pd); typed = true; draw(); }
+      const m = e.target.closest('[data-bbmethod]'); if (m){ method = m.dataset.bbmethod; draw(true); } });
     inp.addEventListener('input', () => { price = parseInt(inp.value.replace(/\D/g, '').slice(0, 8), 10) || 0; typed = true; draw(true); });
-    const mk = () => ({ ...newSell(), book: b, cond, price: String(price), buyback: bb });
+    const mk = () => ({ ...newSell(), book: b, cond, price: String(price), buyback: bb, buybackMethod: method });
     s.querySelector('#slGo').addEventListener('click', () => { sell = mk(); closeSheet(); $('sellGo').click(); });
     s.querySelector('#slMore').addEventListener('click', () => { sell = mk(); closeSheet(); location.hash = 'sell'; });
   });
@@ -5210,7 +5217,8 @@ function gmBadge(tier, sm){
 const gmLeftN = it => it.left == null || it.left > 1e8 ? null : Math.max(0, it.left);
 const gmAgo = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4)); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 const gmLeftTime = t => { const h = Math.max(0, (new Date(t) - Date.now()) / 36e5); return h >= 24 ? `${Math.floor(h / 24)}일 ${Math.floor(h % 24)}시간` : `${Math.max(1, Math.floor(h))}시간`; };
-const gmChances = (rv = false) => gm.st?.admin ? 99 : sbUser ? (gm.st?.chances || []).filter(c => (c.stage === 3) === rv).length : rv ? 0 : (store.get('gameGuest', null) ? 0 : 1);   // 1 · 2단계 도전(쉬움 · 보통 · 어려움) / 3단계 도전(독서록)
+const gmGuestLeft = () => store.get('gameGuest', null) || gm.guestOk === false || store.get('gameGuestUsed', 0) ? 0 : 1;   // 가입 없이는 처음 한 판만
+const gmChances = (rv = false) => gm.st?.admin ? 99 : sbUser ? (gm.st?.chances || []).filter(c => (c.stage === 3) === rv).length : rv ? 0 : gmGuestLeft();   // 1 · 2단계 도전(쉬움 · 보통 · 어려움) / 3단계 도전(독서록)
 const GM_DRAW = '3개 10% · 4개 15% · 5개 50%';
 const gmNextStage = (tier) => tier === 'review' ? 3 : !sbUser || gm.st?.admin ? 1 : Math.min(9, ...(gm.st?.chances || []).filter(c => c.stage < 3).map(c => c.stage));
 const gmRuleLine = stg => stg === 2 ? `3개 이상 맞히면 추첨해요 (${GM_DRAW})` : '5문제 중 4개를 맞히면 고른 간식을 드려요';
@@ -5231,8 +5239,8 @@ async function renderGame(){
   if (view === 'game') drawGame();
 }
 async function gmLoad(){
-  const [s, f] = await Promise.all([sb.rpc('game_status'), sb.rpc('game_feed')]);
-  if (!s.error) gm.st = s.data; gm.feed = f.data || [];
+  const [s, f, g] = await Promise.all([sb.rpc('game_status'), sb.rpc('game_feed'), sbUser ? null : sb.rpc('game_guest_ok', { p_device: gmDeviceId() })]);
+  if (!s.error) gm.st = s.data; gm.feed = f.data || []; gm.guestOk = g && !g.error ? !!g.data : null;
   gmOpen = !!(gm.st && (gm.st.open || gm.st.admin));
 }
 function drawGame(){
@@ -5250,14 +5258,14 @@ function drawGameTier(){
   const adm = !!st.admin, n = gmChances(), nR = gmChances(true), used = new Set(st.used || []), ch = st.chances || [], stg = gmStage(st);
   const wins = (st.wins || []).filter(w => !w.claimed_at), won = (st.wins || []).filter(w => w.claimed_at);
   const nFriend = ch.filter(c => c.source === 'friend').length + (used.has('friend') ? 1 : 0);
-  const empty = sbUser && !n && !nR;
+  const empty = sbUser ? !n && !nR : !n;   // 손님은 처음 한 판만
   const tiers = (st.tiers || []).filter(t => !t.need_review);   // 독서록(3단계)은 목록에 없어요: 독서록을 쓰면 '응모하기' 팝업으로 들어와요
   box.innerHTML = `<div class="gm-head"><span></span><span class="gm-step"><b>1</b> / 2 · 난이도</span><a class="gm-ib" href="#home" aria-label="닫기">${GM_X}</a></div>
     ${!st.open ? '<p class="refund" style="margin:0"><b>운영자 미리보기</b> · 아직 닫혀 있어요. 맨 아래 운영 칸에서 열 수 있어요.</p>' : ''}
     ${wins.map(w => `<div class="gm-unclaimed fadeup">${gmSnack(w.item, 52)}<span class="grow"><b>${esc(w.label)}${josa(w.label, '을', '를')} 아직 안 받았어요</b><small>${gmLeftTime(w.expires_at)} 안에 받아 주세요</small></span><button type="button" data-gmclaim="${w.id}">받기</button></div>`).join('')}
     <div class="gm-h"><h1>${empty ? '오늘 도전을 다 썼어요' : '난이도를 골라 주세요'}</h1>
-      <p>${empty ? '도전을 더 받으면 바로 할 수 있어요' : gmRuleLine(gmNextStage())}</p>
-      <span class="gm-chip">${adm ? '운영자 · 무제한 테스트 (수량 · 당첨 소식에 안 들어가요)' : sbUser ? `남은 도전 ${n}번${nR ? ` · 독서록 ${nR}번` : ''}` : '가입 없이 1번 도전할 수 있어요'}</span>
+      <p>${empty ? (sbUser ? '도전을 더 받으면 바로 할 수 있어요' : '가입 없이는 처음 한 판만 할 수 있어요. 가입하면 바로 더 할 수 있어요') : gmRuleLine(gmNextStage())}</p>
+      <span class="gm-chip">${adm ? '운영자 · 무제한 테스트 (수량 · 당첨 소식에 안 들어가요)' : sbUser ? `남은 도전 ${n}번${nR ? ` · 독서록 ${nR}번` : ''}` : n ? '가입 없이 1번 도전할 수 있어요' : '가입 없이 하는 판은 다 했어요'}</span>
       <ol class="gm-stages" aria-label="단계">${[['첫 도전', '가입 없이'], ['회원', '가입 · 매일 · 친구'], ['독서록', '독서록 쓰면']].map(([a, b], i) => `<li class="${i + 1 === stg ? 'on' : i + 1 < stg ? 'done' : ''}"${i + 1 === stg ? ' aria-current="step"' : ''}><b>${i + 1}단계 ${a}</b><small>${b}</small></li>`).join('')}</ol></div>
     <div class="gm-tiers" role="radiogroup" aria-label="난이도">${tiers.map(t => {
       const its = (st.items || []).filter(i => i.tier === t.tier), lock = !adm && (t.need_review ? !nR : !n), left = its.reduce((a, i) => a + (gmLeftN(i) ?? 0), 0), on = gm.tier === t.tier;
@@ -5275,7 +5283,7 @@ function drawGameTier(){
     ${gm.feed.length ? `<section class="gm-card2" aria-label="당첨 소식"><h2>방금 받은 사람들</h2>${gm.feed.slice(0, 6).map(f => `<div class="gm-feed">${gmSnack(f.item, 32)}<span class="grow"><b>${esc(f.who)}님</b> · ${esc(f.label)}</span><small>${gmAgo(f.at)}</small></div>`).join('')}</section>` : ''}
     ${won.length ? `<section class="gm-card2"><h2>내 간식</h2>${won.map(w => `<div class="gm-feed">${gmSnack(w.item, 32)}<span class="grow">${esc(w.label)}${w.brand ? ` · ${esc(w.brand)}` : ''}</span><small>${w.test ? '테스트' : w.sent_at ? '보냈어요' : w.review ? '독서록 확인 중' : '보내는 중'}</small></div>`).join('')}</section>` : ''}
     ${gmRules(st)}${st.admin ? '<div id="gmAdmin" class="gm-card2"><h2>운영</h2><small>불러오는 중…</small></div>' : ''}
-    ${empty ? gmCta('도전 더 받기', 'data-gmjump="gmMore"') : gm.tier ? gmCta(`${esc((st.tiers || []).find(t => t.tier === gm.tier)?.label || '')} 간식 보기`, 'id="gmToSnack"') : gmCta('난이도를 골라 주세요', '', true)}`;
+    ${empty && !sbUser ? gmCta('가입하고 더 도전하기', 'data-gmgo="login"') : empty ? gmCta('도전 더 받기', 'data-gmjump="gmMore"') : gm.tier ? gmCta(`${esc((st.tiers || []).find(t => t.tier === gm.tier)?.label || '')} 간식 보기`, 'id="gmToSnack"') : gmCta('난이도를 골라 주세요', '', true)}`;
   if (st.admin) gmAdmin();
 }
 /* 독서록을 쓰면: 응모하기 팝업 → 독서록 간식 고르기 */
@@ -5346,6 +5354,8 @@ function gmDeviceId(){
 async function gmBegin(){
   if (gm.busy || !gm.item) return; gm.busy = true;
   const { data, error } = await sb.rpc('game_begin', { p_item: gm.item, p_device: gmDeviceId() }); gm.busy = false;
+  if (data?.error === 'guest_used'){ store.set('gameGuestUsed', Date.now()); gm.guestOk = false; gm.step = 'tier'; toast('가입 없이는 처음 한 판만 할 수 있어요 · 가입하면 바로 더 할 수 있어요'); return drawGame(); }
+  if (!sbUser && !error && !data?.error) store.set('gameGuestUsed', Date.now());
   if (error || data?.error){ toast({ closed: '아직 열리지 않았어요', no_chance: '남은 도전이 없어요', soldout: '오늘 다 나간 간식이에요', need_review: '독서록을 쓰면 열려요', no_item: '없는 간식이에요' }[data?.error] || '시작하지 못했어요: ' + (error?.message || data?.error)); await gmLoad(); return drawGame(); }
   if (data.item?.key !== gm.item) toast(`하던 「${data.item?.label}」 도전을 이어서 해요`);
   gm.run = data; gm.fin = null; gm.rev = null; gm.marks = [...Array(data.idx || 0)].map(() => null).filter(Boolean);
@@ -5405,9 +5415,9 @@ function gmCover(img, w, alt){ return img ? `<img class="gm-cover" src="${esc(im
 function drawGameQ(){
   const q = gm.q, len = q.len;
   const postText = q.post || '';
-  const particleMatch = postText.match(/^(\\s*)(은|는|이|가|을|를)(?=\\s|$)/);
+  const particleMatch = postText.match(/^(\s*)(은|는|이|가|을|를)(?=\s|$)/);
   const particle = gm.run?.tier === 'easy' ? (particleMatch?.[2] || '') : '';
-  const sentencePost = particleMatch ? postText.replace(/^(\\s*)(은|는|이|가|을|를)(?=\\s|$)/, '$1') : postText;
+  const sentencePost = particleMatch && particle ? postText.replace(/^(\s*)(은|는|이|가|을|를)(?=\s|$)/, '$1') : postText;   // 조사 힌트를 따로 보여줄 때만 문장에서 빼요
   const sentence = !q.img ? `<div class="gm-sentence">${esc(q.pre || '')}<span class="gm-mask" aria-label="가려진 단어">${'　'.repeat(Math.max(2, len || 3))}</span>${esc(sentencePost)}</div>` : '';
   const hint = `${q.hint ? `<span class="gm-hint">초성 <b>${q.hint.split(' ').map(esc).join('<i class="gm-sp" aria-label="띄어쓰기"></i>')}</b></span>` : q.hints ? `<button type="button" class="gm-hintbtn" id="gmHint" ${q.hints_left ? '' : 'disabled'}>${q.hints_left ? `초성 힌트 보기 <small>${q.hints_left}번 남음</small>` : '힌트를 다 썼어요'}</button>` : '<small class="gm-nohint">힌트 없음</small>'}${q.len ? `<span class="gm-len">${q.len}글자</span>` : ''}${q.free_hint ? '<small class="gm-free">첫 문제 무료</small>' : ''}`;
   const groups = (() => { const g = (q.hint || '').split(' ').map(w => [...w].length).filter(Boolean); return len && g.reduce((a, b) => a + b, 0) === len ? g : [len]; })();
@@ -5572,7 +5582,7 @@ window.visualViewport?.addEventListener('resize', () => gmPos());
 window.visualViewport?.addEventListener('scroll', () => gmPos());
 addEventListener('resize', () => gmPos());
 $('gameBody').addEventListener('click', async e => {
-  const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : '도전을 더 받아 주세요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
+  const tr = e.target.closest('[data-gmtier]'); if (tr){ if (tr.getAttribute('aria-disabled')) return toast(tr.dataset.gmtier === 'review' ? '독서록 도전을 이미 썼어요' : sbUser ? '도전을 더 받아 주세요' : '가입하면 더 할 수 있어요'); gm.tier = tr.dataset.gmtier; return drawGame(); }
   if (e.target.closest('#gmToSnack')){ gm.step = 'snack'; gm.item = null; drawGame(); return window.scrollTo(0, 0); }
   if (e.target.closest('#gmToTier') || e.target.closest('#gmToTier2')){ gm.step = 'tier'; if (gm.tier === 'review') gm.tier = null; return drawGame(); }
   const it = e.target.closest('[data-gmitem]'); if (it){ if (it.getAttribute('aria-disabled')) return toast('오늘 다 나간 간식이에요'); gm.item = it.dataset.gmitem; return drawGame(); }

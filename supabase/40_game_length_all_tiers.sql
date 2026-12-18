@@ -1,4 +1,4 @@
--- 40. 모든 난이도에서 정답 글자 수 표시
+-- 40. 모든 난이도에서 정답 글자 수 표시 (아래 '\\s'는 띄어쓰기까지 세는 버그였어요 → 42_game_fixes.sql에서 고침)
 -- game_q 응답에 글자 수를 항상 포함합니다. 힌트 횟수와는 무관합니다.
 
 create or replace function public.game_q(p_attempt uuid) returns jsonb

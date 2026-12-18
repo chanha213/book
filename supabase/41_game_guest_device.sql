@@ -1,3 +1,4 @@
+-- (42_game_fixes.sql에서 다시 바꿨어요: 기기는 처음 한 판만, IP는 24시간 3판까지)
 -- 게스트 게임: 같은 공인 IP를 쓰는 서로 다른 기기는 서로의 참여를 막지 않아요.
 -- 브라우저별 device id가 있으면 그 값으로만 중복 참여를 확인하고,
 -- device id가 없는 구형 클라이언트에만 IP 제한을 보조로 적용해요.
@@ -67,7 +68,8 @@ begin
     'tier', t.tier, 'tier_label', t.label, 'hints', t.hints, 'secs', t.secs,
     'show_len', t.show_len, 'total', array_length(a.qids, 1), 'idx', a.idx,
     'correct', (select count(*) from unnest(a.oks) o where o)
-  )
+  );
+end
 $function$;
 
 create or replace function public.game_guest_ok(p_device text default null)
@@ -86,5 +88,4 @@ as $function$
         else private.req_ip_hash() is not null and guest_ip = private.req_ip_hash()
       end
   );
-end
 $function$;

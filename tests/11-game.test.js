@@ -39,6 +39,7 @@ describe('책 제목 맞히기', () => {
     await p.waitForSelector('#gmAns');
     assert.match(await text(p, '.gm-hint'), /ㄸㅂㅇ/, '첫 문제인데 초성이 안 보여요'); assert.match(await text(p, '.gm-len'), /3글자/);
     assert.equal(await p.locator('#gmHint').count(), 0);
+    assert.match(await text(p, '.gm-particle'), /는/, '쉬움인데 조사 힌트가 안 보여요 (뒤에 띄어쓰기가 있는 조사)');
     assert.equal(await p.locator('.gm-boxes span').count(), 3, '첫 문제인데 글자 칸이 안 보여요');
     assert.equal(await p.locator('.gm-timer').count(), 0, '쉬움인데 타이머가 있어요');
     await p.fill('#gmAns', '떡볶이'); await p.click('#gmOk'); await p.waitForSelector('#gmNext');
@@ -51,6 +52,20 @@ describe('책 제목 맞히기', () => {
     assert.equal(await p.locator('.gm-res .gm-st.ok').count(), 4, '결과 목록에 맞힌 표시가 없어요');
     assert.equal((await p.evaluate(() => JSON.parse(localStorage.gameGuest || 'null')))?.item?.key, 'chupa', '가입 뒤 받을 판을 기억하지 않았어요');
     assert.equal(await p.locator('[data-gmgo="login"]').count(), 1);
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('손님은 처음 한 판만: 떨어져도 다시 못 하고 가입하라고 안내, 기기 기록을 지워도 서버가 막아요', async () => {
+    const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
+    const p = await E.open({ hash: '#game' });
+    await pick(p, 'easy', 'chupa'); await play(p, ['x', 'x', 'x', 'x', 'x']);
+    assert.match(await text(p, '#gameBody'), /0개 맞혔어요/);
+    await p.click('#gmBack2'); await p.waitForSelector('.gm-chip');
+    assert.match(await text(p, '.gm-chip'), /가입 없이 하는 판은 다 했어요/);
+    assert.equal(await p.getAttribute('[data-gmtier="easy"]', 'aria-disabled'), 'true', '손님이 또 고를 수 있어요');
+    assert.match(await text(p, '.gm-cta'), /가입하고 더 도전하기/);
+    await p.evaluate(() => { localStorage.removeItem('gameGuestUsed'); }); await p.reload(); await p.waitForSelector('.gm-chip');
+    assert.match(await text(p, '.gm-chip'), /가입 없이 하는 판은 다 했어요/, '기기 기록을 지웠더니 다시 할 수 있어요');
     assert.deepEqual(E.errors, []);
   });
 

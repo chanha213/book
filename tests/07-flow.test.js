@@ -55,7 +55,7 @@ describe('개선한 사용자 흐름', () => {
     const E = H.env();
     const p = await E.open({ hash: '' });
     await p.click('#v-welcome .fl-go'); await p.waitForTimeout(200);
-    await p.click('[data-goal=shelf]'); await p.click('#goalNext'); await p.waitForTimeout(250);
+    await p.click('#goalNext'); await p.waitForTimeout(250);   // '책장 정리'는 처음부터 골라져 있어요
     assert.equal(await hash(p), '#camintro');
     await p.click('#camSkip'); await p.waitForTimeout(250);
     assert.equal(await hash(p), '#home');
@@ -121,7 +121,8 @@ describe('개선한 사용자 흐름', () => {
     await p.evaluate(() => document.querySelector('[data-qa=info]')?.click()); await p.waitForTimeout(500);
     await p.click('[data-bk=sell]'); await p.waitForSelector('#slGo');
     assert.equal(await text(p, '#slGo'), '11,000원에 꽂다에 팔기');   // 정가 22,000원 × 상(50%) · 기본은 꽂다에 팔기
-    assert.match(await text(p, '#slBB'), /9,900원에 사요 → 11,880P/);   // 11,000 − 10% → 포인트 +20%
+    assert.match(await text(p, '#slBB'), /마켓 판매가 13,200원 · 현금 정산 9,900원 · 포인트 정산 11,550P/);   // 매입 기준가 11,000 → 판매 120% · 현금 90% · 포인트 105%
+    assert.equal(await p.locator('#slM [data-bbmethod]').count(), 2, '간단 판매 창에 정산 방식 선택이 없어요');
     await p.click('[data-bb=false]'); assert.equal(await text(p, '#slGo'), '11,000원에 올리기');
     await p.click('[data-cd=best]'); assert.equal(await text(p, '#slGo'), '13,000원에 올리기');
     await p.click('[data-pd="-500"]'); assert.equal(await text(p, '#slGo'), '12,500원에 올리기');

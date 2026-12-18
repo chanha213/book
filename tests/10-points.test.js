@@ -13,14 +13,14 @@ describe('독후감 포인트 이벤트', { skip: ended && '이벤트 기간이 
   it('홈에 이벤트 카드가 보이고, 전체 공개 독후감이 올라가면 500P를 받고 카드가 사라져요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [BOOK] } });
-    assert.match(await text(p, '#todo'), /독후감 쓰면 500P/);
+    assert.match(await text(p, '#todo'), /공개 독서록 쓰면 500P/);
     await p.evaluate(r => { localStorage.reviews = JSON.stringify([r]); }, rev());
     await p.reload(); await p.waitForTimeout(3500);
     const pts = E.DB.points.filter(x => x.user_id === 'u-me' && x.kind === 'review');
     assert.equal(pts.length, 1); assert.equal(pts[0].delta, 500);
     await p.evaluate(() => { location.hash = 'library'; }); await p.waitForTimeout(300);
     await p.evaluate(() => { location.hash = 'home'; }); await p.waitForTimeout(800);
-    assert.doesNotMatch(await text(p, '#todo'), /독후감 쓰면 500P/);
+    assert.doesNotMatch(await text(p, '#todo'), /공개 독서록 쓰면 500P/);
     assert.deepEqual(E.errors, []);
   });
 

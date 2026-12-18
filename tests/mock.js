@@ -16,7 +16,8 @@ function run(spec, uid){
       if (spec.table === 'loans'){ r.id ||= 'L' + seq++; r.status ||= 'requested'; r.created_at = new Date().toISOString(); }
       if (spec.table === 'listings'){ r.seller ||= uid; r.status ||= 'on'; r.created_at = new Date().toISOString();
         if (DB.profiles.find(p => p.id === r.seller)?.is_official) r.buyback = false;
-        if (r.buyback){ if (r.price < 1000) return { error: { message: '꽂다에 팔기는 1,000원부터 할 수 있어요' } }; r.payout = payoutOf(r.price); r.ship = true; r.meet = false; r.offer = false; } }
+        if (r.buyback){ if (r.price < 1000) return { error: { message: '꽂다에 팔기는 1,000원부터 할 수 있어요' } }; const base = r.price; r.buyback_method = r.buyback_method === 'cash' ? 'cash' : 'points'; r.buyback_base = base;   // 서버 listings_guard와 같아요: 판매가 120%, 현금 90% · 포인트 105%
+          r.payout = r.buyback_method === 'cash' ? Math.round(base * 0.9) : Math.round(base * 1.05); r.price = Math.round(base * 1.2); r.ship = true; r.meet = false; r.offer = false; } }
       if (spec.table === 'listing_likes' || spec.table === 'review_likes') r.user_id ||= uid;
       if (['assignments', 'reading_logs'].includes(spec.table)){ r.id ||= spec.table[0] + seq++; r.created_at ||= new Date().toISOString(); r.created_by ||= uid; if (spec.table === 'reading_logs'){ r.user_id ||= uid; r.status ||= 'wait'; r.notes ||= []; r.revision ||= 1; r.submitted_at = new Date().toISOString(); } }
       if (['group_questions', 'question_replies', 'group_nudges'].includes(spec.table)){ r.id = seq++; r.user_id ||= uid; r.from_user ||= uid; r.created_at = new Date().toISOString(); r.pinned ??= false; }
@@ -67,7 +68,9 @@ function gameRpc(fn, a, uid){
     const it = GI.find(x => x[0] === a.p_item); if (!it) return { data: { error: 'no_item' }, error: null };
     const rv = !!GT[it[2]].need_review;   // 3단계 도전은 독서록에만, 1 · 2단계 도전은 나머지에만
     if (rv && !adm && !G.chances.some(c => c.uid === uid && c.stage === 3 && !c.used)) return { data: { error: 'need_review' }, error: null };
+    if (!uid && (G.guestDevs ||= {})[a.p_device]) return { data: { error: 'guest_used' }, error: null };   // 손님은 기기당 처음 한 판
     if (G.left[it[0]] <= 0 && !adm) return { data: { error: 'soldout' }, error: null };
+    if (!uid && a.p_device) G.guestDevs[a.p_device] = Date.now();
     let ch = null; if (uid && !adm){ grant(); ch = G.chances.find(c => c.uid === uid && !c.used && (c.stage === 3) === rv); if (!ch) return { data: { error: 'no_chance' }, error: null }; ch.used = true; }
     const id = 'aaaaaaaa-0000-4000-8000-' + String(seq++).padStart(12, '0'); G.attempts[id] = { id, uid: uid || null, guestDev: uid ? null : (a.p_device || null), item: it[0], tier: it[2], idx: 0, oks: [], issued: [], stage: ch?.stage || (rv ? 3 : 1) };
     const t = GT[it[2]]; return { data: { attempt: id, item: { key: it[0], label: it[1] }, tier: t.tier, tier_label: t.label, hints: t.hints, secs: t.secs, show_len: t.show_len, total: 5, idx: 0, correct: 0 }, error: null }; }
@@ -92,6 +95,7 @@ function gameRpc(fn, a, uid){
     if (!uid) return { data: { ...fin, result: 'need_signup' }, error: null };
     if (odds != null && !G.drawWin) return { data: { ...fin, result: 'lose' }, error: null };
     return { data: { ...fin, ...award(t) }, error: null }; }
+  if (fn === 'game_guest_ok') return { data: !(G.guestDevs || {})[a.p_device], error: null };
   if (fn === 'game_insta_open'){ (G.insta ||= {})[uid] = { opened: Date.now() - (G.instaSkew || 0) }; return { data: null, error: null }; }
   if (fn === 'game_insta'){ const g = (G.insta ||= {})[uid]; if (g?.granted) return { data: { error: 'used' }, error: null }; if (!g) return { data: { error: 'not_opened' }, error: null };
     if (Date.now() - g.opened < 5000) return { data: { error: 'too_fast' }, error: null }; g.granted = true; g.handle = a.p_handle; G.chances.push({ uid, stage: 2, source: 'insta', used: false }); return { data: { ok: true }, error: null }; }
@@ -126,7 +130,8 @@ const payoutOf = p => Math.max(0, p - Math.max(500, Math.round(p * 0.1)));
 const ptBal = id => DB.points.filter(x => x.user_id === id).reduce((a, x) => a + x.delta, 0);
 const addPt = (user_id, delta, kind, label, ref) => { if (ref && DB.points.some(x => x.user_id === user_id && x.kind === kind && x.ref === ref)) return; DB.points.push({ id: 'P' + seq++, user_id, delta, kind, label, ref, created_at: new Date().toISOString() }); };
 const refundPts = o => { if (o.points_used > 0) addPt(o.buyer, o.points_used, 'refund', '『' + o.book.title + '』 주문 취소 · 포인트 되돌림', o.id); if (o.buyback) o.payout_status = 'void'; };
-const settle = o => { if (!o.buyback || o.payout_status === 'paid') return; addPt(o.seller, Math.round(o.payout * 1.2) + o.ship_fee, 'buyback', '『' + o.book.title + '』 꽂다 매입 · 택배비 포함', o.id); o.payout_status = 'paid'; };
+const settle = o => { if (!o.buyback || o.payout_status === 'paid') return; if (o.buyback_method === 'cash'){ o.payout_status = 'pending'; return; }   // 현금은 운영자가 따로 보내요
+  addPt(o.seller, o.payout + o.ship_fee, 'buyback', '『' + o.book.title + '』 꽂다 매입 · 포인트 정산 · 택배비 포함', o.id); o.payout_status = 'paid'; };
 function rpc(fn, a, uid){
   const ev = (user_id, delta, kind, label, other, ref) => DB.trust_events.push({ id: seq++, user_id, delta, kind, label, other, ref, created_at: new Date().toISOString() });
   if (fn === 'lent_isbns') return { data: DB.loans.filter(l => l.lender === a.owner && l.status === 'active').map(l => l.isbn), error: null };
@@ -179,7 +184,7 @@ function rpc(fn, a, uid){
     if (!DB.profiles.find(p => p.id === l.seller)?.is_official && !l.buyback) return { error: { message: '회원끼리의 안전결제는 아직 준비 중이에요. 구매 문의로 판매자와 이야기해 주세요' } };
     if (l.buyback && a.way !== 'ship') return { error: { message: '꽂다 매입 상품은 택배로만 받을 수 있어요' } };
     const o = { id: '7d3f0a52-1111-4222-8333-' + String(seq++).padStart(12, '0'), listing_id: l.id, buyer: uid, seller: l.seller, isbn: l.isbn, book: l.book, price: l.price, ship_fee: a.way === 'ship' ? 3500 : 0, way: a.way, address: a.addr, status: 'pending', created_at: new Date().toISOString(),
-      buyback: !!l.buyback, payout: l.buyback ? l.payout : null, payout_status: l.buyback ? 'pending' : null, points_used: 0 };
+      buyback: !!l.buyback, payout: l.buyback ? l.payout : null, payout_status: l.buyback ? 'pending' : null, points_used: 0, buyback_method: l.buyback_method || 'points' };
     const total = o.price + o.ship_fee; o.points_used = Math.max(0, Math.min(a.p_points || 0, ptBal(uid), Math.floor(total * 0.5)));
     if (o.points_used) addPt(uid, -o.points_used, 'use', '『' + l.book.title + '』 결제에 사용', o.id);
     DB.orders.push(o); l.status = 'reserved'; return { data: { order_id: o.id, amount: total - o.points_used, points_used: o.points_used, order_name: l.book.title }, error: null }; }
