@@ -45,10 +45,10 @@ async function setup(){
   function env(){
     const mock = createMock();
     const errors = [];
-    async function open({ user, nick, provider = 'email', meta = {}, hash = '#home', query = '', ua = '', viewport = { width: 390, height: 844 }, local = {}, browse = false, wait = 1500 } = {}){
+    async function open({ user, nick, provider = 'email', meta = {}, hash = '#home', query = '', ua = '', viewport = { width: 390, height: 844 }, local = {}, browse = false, wait = 1500, record = '', dsf = 1, allowHosts = null } = {}){   // record · dsf · allowHosts: 홍보 영상 녹화용
       // 가입을 마친 사용자는 서버 profiles에도 있어야 해요 (없으면 가입 화면으로 가요)
       if (user && nick && !mock.DB.profiles.some(x => x.id === user)) mock.DB.profiles.push({ id: user, nick, friend_code: 'BOOK-' + String(100000 + mock.DB.profiles.length) });
-      const ctx = await browser.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul', ...(ua ? { userAgent: ua } : {}) });
+      const ctx = await browser.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul', deviceScaleFactor: dsf, ...(ua ? { userAgent: ua } : {}), ...(record ? { recordVideo: { dir: record, size: { width: viewport.width * 2, height: viewport.height * 2 } } } : {}) });
       contexts.push(ctx);
       await ctx.exposeFunction('__q', (spec, u) => mock.run(spec, u));
       await ctx.exposeFunction('__rpc', (fn, a, u) => mock.rpc(fn, a, u));
@@ -60,7 +60,7 @@ async function setup(){
       await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
       await ctx.route('**/*', r => {
         const u = r.request().url();
-        if (u.startsWith(base)) return r.continue();
+        if (u.startsWith(base) || (allowHosts && allowHosts.test(new URL(u).hostname))) return r.continue();
         if (/supabase\.co\/auth\/v1\/settings/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ external: { google: true, kakao: true, 'custom:naver': true } }) });
         if (/jsdelivr.*supabase/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: '' });
         if (/js\.tosspayments\.com/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_TOSS });
