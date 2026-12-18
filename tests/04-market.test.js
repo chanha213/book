@@ -25,7 +25,7 @@ describe('중고 거래', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('공식 판매: 서버가 금액을 정하고, 결제창을 닫으면 주문이 풀려요', async () => {
+  it('[핵심] 공식 판매: 서버가 금액을 정하고, 결제창을 닫으면 주문이 풀려요', async () => {
     const E = H.env(); shop(E);
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#market' });
     await openListing(p, OFF);
@@ -81,7 +81,7 @@ const bbOrder = (E, st) => { const o = { id: '7d3f0a52-1111-4222-8333-0000000000
   E.DB.orders.push(o); E.DB.listings.find(l => l.id === BB).status = 'reserved'; return o; };
 
 describe('꽂다에 팔기', () => {
-  it('판매 화면: 기본이 꽂다에 팔기이고, 판매가 120% · 현금 90% · 포인트 105%를 보여주고, 고른 정산 방식으로 택배로만 올려요', async () => {
+  it('[핵심] 판매 화면: 기본이 꽂다에 팔기이고, 판매가 120% · 현금 90% · 포인트 105%를 보여주고, 고른 정산 방식으로 택배로만 올려요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#sell', local: { library: [{ isbn: '9788934972464', title: '사피엔스', authors: ['유발 하라리'], status: 'done', addedAt: 1, own: true }] } });
     await p.waitForSelector('#bbPick');

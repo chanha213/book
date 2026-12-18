@@ -57,7 +57,7 @@ describe('내 서재', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('스캔: 비추면 바로 꽂히고, 빼기로 되돌리고, 꽂은 책을 한 번에 정리해요', async () => {
+  it('[핵심] 스캔: 비추면 바로 꽂히고, 빼기로 되돌리고, 꽂은 책을 한 번에 정리해요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB } });
     const inLib = isbn => p.evaluate(i => JSON.parse(localStorage.library).some(b => b.isbn === i), isbn);

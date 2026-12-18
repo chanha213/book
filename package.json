@@ -4,7 +4,9 @@
   "description": "꽂다 웹앱 자동 테스트",
   "scripts": {
     "test": "node scripts/stamp.js --check && node --test tests/*.test.js",
-    "stamp": "node scripts/stamp.js"
+    "stamp": "node scripts/stamp.js",
+    "test:quick": "node scripts/stamp.js --check && node --test --test-name-pattern=\"\\[핵심\\]\" $(grep -l \"\\[핵심\\]\" tests/*.test.js)",
+    "test:many": "npm test && npm test && npm test"
   },
   "devDependencies": {
     "playwright": "1.63.0"

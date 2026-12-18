@@ -11,7 +11,7 @@ const LIB = [{ isbn: '9791190090018', title: '아몬드', authors: ['손원평']
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 
 describe('화면 열기', () => {
-  it('처음 온 사람은 가입 없이 시작 화면으로 가요', async () => {
+  it('[핵심] 처음 온 사람은 가입 없이 시작 화면으로 가요', async () => {
     const E = H.env(); const p = await E.open({ hash: '#library' });
     assert.equal(await p.evaluate(() => location.hash), '#welcome');
     assert.ok(await p.locator('#v-welcome').isVisible());

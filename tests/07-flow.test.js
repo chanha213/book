@@ -12,7 +12,7 @@ const book = (o = {}) => ({ isbn: '9788934972464', title: '사피엔스', author
 const libOf = p => p.evaluate(() => JSON.parse(localStorage.library));
 
 describe('개선한 사용자 흐름', () => {
-  it('가입 없이 시작해서 책을 꽂고, 정리한 뒤 저장할 때 가입을 권해요', async () => {
+  it('[핵심] 가입 없이 시작해서 책을 꽂고, 정리한 뒤 저장할 때 가입을 권해요', async () => {
     const E = H.env();
     const p = await E.open({ hash: '' });
     assert.equal(await hash(p), '#welcome');
@@ -154,7 +154,7 @@ describe('개선한 사용자 흐름', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('서재에서 빼기: 팔았어요는 읽은 기록을 남기고, 잘못 꽂았어요는 지우고, 다시 비추면 다시 꽂혀요', async () => {
+  it('[핵심] 서재에서 빼기: 팔았어요는 읽은 기록을 남기고, 잘못 꽂았어요는 지우고, 다시 비추면 다시 꽂혀요', async () => {
     const E = H.env();
     const LIB2 = [book({ status: 'done', doneAt: Date.now() }), { isbn: '9791190090018', title: '아몬드', authors: ['손원평'], status: 'want', addedAt: 2, own: true }];
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB2 } });

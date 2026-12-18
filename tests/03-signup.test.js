@@ -30,7 +30,7 @@ describe('가입', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('만 14세 이상: 필수 약관에 동의하면 바로 시작해요', async () => {
+  it('[핵심] 만 14세 이상: 필수 약관에 동의하면 바로 시작해요', async () => {
     const E = H.env(); E.DB.profiles.push({ id: 'u-new', nick: null, friend_code: 'BOOK-900001' });
     const p = await E.open({ user: 'u-new', provider: 'kakao', meta: { nickname: '새독자' }, hash: '#login', wait: 2000 });
     assert.equal(await hash(p), '#signup');

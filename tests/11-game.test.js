@@ -25,7 +25,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('가입 전: 난이도 → 간식 → 한 문제씩, 첫 문제는 초성 무료 · 그다음은 힌트를 눌러야(쉬움 3번) · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
+  it('[핵심] 가입 전: 난이도 → 간식 → 한 문제씩, 첫 문제는 초성 무료 · 그다음은 힌트를 눌러야(쉬움 3번) · 타이머 없음 · 답하면 정답 공개 · 4개면 가입하고 받기', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ hash: '#game' });
     assert.equal(await p.evaluate(() => location.hash), '#game');
@@ -55,7 +55,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('손님은 처음 한 판만: 떨어져도 다시 못 하고 가입하라고 안내, 기기 기록을 지워도 서버가 막아요', async () => {
+  it('[핵심] 손님은 처음 한 판만: 떨어져도 다시 못 하고 가입하라고 안내, 기기 기록을 지워도 서버가 막아요', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p = await E.open({ hash: '#game' });
     await pick(p, 'easy', 'chupa'); await play(p, ['x', 'x', 'x', 'x', 'x']);
@@ -192,7 +192,7 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('당첨 관리(운영자): 발송 대기 · 완료 · 만료, 전체 번호는 운영자만, 발송 완료 체크', async () => {
+  it('[핵심] 당첨 관리(운영자): 발송 대기 · 완료 · 만료, 전체 번호는 운영자만, 발송 완료 체크', async () => {
     const day = 864e5, iso = d => new Date(Date.now() + d).toISOString();
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [
       { id: 'w1', uid: 'u-me', item: 'chupa', label: '츄파춥스', expires_at: iso(day), claimed_at: iso(-60000), phone: '010-1234-5678' },

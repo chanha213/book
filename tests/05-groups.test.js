@@ -9,7 +9,7 @@ const LIB = [{ isbn: '9791190090018', title: '아몬드', authors: ['손원평']
 const LOG = '윤재는 감정을 느끼지 못하는 소년이다. 할머니와 엄마의 사랑 속에서 자란 윤재는 세상을 배우기 위해 노력한다. 엄청 엄청 놀랐던 장면은 곤이와 만나는 부분이었다. 나는 이 책을 읽고 공감이 무엇인지 다시 생각하게 되었다. '.repeat(5);
 
 describe('모임·수업', () => {
-  it('반 만들기 → 숙제 → 학생 참여·질문·독서록 → AI 첨삭 초안 → 선생님이 고쳐서 돌려주기', async () => {
+  it('[핵심] 반 만들기 → 숙제 → 학생 참여·질문·독서록 → AI 첨삭 초안 → 선생님이 고쳐서 돌려주기', async () => {
     const E = H.env();
     const T = await E.open({ user: 'u-t', nick: '김선생', hash: '#groups', local: { library: LIB }, wait: 2000 });
     await T.click('.gempty a.sbtn'); await T.waitForTimeout(400);

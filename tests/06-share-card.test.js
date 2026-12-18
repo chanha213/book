@@ -92,7 +92,7 @@ describe('독서 카드', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('비밀 토큰이 든 초대 링크로 들어오면 요청 없이 바로 친구가 되고, 독서 카드 링크에도 토큰이 들어가요', async () => {
+  it('[핵심] 비밀 토큰이 든 초대 링크로 들어오면 요청 없이 바로 친구가 되고, 독서 카드 링크에도 토큰이 들어가요', async () => {
     const E = H.env();
     E.DB.profiles.push({ id: 'u-host', nick: '도윤', friend_code: 'BOOK-424242' });
     E.DB.tokens = { 'u-host': 'aaaaaaaa-bbbb-4ccc-8ddd-000000000777' };
@@ -134,7 +134,7 @@ describe('독서 카드', () => {
     assert.equal(new URLSearchParams(new URL(await q.evaluate(() => navigator.clipboard.readText())).hash.slice(2)).get('go'), 'rwrite', '독후감 화면의 초대 버튼이 독후감 쓰기 링크를 만들지 않았어요');
     assert.deepEqual(E.errors, []);
   });
-  it('서재에 책이 없어도 독후감을 써요: 책은 검색해서 고르고, 서재에는 꽂지 않아요', async () => {
+  it('[핵심] 서재에 책이 없어도 독후감을 써요: 책은 검색해서 고르고, 서재에는 꽂지 않아요', async () => {
     const E = H.env();
     const p = await E.open({ hash: '#~go=rwrite', wait: 1500 });
     assert.equal(await p.evaluate(() => location.hash), '#rwrite');

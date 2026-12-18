@@ -43,7 +43,7 @@ describe('정리판', () => {
     await p.fill('#rwTitle', '읽는 내내 무서웠다');
     assert.equal(await p.getAttribute('#rwPub', 'aria-disabled'), 'true');
   });
-  it('폰 화면의 버튼은 모두 48px 이상이에요', async () => {
+  it('[핵심] 폰 화면의 버튼은 모두 48px 이상이에요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', local: { library: LIB } });
     for (const h of ['home', 'library', 'my', 'loans']){
       await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(400);
