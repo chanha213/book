@@ -3022,6 +3022,79 @@ function warpQuad(srcCanvas, q){
   oc.putImageData(O, 0, 0);
   return out;
 }
+/* 책등 자동 찾기: 사진에서 책등의 양옆 세로선 · 위아래 가로선을 찾아 네 모서리를 돌려줘요.
+   frame(점선 틀, 원본 좌표 네 점)이 있으면 그 둘레에서, 없으면(앨범) 사진 가운데에서 찾아요. */
+function autoSpine(src, frame){
+  const SW = src.width, SH = src.height;
+  let fx0, fx1, fy0, fy1;
+  if (frame){ fx0 = Math.min(frame[0][0], frame[3][0]); fx1 = Math.max(frame[1][0], frame[2][0]); fy0 = Math.min(frame[0][1], frame[1][1]); fy1 = Math.max(frame[2][1], frame[3][1]); }
+  else { fx0 = SW * .4; fx1 = SW * .6; fy0 = SH * .05; fy1 = SH * .95; }
+  const fw = fx1 - fx0, fh = fy1 - fy0;
+  const rx0 = Math.max(0, fx0 - (frame ? fw * .7 : SW * .4)), rx1 = Math.min(SW, fx1 + (frame ? fw * .7 : SW * .4));
+  const ry0 = Math.max(0, fy0 - fh * (frame ? .1 : .05)), ry1 = Math.min(SH, fy1 + fh * (frame ? .1 : .05));
+  const sc = Math.min(360 / (ry1 - ry0), 480 / (rx1 - rx0)), w = Math.max(8, Math.round((rx1 - rx0) * sc)), h = Math.max(8, Math.round((ry1 - ry0) * sc));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.filter = 'blur(1px)'; cx.drawImage(src, rx0, ry0, rx1 - rx0, ry1 - ry0, 0, 0, w, h);
+  const px = cx.getImageData(0, 0, w, h).data;
+  // 색 차이로 경계를 봐요 (밝기만 보면 회색 · 보라처럼 밝기가 비슷한 책을 못 나눠요)
+  const gx = new Float32Array(w * h), gy = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+    const i = y * w + x; let sx = 0, sy = 0;
+    for (let c = 0; c < 3; c++){
+      const P = o => px[(i + o) * 4 + c];
+      sx += Math.abs((P(-w + 1) + 2 * P(1) + P(w + 1)) - (P(-w - 1) + 2 * P(-1) + P(w - 1)));
+      sy += Math.abs((P(w - 1) + 2 * P(w) + P(w + 1)) - (P(-w - 1) + 2 * P(-w) + P(-w + 1)));
+    }
+    gx[i] = sx / 2; gy[i] = sy / 2;
+  }
+  // 세로선: 위 x0 → 아래 x1 (기울기 ±17° 정도까지)
+  const D = Math.round(h * .3), lines = [];
+  for (let x0 = 1; x0 < w - 1; x0++) for (let dx = -D; dx <= D; dx += 2){
+    const x1 = x0 + dx; if (x1 < 1 || x1 >= w - 1) continue;
+    let s = 0, n = 0;
+    for (let y = 2; y < h - 2; y += 2){ const x = Math.round(x0 + dx * y / h), i = y * w + x; s += gx[i] - .5 * gy[i]; n++; }
+    lines.push([x0, x1, s / n]);
+  }
+  const k = sc, ccx = ((fx0 + fx1) / 2 - rx0) * k, half = fw * k / 2;
+  // 가운데 위치(mid)마다 가장 뚜렷한 선 하나 → 주변보다 뚜렷한 봉우리만 후보로
+  // 사진 속 책들은 대개 같은 각도로 서 있어요 → 기울기마다 뚜렷한 선 5개의 합이 가장 큰 기울기 쪽 선만 써요
+  const byDx = new Map();
+  for (const l of lines){ const d = l[1] - l[0]; if (!byDx.has(d)) byDx.set(d, []); byDx.get(d).push(l[2]); }
+  let dxDom = 0, dScore = -1;
+  for (const [d, arr] of byDx){ const t = arr.sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0); if (t > dScore){ dScore = t; dxDom = d; } }
+  const tol = Math.max(3, h * .07);
+  const best = new Map();
+  for (const l of lines.filter(l => Math.abs((l[1] - l[0]) - dxDom) <= tol)){ const m = Math.round((l[0] + l[1]) / 2); if (!best.has(m) || best.get(m)[2] < l[2]) best.set(m, l); }
+  const peaks = [...best].filter(([m, l]) => { for (let d = -4; d <= 4; d++) if (d && best.has(m + d) && best.get(m + d)[2] > l[2]) return false; return true; }).map(([, l]) => l);
+  const pick = (cand, want) => {   // 뚜렷한 봉우리 가운데 기대 위치(점선 틀 가장자리 · 가운데)에 가장 가까운 것
+    if (!cand.length) return null;
+    const mx = Math.max(...cand.map(l => l[2])); if (mx < 8) return null;
+    return cand.filter(l => l[2] >= Math.max(7, mx * .32)).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - want) - Math.abs((b[0] + b[1]) / 2 - want))[0];
+  };
+  const minHalf = Math.max(2, w * .015);
+  const L = pick(peaks.filter(l => (l[0] + l[1]) / 2 < ccx - minHalf), frame ? ccx - half : ccx - minHalf);
+  const R = pick(peaks.filter(l => (l[0] + l[1]) / 2 > ccx + minHalf), frame ? ccx + half : ccx + minHalf);
+  const lx = y => L ? L[0] + (L[1] - L[0]) * y / h : ccx - half, rxF = y => R ? R[0] + (R[1] - R[0]) * y / h : ccx + half;
+  // 가로선: 왼쪽 선의 yA → 오른쪽 선의 yB
+  const hl = (yA, yB) => { let s = 0, n = 0; const xa = lx(yA), xb = rxF(yB); for (let t = .12; t <= .88; t += .04){ const x = Math.round(xa + (xb - xa) * t), y = Math.round(yA + (yB - yA) * t); if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) continue; const i = y * w + x; s += gy[i] - .5 * gx[i]; n++; } return n ? s / n : 0; };
+  const sw = Math.max(4, rxF(h / 2) - lx(h / 2)), E = Math.max(2, Math.round(sw * .12)), top = [], bot = [];
+  const dPerp = -Math.round(sw * ((L ? L[1] - L[0] : 0) + (R ? R[1] - R[0] : 0)) / 2 / h);   // 위 · 아래 끝은 책등과 직각에 가까워요
+  for (let yA = 1; yA < h - 1; yA++) for (let d = dPerp - E; d <= dPerp + E; d += 1){ const yB = yA + d; if (yB < 1 || yB >= h - 1) continue; (yA + yB < h ? top : bot).push([yA, yB, hl(yA, yB)]); }
+  // 책 몸통 색(가운데 부분의 중간값) — 위 · 아래 끝 바로 안쪽이 이 색과 이어지는 선을 골라요 (띠 무늬 · 선반 끝 대신)
+  const colAt = (x, y) => { const i = (Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  const body = (() => { const cs = []; for (let y = h * .3; y <= h * .7; y += 3) for (const t of [.3, .5, .7]) cs.push(colAt(lx(y) + (rxF(y) - lx(y)) * t, y)); return [0, 1, 2].map(c => cs.map(v => v[c]).sort((a, b) => a - b)[cs.length >> 1]); })();
+  const inside = (l, dy) => { let d = 0, n = 0; for (let t = .2; t <= .8; t += .1){ const y = l[0] + (l[1] - l[0]) * t + dy, x = lx(y) + (rxF(y) - lx(y)) * t, c = colAt(x, y); d += Math.hypot(c[0] - body[0], c[1] - body[1], c[2] - body[2]); n++; } return d / n; };
+  const outer = (c, isTop) => {
+    if (!c.length) return null; const mx = Math.max(...c.map(l => l[2])); if (mx < 12) return null;
+    const ok = c.filter(l => l[2] >= Math.max(9, mx * .33)).sort((a, b) => isTop ? (a[0] + a[1]) - (b[0] + b[1]) : (b[0] + b[1]) - (a[0] + a[1]));
+    return ok.find(l => inside(l, isTop ? 4 : -4) < 60) || ok[0];
+  };
+  const T = outer(top, true), B = outer(bot, false);
+  const yT = T ? [T[0], T[1]] : [frame ? (fy0 - ry0) * k : 1, frame ? (fy0 - ry0) * k : 1];
+  const yB2 = B ? [B[0], B[1]] : [frame ? (fy1 - ry0) * k : h - 1, frame ? (fy1 - ry0) * k : h - 1];
+  const back = (x, y) => [rx0 + x / k, ry0 + y / k];
+  return { q: [back(lx(yT[0]), yT[0]), back(rxF(yT[1]), yT[1]), back(rxF(yB2[1]), yB2[1]), back(lx(yB2[0]), yB2[0])], sure: !!(L && R) };
+}
 let spStream = null;
 function spClose(){ spStream?.getTracks().forEach(t => t.stop()); spStream = null; $('spCam')?.remove(); document.body.classList.remove('sp-open'); }
 async function spineShoot(b){
@@ -3037,7 +3110,7 @@ async function spineShoot(b){
       <p class="sp-name">『${esc(b.title)}』</p>
       <div class="sp-bar"><label class="sp-alb">앨범<input type="file" accept="image/*" hidden></label><button class="sp-shut" aria-label="찍기"><span></span></button><span class="sp-alb" style="visibility:hidden">앨범</span></div>`;
     const v = box.querySelector('video');
-    box.querySelector('input[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const bm = await createImageBitmap(f, { imageOrientation: 'from-image' }); spStream?.getTracks().forEach(t => t.stop()); adjStep(toCanvas(bm), null); } catch { toast('사진을 열지 못했어요'); } };
+    box.querySelector('input[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const bm = await createImageBitmap(f, { imageOrientation: 'from-image' }); spStream?.getTracks().forEach(t => t.stop()); autoStep(toCanvas(bm), null); } catch { toast('사진을 열지 못했어요'); } };
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw 0;
       spStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -3052,15 +3125,22 @@ async function spineShoot(b){
       const P = (x, y) => [((x - st.left - ox) / k) * s, ((y - st.top - oy) / k) * s];
       const q = [P(fr.left, fr.top), P(fr.right, fr.top), P(fr.right, fr.bottom), P(fr.left, fr.bottom)];
       spStream?.getTracks().forEach(t => t.stop()); spStream = null;
-      adjStep(c, q);
+      autoStep(c, q);
     };
   };
-  // 2) 네 모서리 맞추기
+  // 2) 자동으로 잘라서 바로 미리 보기 (어긋나면 직접 맞추기)
+  const autoStep = (c, frame) => {
+    let r; try { r = autoSpine(c, frame); } catch { r = null; }
+    const q = r?.q || frame || null;
+    if (!q) return adjStep(c, null);
+    try { prevStep(warpQuad(c, q), c, q, r?.sure); } catch { adjStep(c, q); }
+  };
+  // 2-1) 네 모서리 직접 맞추기
   const adjStep = (c, q) => {
     const W = c.width, H = c.height;
     if (!q) q = [[W * .4, H * .1], [W * .6, H * .1], [W * .6, H * .9], [W * .4, H * .9]];
     q = q.map(([x, y]) => [Math.max(0, Math.min(W, x)), Math.max(0, Math.min(H, y))]);
-    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>네 모서리를 끌어 책등에 맞춰 주세요</span></div>
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span style="flex:1">네 모서리를 끌어 책등에 맞춰 주세요</span><button class="sp-auto" data-spauto>자동 맞추기</button></div>
       <div class="sp-stage sp-adj"><div class="sp-img"><svg class="sp-poly" preserveAspectRatio="none"><polygon/></svg>${[0, 1, 2, 3].map(i => `<i class="sp-h" data-h="${i}"></i>`).join('')}</div></div>
       <div class="sp-bar"><button class="sp-btn sp-gh" data-spre>다시 찍기</button><button class="sp-btn" data-spok>영역 확인</button></div>`;
     const wrap = box.querySelector('.sp-img'), stage = box.querySelector('.sp-stage');
@@ -3079,13 +3159,15 @@ async function spineShoot(b){
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });
     box.querySelector('[data-spre]').onclick = camStep;
+    box.querySelector('[data-spauto]').onclick = () => { try { const r = autoSpine(c, null); r.q.forEach((p, i) => { q[i] = [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(H, p[1]))]; }); draw(); if (!r.sure) toast('책등 가장자리를 잘 못 찾았어요. 직접 맞춰 주세요'); } catch { toast('자동으로 찾지 못했어요'); } };
     box.querySelector('[data-spok]').onclick = () => { try { prevStep(warpQuad(c, q), c, q); } catch { toast('책등을 펴지 못했어요. 모서리를 다시 맞춰 주세요'); } };
   };
   // 3) 미리 보기 → 저장
-  const prevStep = (out, c, q) => {
-    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>책등 미리 보기</span></div>
+  const prevStep = (out, c, q, sure) => {
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>${sure === undefined ? '책등 미리 보기' : '자동으로 잘랐어요'}</span></div>
       <div class="sp-stage sp-prev"><div class="sp-pv"></div></div>
-      <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>모서리 다시 맞추기</button><button class="sp-btn" data-spuse>이 책등 쓰기</button></div>`;
+      ${sure === undefined ? '' : `<p class="sp-name">${sure ? '잘못 잘렸으면 「직접 맞추기」로 고쳐 주세요' : '책등 가장자리가 흐릿해요. 「직접 맞추기」로 확인해 주세요'}</p>`}
+      <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>${sure === undefined ? '모서리 다시 맞추기' : '직접 맞추기'}</button><button class="sp-btn" data-spuse>이 책등 쓰기</button></div>`;
     const pv = box.querySelector('.sp-pv'); out.className = 'sp-out'; pv.appendChild(out);
     box.querySelector('[data-spback]').onclick = () => adjStep(c, q);
     box.querySelector('[data-spuse]').onclick = async e => {

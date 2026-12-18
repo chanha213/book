@@ -978,6 +978,7 @@ html.dark .sp-poly polygon{fill:rgba(124,196,255,.18);stroke:#7CC4FF}
 html.dark .sp-h::after{background:#1A2029;border:3px solid #5B84EA;box-shadow:0 1px 4px rgba(0,0,0,0.88)}
 html.dark .sp-h.on::after{background:rgba(26,32,41,.5)}
 html.dark .sp-out{box-shadow:0 8px 24px rgba(0,0,0,1.00)}
+html.dark .sp-auto{border:1px solid rgba(255,255,255,.35);background:transparent;color:#FFFFFF}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}
