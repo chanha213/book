@@ -5,7 +5,7 @@ description: 책장 앞에서 한 손으로 쓰는 독서 앱. 토스처럼 한 
 references:
   - toss: 토스 디자인 시스템(TDS) · UX 라이팅 원칙 — 한 화면 한 과업, 하단 고정 CTA, 해요체, 회색 단계
   - apple: VoltAgent/awesome-design-md design-md/apple — 사진이 주인공, 장식 그라데이션 없음, 그림자는 사진에만, 제목 자간 좁게
-  - linear: VoltAgent/awesome-design-md design-md/linear.app — 1px 헤어라인, 4px 단위 간격, 강조색은 아껴서, 상태는 작은 알약
+  - linear: VoltAgent/awesome-design-md design-md/linear.app — 1px 헤어라인, 8 · 16 · 24 간격, 강조색은 아껴서, 상태는 작은 알약
 
 colors:
   primary: "#2A56C6"        # 꽂다 파랑. 주요 버튼, 링크, 선택 표시, 진행 막대
@@ -48,19 +48,15 @@ rounded:
   xl: 18px                 # 큰 카드, 시트 위쪽
   pill: 999px              # 필터 칩, 알약 버튼
 
-spacing:   # 4px 단위
-  xxs: 4px
-  xs: 8px
-  sm: 12px
-  md: 16px
-  lg: 20px      # 화면 좌우 여백
-  xl: 24px
-  xxl: 32px
+spacing:   # 여백은 이 세 값만 써요 (폰 기준)
+  xs: 8px       # 같은 묶음 안 (제목과 설명, 버튼과 버튼)
+  md: 16px      # 카드 안쪽, 아이콘과 글자 사이
+  xl: 24px      # 묶음과 묶음 사이, 화면 좌우 여백(= 왼쪽 시작선)
 
 size:
-  tap-min: 44px           # 누르는 것은 모두 44px 이상
+  tap-min: 48px           # 누르는 것은 모두 48px 이상 (아이콘 버튼도 48 × 48)
   button: 48px            # 일반 버튼
-  cta: 54px               # 화면 아래 주요 버튼
+  cta: 56px               # 화면 아래 주요 버튼
   content-width: 480px    # 휴대폰 기준 폭 (태블릿 · PC는 왼쪽 메뉴 + 나눠진 칸)
 
 elevation:
@@ -70,18 +66,19 @@ elevation:
 
 components:
   cta-primary:   { background: primary, text: "#FFFFFF", height: cta, rounded: md, width: 100%, position: "화면 아래 고정" }
+  button-tint:   { background: primary-soft, text: primary-ink, height: button, rounded: md, use: "색 버튼이 이미 있는 화면의 두 번째 동작" }
   button:        { background: primary, text: "#FFFFFF", height: button, rounded: md }
   button-ghost:  { background: card, border: hairline, text: ink, height: button, rounded: md }
   button-soft:   { background: soft, text: ink, height: button, rounded: md }
   button-danger: { background: danger, text: "#FFFFFF", height: button, rounded: md }
   text-link:     { text: mute, emphasis: primary, size: 14px }
-  chip-filter:   { background: card, border: hairline, height: 36-40px, rounded: pill, selected: "ink 바탕 · 흰 글자" }
-  tab-light:     { background: transparent, text: mute, height: 34px, rounded: 10px, selected: "primary-soft 바탕 · primary-ink 글자" }
-  state-chip:    { typography: micro, rounded: sm, padding: "3px 8px" }
-  card:          { background: card, border: "1px hairline", rounded: lg, padding: 14-16px }
+  chip-filter:   { background: card, border: hairline, height: 48px, rounded: pill, selected: "ink 바탕 · 흰 글자" }
+  tab-light:     { background: transparent, text: mute, height: 48px, rounded: 10px, selected: "primary-soft 바탕 · primary-ink 글자" }
+  state-chip:    { typography: micro, rounded: sm, padding: "0 8px", lineHeight: 24px }
+  card:          { background: card, border: "1px hairline", rounded: lg, padding: 16px }
   list-row:      { order: "표지 · 제목 · 한 줄 정보 · 오른쪽 상태 칩", divider: "1px hairline", whole-row-tappable: true }
   todo-card:     { "card + 위에 상태 칩 + 굵은 한 문장 + 보조 한 줄 + 버튼 두 개(테두리 · 색)" }
-  sheet:         { background: card, rounded: "xl xl 0 0", padding: 20px, title: title-md }
+  sheet:         { background: card, rounded: "xl xl 0 0", padding: 24px, title: title-md }
   stepper:       { buttons: "52px 동그라미 − / +", value: number, quick: "+10 · +20 · +50 알약" }
 ---
 
@@ -93,7 +90,7 @@ components:
 | --- | --- |
 | 토스 | 한 화면에 한 가지 일, 엄지 닿는 아래에 큰 버튼 하나, 친한 사람이 말하듯 쓰는 해요체 |
 | 애플 | 사진(책 표지)이 주인공, 장식 없는 차분한 바탕, 그림자는 사진에만, 제목은 굵게 · 자간은 좁게 |
-| 리니어 | 1px 얇은 선으로 나누기, 4px 단위 간격, 강조색은 아껴 쓰기, 상태는 작은 알약 |
+| 리니어 | 1px 얇은 선으로 나누기, 8 · 16 · 24 간격, 강조색은 아껴 쓰기, 상태는 작은 알약 |
 
 꽂다만의 것: **꽂다 파랑 `#2A56C6`**, 책등이 각진 표지 모양, "꽂다 · 꽂았어요" 말투.
 
@@ -102,7 +99,8 @@ components:
 - 제목은 사용자가 **지금 할 일**이나 **지금 상태**를 한 문장으로 말해요.
   - ○ "하은님이 『아몬드』를 아직 안 돌려줬어요" / ✕ "대출 관리"
 - 제목 아래 설명은 **한 줄까지만** 써요. 화면 이름("대출", "꽂은 책 정리")은 상단 바에 작게 둬요.
-- 꽉 찬 색 버튼은 **화면당 하나**, 화면 아래에 고정해요(`cta-primary`, 높이 54px).
+- 꽉 찬 색 버튼은 **화면당 하나**, 화면 아래에 고정해요(`cta-primary`, 높이 56px).
+  홈처럼 카드가 여러 장이면 맨 위 카드의 버튼만 채우고, 나머지는 연한 파랑(`button-tint`)으로 둬요. 빨강 · 검정 버튼은 쓰지 않아요.
 - 보조 동작은 테두리 버튼이나 글자 링크로, 주요 버튼 옆이나 아래에 둬요.
 - 버튼 글자는 **동사로 끝내요**: "꽂기", "보내기", "돌려줬어요", "N원에 올리기". "확인", "저장"만 쓰지 않아요.
 - 큰 버튼 글자는 상황에 따라 바뀌어요: 읽기 시작하기 → 오늘 읽은 쪽 기록하기 → 한 줄 독후감 남기기.
@@ -121,10 +119,12 @@ components:
 ## 3. 얇은 선, 정돈된 목록 (리니어)
 
 - 구분은 **1px `hairline #DCE3EA`** 하나로 해요. 두꺼운 선이나 이중 테두리는 쓰지 않아요.
-- 간격은 **4px 단위**(4 · 8 · 12 · 16 · 20 · 24 · 32). 화면 좌우 여백은 20px.
+- 여백은 **8 · 16 · 24만** 써요. 같은 묶음은 8로 붙이고, 묶음 사이는 24로 띄워요. 카드 안쪽은 16.
+- **왼쪽 시작선은 하나**: 글자 · 입력칸 · 버튼은 모두 화면 왼쪽 24에서 시작해요.
+- 상태 알약 · 배지는 세로 여백 대신 높이(줄 높이 24px, 아주 작은 배지 20px)로 크기를 정해요.
 - 강조색(파랑)은 **아껴요**: 주요 버튼, 링크, 선택 표시, 진행 막대에만.
 - 목록 한 줄은 항상 같은 순서: **표지 · 제목 · 한 줄 정보 · 오른쪽 상태 칩**. 줄 전체가 눌려요.
-- 가로로 밀리는 줄(칩 · 추천 책)은 화면 끝까지 밀리고, **첫 칸과 마지막 칸 모두 20px 여백**이 남아요.
+- 가로로 밀리는 줄(칩 · 추천 책)은 화면 끝까지 밀리고, **첫 칸과 마지막 칸 모두 24px 여백**이 남아요.
 
 ## 4. 상태 색은 네 가지만
 
@@ -149,14 +149,16 @@ components:
 
 ## 6. 크기와 누르기
 
-- 누르는 것은 모두 **44px 이상**. 일반 버튼 48px, 화면 아래 주요 버튼 54px.
+- 누르는 것은 모두 **48px 이상**(아이콘 버튼도 누르는 영역 48 × 48). 화면 아래 주요 버튼 56px. **버튼 사이는 8px**.
+- 화면에는 이모지를 쓰지 않아요. 아이콘은 선 아이콘으로 그려요.
+- 사용자에게 개발 용어(API 키, 서버, SQL 파일 이름)를 보여 주지 않아요. 원인은 개발자 콘솔에 남기고, 화면에는 무슨 일인지와 어떻게 하면 되는지만 말해요.
 - 아이콘은 **선 아이콘**(1.8px). 배경 칸은 아이콘이 혼자 클 때만(예: 하고 싶은 일 카드).
 - 폰 폭 기준 480px. 태블릿 · PC는 왼쪽 메뉴, 목록과 내용을 나란히(목록 왼쪽 · 내용 오른쪽).
 
 ## 새 화면을 만들 때 확인할 세 가지
 
 1. 제목만 읽어도 할 일이 보이나요?
-2. 색 버튼이 하나인가요?
+2. 색 버튼이 하나인가요? 여백이 8 · 16 · 24뿐이고, 왼쪽 시작선이 맞나요?
 3. 소리 내어 읽으면 사람 말 같나요?
 
 ## 하지 않는 것

@@ -110,7 +110,7 @@ async function loadSrvLook(){
   if (!sb) return;
   const { data, error } = await sb.rpc('lookup_status');
   srvLook = !error && data ? { nl: !!data.nl, kakao: !!data.kakao, lib: !!data.lib } : { nl: false, kakao: false, lib: false };
-  store.set('srvLook', srvLook); if (view === 'home') $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
+  store.set('srvLook', srvLook); if (view === 'home') $('keyNotice').classList.add('hide');
 }
 async function fromKakao(isbn){
   const key = getKey();
@@ -240,7 +240,9 @@ function route(){
 addEventListener('hashchange', route);
 function drawNavMe(){
   const el = $('navMe'); if (!el) return;
-  el.innerHTML = profile ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><span><b>${esc(profile.nick)}</b><small>${sbUser ? '로그인됨' : '이 기기에 저장 중'}</small></span>` : '';
+  // 둘러보는 중(프로필 없음)에도 빈 상자가 아니라 '가입하기'가 보여요
+  el.innerHTML = profile ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><span><b>${esc(profile.nick)}</b><small>${sbUser ? '로그인됨' : '이 기기에 저장 중'}</small></span>`
+    : '<span class="av">?</span><span><b>둘러보는 중</b><small>가입하면 서재가 저장돼요</small></span>';
 }
 wideQ.addEventListener('change', () => { if (view) route(); });
 document.querySelector('nav.tabs a[data-tab=library]').addEventListener('click', () => { libFilter = 'all'; });
@@ -257,7 +259,7 @@ const DOCS = {
   age: ['만 14세 이상 확인', '만 14세 미만은 보호자 동의가 필요해요.'],
   marketing: ['신간·이벤트 소식', '선택 항목이에요. 지금은 알림을 보내는 기능이 없어서 동의 여부만 기억해요.']
 };
-function showDoc(id){ const [t, b] = DOCS[id]; sheet(`<h3>${esc(t)}</h3><p style="margin:0;color:var(--mute);font-size:14px">${esc(b)}</p>${{ tos: 'terms.html', privacy: 'privacy.html' }[id] ? `<p style="margin:10px 0 0;font-size:14px"><a href="${{ tos: 'terms.html', privacy: 'privacy.html' }[id]}" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">전문 보기</a></p>` : ''}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
+function showDoc(id){ const [t, b] = DOCS[id]; sheet(`<h3>${esc(t)}</h3><p style="margin:0;color:var(--mute);font-size:14px">${esc(b)}</p>${{ tos: 'terms.html', privacy: 'privacy.html' }[id] ? `<p style="margin:8px 0 0;font-size:14px"><a href="${{ tos: 'terms.html', privacy: 'privacy.html' }[id]}" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">전문 보기</a></p>` : ''}<div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 function renderLogin(){
   const last = store.get('lastProv', '');
   document.querySelectorAll('[data-recent]').forEach(el => el.classList.toggle('hide', el.dataset.recent !== last));
@@ -321,7 +323,7 @@ $('startBtn').addEventListener('click', async () => {
     if (error){ toast('저장하지 못했어요: ' + error.message); renderTerms(); return; }
     if (ageSel === 'kid'){   // 만 14세 미만: 보호자 동의를 받을 때까지 기다려요(서재 동기화 등은 하지 않아요)
       const { error: ge } = await sb.rpc('request_guardian', { p_name: $('gName').value.trim(), p_contact: $('gContact').value.trim() });
-      if (ge){ toast('보호자 동의 요청을 만들지 못했어요: ' + (/request_guardian/.test(ge.message) ? 'Supabase에서 17_guardian.sql을 실행해 주세요' : ge.message)); renderTerms(); return; }
+      if (ge){ toast('보호자 동의 요청을 만들지 못했어요: ' + '잠시 뒤 다시 해 주세요'); renderTerms(); return; }
       gPend = { nick }; location.hash = 'gwait'; return;
     }
     await afterCloudProfile({ nick, marketing: !!agree.marketing }); return;
@@ -365,7 +367,7 @@ async function gwCheck(quiet){
   else if (gwRow?.status === 'pending'){ const { data } = await sb.from('guardian_consents').select('status').eq('user_id', sbUser.id).maybeSingle(); if (data?.status === 'denied') renderGWait(); }
 }
 function gwEditSheet(){
-  sheet(`<h3>보호자 정보</h3><p style="margin:0 0 10px;color:var(--mute);font-size:14px">새 동의 링크가 만들어지고, 전에 보낸 링크는 쓸 수 없게 돼요.</p>
+  sheet(`<h3>보호자 정보</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">새 동의 링크가 만들어지고, 전에 보낸 링크는 쓸 수 없게 돼요.</p>
     <form id="gwForm" style="display:flex;flex-direction:column;gap:8px"><input class="inp" id="gwN" maxlength="30" placeholder="보호자 성함" value="${esc(gwRow?.guardian_name || '')}" aria-label="보호자 성함"><input class="inp" id="gwC" maxlength="80" placeholder="보호자 휴대폰 번호 또는 이메일" value="${esc(gwRow?.guardian_contact || '')}" aria-label="보호자 연락처"><button class="sbtn">새 링크 만들기</button></form>`, s => s.querySelector('#gwForm').addEventListener('submit', async ev => {
       ev.preventDefault(); const n = s.querySelector('#gwN').value.trim(), c = s.querySelector('#gwC').value.trim();
       if (!n || !contactOk(c)) return toast('보호자 성함과 휴대폰 번호(또는 이메일)를 확인해 주세요');
@@ -666,7 +668,7 @@ const favOf = (Y, done) => { const i = store.get('cardFav', {})[Y]; return i ? (
 function favPickSheet(Y, after){
   const list = wrapData(Y).done.slice().reverse(), cur = store.get('cardFav', {})[Y] || '';
   if (!list.length) return toast(`${Y}년에 다 읽은 책이 아직 없어요`);
-  sheet(`<h3 style="margin-bottom:4px">올해의 한 권</h3><p style="margin:0;color:var(--mute);font-size:14px">${Y}년에 읽은 책 중 하나를 골라요. 결산 카드의 「올해의 한 권」 칸에 들어가요.</p>
+  sheet(`<h3 style="margin-bottom:8px">올해의 한 권</h3><p style="margin:0;color:var(--mute);font-size:14px">${Y}년에 읽은 책 중 하나를 골라요. 결산 카드의 「올해의 한 권」 칸에 들어가요.</p>
     <div class="fbooks" style="margin-top:8px"><div data-fav="" style="cursor:pointer"><span>자동으로 골라요<br><small>별점이 가장 높은 독후감 → 없으면 가장 두꺼운 책</small></span>${cur ? '' : '<b style="color:var(--acc)">✓</b>'}</div>
       ${list.map(b => `<div data-fav="${esc(b.isbn)}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span>${cur === b.isbn ? '<b style="color:var(--acc)">✓</b>' : ''}</div>`).join('')}</div>
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.querySelector('.fbooks').addEventListener('click', e => {
@@ -683,7 +685,7 @@ function doneFixSheet(list, after){
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
   const cur = b => b.doneOld ? 'old' : b.doneAt && new Date(b.doneAt).getFullYear() === Y ? 'm' + new Date(b.doneAt).getMonth() : b.doneAt && new Date(b.doneAt).getFullYear() === Y - 1 ? 'last' : 'old';
   const opts = [...[...Array(M + 1).keys()].reverse().map(m => ['m' + m, m === M ? `이번 달(${m + 1}월)` : `${m + 1}월`]), ['last', `작년(${Y - 1}년)`], ['old', '그 전 · 모름']];
-  sheet(`<h3 style="margin-bottom:4px">언제 다 읽었어요?</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">예전에 읽은 책을 한꺼번에 꽂으면 모두 이번 달에 읽은 걸로 잡혀요. 읽은 때를 고르면 이번 달 · 올해 카드 숫자가 정확해져요.</p>
+  sheet(`<h3 style="margin-bottom:8px">언제 다 읽었어요?</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">예전에 읽은 책을 한꺼번에 꽂으면 모두 이번 달에 읽은 걸로 잡혀요. 읽은 때를 고르면 이번 달 · 올해 카드 숫자가 정확해져요.</p>
     ${list.length > 1 ? '<button type="button" class="fl-link" id="dfAllOld" style="width:100%;margin-top:8px">모두 「그 전 · 모름」으로</button>' : ''}
     <div class="fbooks" style="margin-top:8px">${list.map((b, i) => `<div><span style="min-width:0">${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><select class="inp" data-df="${i}" aria-label="『${esc(b.title)}』 다 읽은 때" style="width:auto;max-width:48%;padding:8px">${opts.map(([v, l]) => `<option value="${v}"${cur(b) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}</div>
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="dfSave">저장</button></div>`, s => {
@@ -717,8 +719,8 @@ async function wrapSheet(kind){
     const opts = () => { s.querySelector('#shOpts').innerHTML = shareOpt.kind === 'month'
       ? `<div class="chips">${(months.length ? months : [now.getMonth()]).map(m => `<button type="button" data-sm="${m}" aria-pressed="${shareOpt.M === m}">${m + 1}월</button>`).join('')}</div><div class="chips">${Object.entries(WALLS).map(([k, v]) => `<button type="button" data-sw="${k}" aria-pressed="${shareOpt.wall === k}">${v[2]}</button>`).join('')}</div>`
       : `<div class="chips">${[['night', '밤 조명'], ['day', '오후 햇살']].map(([k, l]) => `<button type="button" data-sd="${k}" aria-pressed="${shareOpt.mood === k}">${l}</button>`).join('')}</div>
-        <small style="display:block;margin:10px 0 4px;color:var(--mute)">카드 아래에 넣을 것 · 3개까지</small><div class="chips" id="shStats">${YEAR_STATS.map(([k, l]) => `<button type="button" data-sx="${k}" aria-pressed="${shareOpt.stats.includes(k)}">${l}</button>`).join('')}</div>
-        <button type="button" class="line-btn" id="shFav" style="margin-top:10px"><span class="k">올해의 한 권</span><span class="v">${esc(favOf(Y)?.title || '자동으로 골라요')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+        <small style="display:block;margin:8px 0 8px;color:var(--mute)">카드 아래에 넣을 것 · 3개까지</small><div class="chips" id="shStats">${YEAR_STATS.map(([k, l]) => `<button type="button" data-sx="${k}" aria-pressed="${shareOpt.stats.includes(k)}">${l}</button>`).join('')}</div>
+        <button type="button" class="line-btn" id="shFav" style="margin-top:8px"><span class="k">올해의 한 권</span><span class="v">${esc(favOf(Y)?.title || '자동으로 골라요')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
       const curN = monthData(Y, now.getMonth()).n, fix = lib.filter(b => b.status === 'done' && !b.doneOld && b.doneAt && new Date(b.doneAt).getFullYear() === Y && new Date(b.doneAt).getMonth() === now.getMonth());
       if (curN >= 5) s.querySelector('#shOpts').insertAdjacentHTML('beforeend', `<button type="button" class="wrap-fix" id="wrapFix"><b>이번 달에 ${curN}권을 읽은 걸로 잡혀 있어요</b><span>예전에 읽은 책을 한꺼번에 꽂았다면, 읽은 때를 정리해야 카드 숫자가 맞아요. <em>읽은 때 정리하기 ›</em></span></button>`);
       fixList = fix; };
@@ -771,8 +773,11 @@ function renderHome(){
   drawTodo();
   if (sbUser && !rvChecked){ rvChecked = true; checkReviewPts(true).catch(() => {}); }
   if (sb && gmOpen == null){ gmOpen = false; sb.rpc('game_status').then(r => { gmOpen = !!(r.data && (r.data.open || r.data.admin)); if (gmOpen && view === 'home') drawTodo(); }, () => {}); }
-  $('keyNotice').classList.toggle('hide', !!getKey() || srvLook.kakao);
+  $('keyNotice').classList.add('hide');   // API 키는 운영자 일이에요: 홈에서 사용자에게 키 이야기를 하지 않아요
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
+  // 아직 꽂은 책이 없으면 0 · 0 · 0 숫자와 빈 '최근 꽂은 책', 결산 배너는 숨겨요 (첫 책 카드가 할 일을 알려 줘요)
+  $('homeStats').classList.toggle('hide', !mine.length); $('recentSec').classList.toggle('hide', !mine.length);
+  if (!n('done')) $('wrapBan').classList.add('hide');
   $('stAll').innerHTML = `${mine.length}<small> 권</small>`;
   $('stReading').innerHTML = `${n('reading')}<small> 권</small>`;
   $('stDone').innerHTML = `${n('done')}<small> 권</small>`;
@@ -1130,7 +1135,7 @@ let candList = [], lastPhoto = '';
 async function showCands(q, ocrLines, multi){
   const render = (list, state) => {
     candList = list;
-    const body = state ? `<p class="empty" style="margin-top:12px">${esc(state)}</p>`
+    const body = state ? `<p class="empty" style="margin-top:16px">${esc(state)}</p>`
       : `<div class="cands">${list.map((b, i) => `<button class="cand" data-c="${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher, (b.date || '').slice(0, 4)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`;
     sheet(`<h3>${ocrLines ? '이 책인가요?' : '책 검색'}</h3>
       <form id="qForm" class="inrow"><input class="inp" id="qIn" value="${esc(q)}" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form>
@@ -1161,7 +1166,7 @@ async function showCands(q, ocrLines, multi){
 
 async function handle(raw){
   const isbn = normalize(raw);
-  if (!isbn){ pill(/^\d{8,13}$/.test(String(raw).trim()) ? '책 바코드가 아니에요 · 가격표 바코드 같아요. 978이나 979로 시작하는 바코드를 비춰 주세요' : `"${raw}"은(는) 책 바코드가 아니에요. 978이나 979로 시작하는 바코드를 비춰 주세요`, 'err'); return; }
+  if (!isbn){ pill(/^\d{8,13}$/.test(String(raw).trim()) ? '책 바코드가 아니에요 · 가격표 바코드 같아요. 978이나 979로 시작하는 바코드를 비춰 주세요' : `책 바코드가 아니에요 (${raw}). 978이나 979로 시작하는 바코드를 비춰 주세요`, 'err'); return; }
   if (busy) return; busy = true;
   if (navigator.vibrate) navigator.vibrate(60);
   const gone = findBook(isbn)?.gone ? findBook(isbn) : null, cont = view === 'scan';
@@ -1173,7 +1178,7 @@ async function handle(raw){
   try {
     const { book, kerr } = await lookup(isbn);
     if (kerr) toast(kakaoHelp(kerr));
-    if (!book){ pill(`ISBN ${isbn}에 해당하는 책을 찾지 못했어요.` + (getKey() ? '' : ' 카카오 키를 넣으면 더 잘 찾아요.'), 'err'); busy = false; return; }
+    if (!book){ pill(`ISBN ${isbn} 책을 찾지 못했어요. 아래 '직접 검색'에서 제목으로 찾아 주세요`, 'err'); busy = false; return; }
     const nb = { ...book, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') };
     if (cont){ showScanCard(nb, false); busy = false; return; }
     openResult(nb, false);
@@ -1270,12 +1275,12 @@ function parseSchool(txt){
 function schoolSheet(b){
   const sc = getSchool(), kw = String(b?.title || '').split(/\s*[:(\[]/)[0].trim();
   sheet(`<h3>학교 도서관에서 찾기</h3>
-    <p class="gsub" style="margin:0 0 10px">학교 도서관은 교육청 '독서로'에서 찾아요. 우리 학교를 한 번만 정해두면 다음부터 책 제목으로 바로 검색돼요.</p>
+    <p class="gsub" style="margin:0 0 8px">학교 도서관은 교육청 '독서로'에서 찾아요. 우리 학교를 한 번만 정해두면 다음부터 책 제목으로 바로 검색돼요.</p>
     <ol class="steps"><li><button type="button" class="lk2 strong" id="scOpen">독서로 열기</button> → 지역·학교를 고르고 아무 책이나 검색해요</li>
       <li>검색 결과 화면의 <b>주소(링크)를 복사</b>해서 아래에 붙여넣어요</li></ol>
-    <form id="scForm"><input class="inp" id="scIn" placeholder="https://read365.edunet.net/SchoolSearchResult?..." aria-label="독서로 검색 결과 주소" autocomplete="off" style="width:100%"><p id="scErr" class="gsub" style="margin:6px 0 0;color:#C0392B;min-height:18px"></p>
+    <form id="scForm"><input class="inp" id="scIn" placeholder="https://read365.edunet.net/SchoolSearchResult?..." aria-label="독서로 검색 결과 주소" autocomplete="off" style="width:100%"><p id="scErr" class="gsub" style="margin:8px 0 0;color:#C0392B;min-height:18px"></p>
     <div class="acts">${sc ? '<button type="button" class="sbtn ghostb" id="scDel">학교 지우기</button>' : '<button type="button" class="sbtn ghostb" data-x>닫기</button>'}<button class="sbtn">우리 학교로 저장</button></div></form>
-    ${sc ? `<p class="gsub" style="margin:10px 0 0">지금 학교: <b>${esc(sc.schoolName)}</b></p>` : ''}`, s => {
+    ${sc ? `<p class="gsub" style="margin:8px 0 0">지금 학교: <b>${esc(sc.schoolName)}</b></p>` : ''}`, s => {
     s.querySelector('#scOpen').addEventListener('click', async () => {
       if (kw) { try { await navigator.clipboard.writeText(kw); toast(`「${kw}」 제목을 복사했어요 · 독서로 검색창에 붙여넣으세요`); } catch {} }
       window.open(R365 + '/SchoolSearch', '_blank', 'noopener');
@@ -1423,7 +1428,7 @@ $('res').addEventListener('click', e => {
 });
 function askPages(){
   sheet(`<h3>책 전체 쪽수</h3><form class="inrow" id="tpForm"><input class="inp" id="tpIn" inputmode="numeric" value="${current.pages || ''}" placeholder="예: 216" aria-label="전체 쪽수"><button class="sbtn">저장</button></form>
-    <p style="margin:8px 0 0;color:var(--mute);font-size:13px">${getSeoji() ? '국립중앙도서관에도 쪽수 정보가 없는 책이에요.' : '마이에서 국립중앙도서관 인증키를 넣으면 국내 책 쪽수를 자동으로 불러와요.'}</p>`,
+    <p style="margin:8px 0 0;color:var(--mute);font-size:13px">쪽수 정보가 없는 책이에요. 책 맨 뒤 쪽 번호를 보고 적어 주세요.</p>`,
     s => { const i = s.querySelector('#tpIn'); i.focus();
       s.querySelector('#tpForm').addEventListener('submit', ev => { ev.preventDefault(); const n = parseInt(i.value, 10); if (!(n > 0 && n < 20000)) return toast('쪽수를 숫자로 넣어주세요');
         const pg = curPage({ ...current, pages: n }); current.pages = n; setPage(pg); touch(); closeSheet(); renderResult(); }); });
@@ -1460,7 +1465,7 @@ $('resAlt').addEventListener('click', () => {   // 내 책이 아니에요: 빌�
   if (isOwned || !current) return;
   const stL = { want: '읽고 싶은', reading: '읽는 중인', done: '다 읽은' }[current.status] || '읽고 싶은';
   sheet(`<h3>『${esc(current.title)}』${josa(current.title, '은', '는')} 어떤 책인가요?</h3>
-    <p style="margin:0 0 10px;color:var(--mute);font-size:14px">${stL} 책으로 기록해요. 읽기 상태는 위에서 바꿀 수 있어요.</p>
+    <p style="margin:0 0 8px;color:var(--mute);font-size:14px">${stL} 책으로 기록해요. 읽기 상태는 위에서 바꿀 수 있어요.</p>
     <div class="fr-pick" style="max-height:none">
       <button type="button" data-nb="read"><span class="tx"><b>빌렸거나 전자책이에요</b><br><small style="color:var(--mute)">도서관 · 친구 · 전자책 · 읽은 쪽과 독후감을 남겨요</small></span></button>
       <button type="button" data-nb="wish"><span class="tx"><b>♡ 갖고 싶어요</b><br><small style="color:var(--mute)">나중에 사거나 빌릴 책으로 담아요</small></span></button></div>
@@ -1579,10 +1584,12 @@ $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libM
 
 /* ---------- 마이 ---------- */
 function renderSet(){
+  // 책 정보 · 도서관 API 키는 운영자만 봐요. 일반 사용자에게는 서버가 대신 찾아줘요
+  $('devKeys').classList.toggle('hide', !(sbUser && isOff(sbUser.id)));
   $('profCard').innerHTML = profile
     ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
-       <div class="inrow" style="margin-top:14px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
-       ${sbUser ? '<button id="delAcct" type="button" style="margin-top:10px;border:0;background:none;color:#8793A0;font-size:12px;padding:6px 0">회원 탈퇴</button>' : sb ? '<p style="margin:12px 0 0;font-size:13px;color:var(--mute)">지금은 이 기기에만 저장 중이에요. 로그아웃 후 계정으로 로그인하면 지금 서재를 계정에 옮겨 저장해요.</p>' : ''}`
+       <div class="inrow" style="margin-top:16px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
+       ${sbUser ? '<button id="delAcct" type="button" style="margin-top:8px;border:0;background:none;color:#8793A0;font-size:12px;padding:8px 0">회원 탈퇴</button>' : sb ? '<p style="margin:16px 0 0;font-size:13px;color:var(--mute)">지금은 이 기기에만 저장 중이에요. 로그아웃 후 계정으로 로그인하면 지금 서재를 계정에 옮겨 저장해요.</p>' : ''}`
     : `<h2>둘러보는 중이에요</h2><p>닉네임을 만들면 홈에서 이름으로 불러드려요. 서재 기록은 그대로 유지돼요.</p><button class="sbtn" id="goLogin" type="button">시작하기</button>`;
   const k = getKey();
   $('keyState').className = 'state' + (k ? ' ok' : '');
@@ -1718,7 +1725,7 @@ function renderFriends(){
   $('fList').innerHTML = list.length ? `<div class="flist">${list.map(({ f, n }) => `<button class="frow" data-fr="${esc(f.code)}">${avatar(f)}
       <span class="grow" style="min-width:0"><b>${esc(f.nick)} <span>· 서재 ${f.books.length}권</span></b><small>${esc(recentLine(f))}</small></span>
       <span class="chip">같은 책 ${n}</span></button>`).join('')}</div>`
-    : `<div class="empty" style="padding:28px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `「${esc(q)}」에 맞는 친구가 없어요.<br>처음 보는 친구 코드는 서버가 없어 찾을 수 없어요. 초대 링크를 받아주세요.` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내고, 친구 링크도 받아서 열어보세요.<br><small>서로 링크를 주고받으면 둘 다 친구가 돼요</small>'}</div>`;
+    : `<div class="empty" style="padding:24px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `「${esc(q)}」에 맞는 친구가 없어요.<br>처음 보는 친구 코드는 서버가 없어 찾을 수 없어요. 초대 링크를 받아주세요.` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내고, 친구 링크도 받아서 열어보세요.<br><small>서로 링크를 주고받으면 둘 다 친구가 돼요</small>'}</div>`;
   updateReqDot();
 }
 $('fq').addEventListener('input', () => sbUser ? cloudSearch() : renderFriends());
@@ -1738,7 +1745,7 @@ $('inviteKakao').addEventListener('click', () => shareInvite(true));
 $('inviteLink').addEventListener('click', () => shareInvite(false));
 $('addFriend').addEventListener('click', () => sbUser ? cloudAddSheet() : sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
   <textarea class="inp" id="invIn" placeholder="${location.origin}/?f=…" aria-label="초대 링크"></textarea>
-  <p id="invErr" style="margin:6px 0 0;color:#C0392B;font-size:13px"></p>
+  <p id="invErr" style="margin:8px 0 0;color:#C0392B;font-size:13px"></p>
   <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="invGo">추가</button></div>`,
   s => s.querySelector('#invGo').addEventListener('click', async () => {
     try { const msg = await takeInvite(s.querySelector('#invIn').value); closeSheet(); toast(msg); renderFriends(); }
@@ -1955,12 +1962,13 @@ function renderWrite(){
   $('rwTitle').value = draft.title; setEditor(parseBody(draft.body, draft.photos));
   drawWriteBook(); drawStars(); drawPhotos(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis);
   $('rwStyle').classList.add('hide'); $('rwAa').setAttribute('aria-pressed', false); $('rwSave').textContent = '임시저장';
+  setTimeout(pubReady);
 }
 const visIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 function spine(b){ const [bg] = palOf(b || {}); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
 function drawWriteBook(){
   const b = draft.book;
-  $('rwBook').innerHTML = `${spine(b && { ...b, isbn: draft.isbn })}<span class="tx"><small>어떤 책에 대한 글인가요?</small><b>${b ? esc(b.title + (authorsOf(b) ? ' · ' + authorsOf(b) : '')) : '책을 골라주세요'}</b></span><em>${b ? '변경' : '선택'}</em>`;
+  $('rwBook').innerHTML = `${spine(b && { ...b, isbn: draft.isbn })}<span class="tx"><small>어떤 책에 대한 글인가요?</small><b>${b ? esc(b.title + (authorsOf(b) ? ' · ' + authorsOf(b) : '')) : '책을 골라 주세요'}</b></span><em>${b ? '바꾸기' : '고르기'}</em>`;
 }
 function drawStars(){
   $('rwStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button role="radio" class="${n <= draft.rating ? 'on' : ''}" aria-checked="${n === draft.rating}" aria-label="${n}점" data-star="${n}"><svg width="24" height="24" viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>`).join('');
@@ -2305,7 +2313,7 @@ function figSheet(i){
 function ulSheet(i){
   const k = i != null ? readEditor()[i] : null, hl = k ? k.hl : store.get('ulHl', true);
   sheet(`<h3>책 속 문장</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">책에서 마음에 남은 문장을 옮겨 적어주세요.</p>
-    <textarea class="inp" id="ulText" maxlength="300" placeholder="문장" aria-label="책 속 문장" style="width:100%;min-height:90px;padding:12px 14px">${esc(k?.x || '')}</textarea>
+    <textarea class="inp" id="ulText" maxlength="300" placeholder="문장" aria-label="책 속 문장" style="width:100%;min-height:90px;padding:16px">${esc(k?.x || '')}</textarea>
     <input class="inp" id="ulPage" inputmode="numeric" maxlength="5" placeholder="쪽수 (선택)" aria-label="쪽수" style="margin-top:8px;width:100%" value="${esc(k?.pg || '')}">
     <label class="ulhl"><input type="checkbox" id="ulHl" ${hl ? 'checked' : ''}><span class="mk">형광펜</span> 형광펜으로 칠하기</label>
     <div class="acts">${k ? '<button class="sbtn ghostb" id="ulDel" style="color:#C0392B">삭제</button>' : '<button class="sbtn ghostb" data-x>취소</button>'}<button class="sbtn" id="ulGo">${k ? '저장' : '넣기'}</button></div>`, s => {
@@ -2370,10 +2378,14 @@ $('rwSave').addEventListener('click', () => {
   if (!hasContent(draft)) return toast('아직 쓴 내용이 없어요');
   commit('draft'); $('rwSave').textContent = '저장됨'; toast('임시저장했어요 · 독후감 > 내 글에서 이어 쓸 수 있어요');
 });
+// 책 · 제목 · 본문 10자가 채워지기 전에는 '발행' 버튼을 흐리게 둬요 (눌러도 무엇이 빠졌는지 알려 줘요)
+const pubReady = () => { if (!draft) return; const ok = !!draft.book && !!(draft.title || '').trim() && plain(draft.body || '').length >= 10; $('rwPub').classList.toggle('off', !ok); $('rwPub').setAttribute('aria-disabled', String(!ok)); };
+$('v-rwrite').addEventListener('input', () => setTimeout(pubReady));
+$('v-rwrite').addEventListener('click', () => setTimeout(pubReady));
 $('rwPub').addEventListener('click', () => {
-  if (!draft.book) return toast('어떤 책에 대한 글인지 골라주세요');
-  if (!draft.title.trim()) return $('rwTitle').focus(), toast('제목을 입력해 주세요');
-  if (plain(draft.body).length < 10) return ED().focus(), toast('본문을 조금 더 써주세요 (10자 이상)');
+  if (!draft.book) return toast('어떤 책에 대한 글인지 골라 주세요');
+  if (!draft.title.trim()) return $('rwTitle').focus(), toast('제목을 적어 주세요');
+  if (plain(draft.body).length < 10) return ED().focus(), toast('내용을 10자 이상 적어 주세요');
   draft.title = draft.title.trim();
   const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
   const g = goalReviewDone(r);
@@ -2402,7 +2414,7 @@ function renderPost(){
   const cm = cloudC ? (pc?.list || []).map(c => ({ t: c.body, at: Date.parse(c.created_at), who: c.user_id, id: c.id, del: c.user_id === sbUser.id || p.owner === sbUser.id }))
     : (revCmts[p.key] || []).map(c => ({ ...c, who: null, del: true }));
   $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
-    <div style="display:flex;flex-direction:column;gap:14px"><h1>${esc(p.title)}</h1>
+    <div style="display:flex;flex-direction:column;gap:16px"><h1>${esc(p.title)}</h1>
       <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}${badgeHTML(postOwner(p))}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
       ${p.rating ? `<span class="st" aria-label="별점 ${p.rating}점">${'★'.repeat(p.rating)}<span style="color:#C3CDD8">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div></div>
     <div class="rp-hr"></div>
@@ -2520,7 +2532,7 @@ async function renderLibFind(){
   const b = libBook;
   const [bg] = b ? palOf(b) : ['#DCE4EE'];
   $('lfSp').style.background = bg; $('lfSp').innerHTML = b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : '';
-  $('lfTitle').textContent = b ? `${b.title}${authorsOf(b) ? ' · ' + authorsOf(b) : ''}` : '책을 골라주세요';
+  $('lfTitle').textContent = b ? `${b.title}${authorsOf(b) ? ' · ' + authorsOf(b) : ''}` : '책을 골라 주세요';
   lfHas = !!(b && (getNl() || (sb && srvLook.lib)));   // 정보나루로 찾으면 '이 책을 가진' 도서관만 나와요
   $('lfSmall').textContent = lfHas ? '이 책이 있는 도서관' : '근처 도서관';
   lfRows = []; lfSel = 0; drawLf('위치를 확인하는 중…');
@@ -2540,12 +2552,12 @@ async function renderLibFind(){
     setTimeout(() => lfMap.invalidateSize(), 50);
     lfMap.setView(lfPos, 14);
   }
-  const warn = pos ? '' : '위치 권한이 없어 서울시청 기준으로 보여드려요. ';
+  const warn = pos ? '' : '서울시청 기준이에요 · 위치를 켜면 더 가까운 곳을 보여 드려요. ';
   try {
     if ((getNl() || (sb && srvLook.lib)) && b) await findByNl(b, my, warn);
-    else if (getKey()) await findByKakao(my, warn + (b ? '정보나루 인증키를 마이에 넣으면 이 책이 있는 도서관과 대출 가능 여부를 알려드려요.' : ''));
-    else drawLf(warn + '도서관을 찾으려면 마이에서 도서관 정보나루 인증키(또는 카카오 키)를 넣어주세요.');
-  } catch (e){ if (my === lfReq) drawLf(warn + (e.message || '도서관 정보를 가져오지 못했어요')); }
+    else if (getKey()) await findByKakao(my, warn + (b ? '' : '책을 고르면 어느 도서관에서 빌릴 수 있는지도 알려 드려요.'));
+    else drawLf(warn + (b ? '지금은 이 책이 있는 도서관을 찾을 수 없어요. 잠시 뒤 다시 열어 주세요.' : '위에서 책을 고르면 그 책이 있는 도서관을 찾아 드려요.'));
+  } catch (e){ console.warn(e); if (my === lfReq) drawLf(warn + '도서관 정보를 가져오지 못했어요. 잠시 뒤 다시 열어 주세요.'); }
 }
 async function nlGet(path, params){
   if (!getNl() && sb && srvLook.lib){   // 기기에 키가 없으면 꽂다 서버가 대신 물어봐요 (12_data4lib.sql)
@@ -2695,7 +2707,7 @@ async function cloudLogin(prov){
   if (prov === 'google' && /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)){
     if (/KAKAOTALK/i.test(ua)){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here); return toast('기본 브라우저에서 Google로 다시 눌러주세요'); }
     if (/Android/i.test(ua)){ location.href = 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; return toast('Chrome에서 Google로 다시 눌러주세요'); }
-    return sheet(`<h3>Safari에서 열어주세요</h3><p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">Google은 앱 안의 브라우저에서 로그인을 막아요. 오른쪽 위 ··· 메뉴에서 <b>Safari로 열기</b>를 누르거나, 주소를 복사해 Safari에 붙여넣어 주세요.</p><button class="sbtn" id="cpUrl" style="width:100%">주소 복사</button>`,
+    return sheet(`<h3>Safari에서 열어주세요</h3><p style="margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.6">Google은 앱 안의 브라우저에서 로그인을 막아요. 오른쪽 위 ··· 메뉴에서 <b>Safari로 열기</b>를 누르거나, 주소를 복사해 Safari에 붙여넣어 주세요.</p><button class="sbtn" id="cpUrl" style="width:100%">주소 복사</button>`,
       s => s.querySelector('#cpUrl').addEventListener('click', () => navigator.clipboard?.writeText(here).then(() => toast('주소를 복사했어요'), () => toast(here))));
   }
   // 네이버는 Supabase 기본 목록에 없어서 '사용자 지정 OIDC 공급자(custom:naver)'로 연결해요
@@ -2710,9 +2722,9 @@ function emailSheet(mode = 'in'){
       <input class="inp" id="emPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="비밀번호${up ? ' (6자 이상)' : ''}" aria-label="비밀번호" minlength="6" required>
       <p id="emErr" style="margin:0;color:#C0392B;font-size:13px;min-height:18px"></p>
       <button class="sbtn" id="emGo">${up ? '가입하기' : '로그인'}</button></form>
-    <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px">
-      <button id="emSwap" style="border:0;background:none;color:var(--acc);font-weight:700;padding:6px 0">${up ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 가입하기'}</button>
-      ${up ? '' : '<button id="emReset" style="border:0;background:none;color:var(--mute);padding:6px 0">비밀번호를 잊었어요</button>'}</div>`, s => {
+    <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:13px">
+      <button id="emSwap" style="border:0;background:none;color:var(--acc);font-weight:700;padding:8px 0">${up ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 가입하기'}</button>
+      ${up ? '' : '<button id="emReset" style="border:0;background:none;color:var(--mute);padding:8px 0">비밀번호를 잊었어요</button>'}</div>`, s => {
     s.querySelector('#emAddr').focus();
     s.querySelector('#emSwap').addEventListener('click', () => emailSheet(up ? 'in' : 'up'));
     s.querySelector('#emReset')?.addEventListener('click', async () => {
@@ -2866,7 +2878,11 @@ const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const fmtD = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
 const dLeft = due => Math.round((new Date(due + 'T00:00:00') - today0()) / 864e5);
-const needLogin = (el, what) => { el.innerHTML = `<div class="need">${what}은(는) 로그인해야 쓸 수 있어요.<br><small>친구·이웃과 책을 주고받으려면 서버에 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
+// 불러오기 실패: 사용자에게는 무슨 일인지 + 어떻게 하면 되는지만, 자세한 원인은 개발자 콘솔에 남겨요
+const loadFail = (el, e) => { console.warn('불러오지 못했어요', e); el.innerHTML = '<div class="mk-empty">불러오지 못했어요<br><small>인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요</small></div>'; };
+// 가입이 필요한 화면: 무엇을 할 수 있는지 한 줄로 말하고, 가입 버튼 하나만 둬요 (조사는 받침에 맞춰요)
+const NEED_WHY = { '친구 서재': '친구 서재를 보고 빌려 달라고 할 수 있어요', '상호 대출': '빌려준 책과 반납일을 꽂다가 대신 챙겨요', '중고 마켓': '동네 사람과 책을 사고팔 수 있어요', '중고책 판매': '다 읽은 책을 올려 팔 수 있어요', '책 두께': '약속을 지킨 기록이 책 두께로 쌓여요', '결제 · 정산': '판 돈과 산 내역을 한곳에서 봐요', '안전결제': '책을 받은 뒤에 판매자에게 돈이 가요' };
+const needLogin = (el, what) => { el.innerHTML = `<div class="need"><b>${what}${josa(what.replace(/[^가-힣]+$/, ''), '은', '는')} 가입하면 쓸 수 있어요</b><small>${NEED_WHY[what] || '둘러보며 꽂은 책은 그대로 옮겨져요'}</small><button class="sbtn" onclick="location.hash='login'">가입하고 시작하기</button></div>`; };
 function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
 async function loadProfiles(ids, fresh = false, badgeOnly = false){
   const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined || !('creator_badge' in PC[id]));
@@ -2913,7 +2929,7 @@ async function renderCloudFriends(refresh = true){
   $('reqSec').innerHTML = (cf.incoming.length ? `<h2>받은 요청 <span>${cf.incoming.length}</span></h2>` + cf.incoming.map(id => `<div class="req">${avatarHTML(id)}
       <span class="grow"><b>${esc(nickOf(id))}${badgeHTML(id)}</b><small>${esc(PC[id]?.friend_code || '')}</small></span>
       <button class="mini-btn" data-crej="${id}">거절</button><button class="mini-btn pri" data-cacc="${id}">수락</button></div>`).join('') : '')
-    + (cf.outgoing.length ? `<h2 style="margin-top:6px">보낸 요청 <span style="color:var(--mute)">${cf.outgoing.length}</span></h2>` + cf.outgoing.map(id => `<div class="req">${avatarHTML(id)}
+    + (cf.outgoing.length ? `<h2 style="margin-top:8px">보낸 요청 <span style="color:var(--mute)">${cf.outgoing.length}</span></h2>` + cf.outgoing.map(id => `<div class="req">${avatarHTML(id)}
       <span class="grow"><b>${esc(nickOf(id))}${badgeHTML(id)}</b><small>수락을 기다리는 중</small></span><button class="mini-btn" data-ccan="${id}">취소</button></div>`).join('') : '')
     + '<div id="cSearch"></div>';
   const q = $('fq').value.trim().toLowerCase();
@@ -2922,7 +2938,7 @@ async function renderCloudFriends(refresh = true){
   $('fList').innerHTML = list.length ? `<div class="flist">${list.map(({ id, n }) => `<button class="frow" data-cfr="${id}">${avatarHTML(id, 40)}
       <span class="grow" style="min-width:0"><b>${esc(nickOf(id))}${badgeHTML(id)} <span>· 서재 ${(cf.books[id] || []).length}권</span></b><small>${esc(cloudRecent(cf.books[id] || []))}</small></span>
       <span class="chip">같은 책 ${n}</span></button>`).join('')}</div>`
-    : `<div class="empty" style="padding:28px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `내 친구 중에 「${esc(q)}」는 없어요` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내거나, 오른쪽 위 + 로 친구 코드를 입력하세요.'}</div>`;
+    : `<div class="empty" style="padding:24px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px">${q ? `내 친구 중에 「${esc(q)}」는 없어요` : '아직 친구가 없어요.<br>위의 초대 버튼으로 링크를 보내거나, 오른쪽 위 + 로 친구 코드를 입력하세요.'}</div>`;
   if (q.length >= 2) cloudSearch();
   updateReqDot();
 }
@@ -2939,11 +2955,11 @@ function cloudSearch(){
       : await sb.from('profiles').select('id,nick,friend_code,badge,badge_note,creator_badge,is_official').ilike('nick', `%${q.replace(/[%_]/g, '')}%`).limit(10);
     const rows = (data || []).filter(p => p.id !== sbUser.id && p.nick);
     rows.forEach(p => PC[p.id] = { ...(PC[p.id] || {}), ...p, badge: p.badge ?? null });
-    $('cSearch').innerHTML = rows.length ? `<h2 style="margin-top:6px">찾은 사람</h2>` + rows.map(p => {
+    $('cSearch').innerHTML = rows.length ? `<h2 style="margin-top:8px">찾은 사람</h2>` + rows.map(p => {
       const st = cf.friends.includes(p.id) ? '친구' : cf.outgoing.includes(p.id) ? '요청 보냄' : cf.incoming.includes(p.id) ? '' : null;
       return `<div class="req">${avatarHTML(p.id)}<span class="grow"><b>${esc(p.nick)}${badgeHTML(p.id)}</b><small>${esc(p.friend_code)}</small></span>
         ${st === null ? `<button class="mini-btn pri" data-creq="${p.id}">친구 요청</button>` : st === '' ? `<button class="mini-btn pri" data-cacc="${p.id}">수락</button>` : `<small style="color:var(--mute)">${st}</small>`}</div>`;
-    }).join('') : `<p style="margin:6px 0 0;font-size:13px;color:var(--mute)">「${esc(q)}」로 찾은 사람이 없어요. 친구 코드(BOOK-000000)로 찾으면 정확해요.</p>`;
+    }).join('') : `<p style="margin:8px 0 0;font-size:13px;color:var(--mute)">「${esc(q)}」로 찾은 사람이 없어요. 친구 코드(BOOK-000000)로 찾으면 정확해요.</p>`;
   }, 350);
 }
 async function friendAct(kind, id){
@@ -2970,7 +2986,7 @@ $('v-friends').addEventListener('click', e => {
 });
 function cloudAddSheet(prefill = ''){
   sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구의 친구 코드를 입력하세요. 친구 화면 위쪽 파란 카드에 있어요.</p>
-    <form class="inrow" id="caForm"><input class="inp" id="caIn" value="${esc(prefill)}" placeholder="BOOK-000000" autocapitalize="characters" aria-label="친구 코드"><button class="sbtn">찾기</button></form><div id="caOut" style="margin-top:12px"></div>`, s => {
+    <form class="inrow" id="caForm"><input class="inp" id="caIn" value="${esc(prefill)}" placeholder="BOOK-000000" autocapitalize="characters" aria-label="친구 코드"><button class="sbtn">찾기</button></form><div id="caOut" style="margin-top:16px"></div>`, s => {
     const go = async () => {
       const code = s.querySelector('#caIn').value.toUpperCase().replace(/\s/g, ''), out = s.querySelector('#caOut');
       if (code === myCode) return out.innerHTML = '<p style="margin:0;color:var(--mute)">내 코드예요 🙂</p>';
@@ -3056,20 +3072,20 @@ function loanSheet(lender, b, done){
     s.querySelector('#lsSeg').innerHTML = [1, 2, 3].map(w => `<button role="radio" aria-checked="${w === weeks}" data-w="${w}">${w}주</button>`).join('');
     s.querySelector('#lsDue').textContent = fmtD(addDays(today0(), weeks * 7));
   };
-  sheet(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><span style="width:44px;height:64px;flex:none">${cover(b)}</span>
-      <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><small style="color:var(--mute)">${esc(nickOf(lender))}님에게 빌려달라고 요청해요</small><b style="font-size:18px">${esc(b.title)}</b><small style="color:var(--mute)">${esc(authorsOf(b))}</small></div></div>
+  sheet(`<div style="display:flex;gap:16px;align-items:center;margin-bottom:16px"><span style="width:44px;height:64px;flex:none">${cover(b)}</span>
+      <div style="display:flex;flex-direction:column;gap:0;min-width:0"><small style="color:var(--mute)">${esc(nickOf(lender))}님에게 빌려달라고 요청해요</small><b style="font-size:18px">${esc(b.title)}</b><small style="color:var(--mute)">${esc(authorsOf(b))}</small></div></div>
     <div id="lsForm"><b style="font-size:14px">빌리는 기간</b><div class="seg" role="radiogroup" aria-label="빌리는 기간" id="lsSeg" style="margin-top:8px"></div>
-      <p style="margin:8px 0 14px;font-size:13px;color:var(--mute)">수락하면 반납 예정일 <b id="lsDue" style="color:var(--ink)"></b> (수락한 날부터 계산)<br><small>늦으면 하루 100원의 연체료가 청구돼요 · 지금은 테스트 모드라 실제 청구는 없어요</small></p>
+      <p style="margin:8px 0 16px;font-size:13px;color:var(--mute)">수락하면 반납 예정일 <b id="lsDue" style="color:var(--ink)"></b> (수락한 날부터 계산)<br><small>늦으면 하루 100원의 연체료가 청구돼요 · 지금은 테스트 모드라 실제 청구는 없어요</small></p>
       <input class="inp" id="lsMsg" maxlength="200" placeholder="메시지 (선택) 예: 주말에 카페에서 받을게요!" aria-label="메시지" style="width:100%">
-      <button class="sbtn" id="lsGo" style="width:100%;margin-top:12px">대출 요청 보내기</button></div>`, s => {
+      <button class="sbtn" id="lsGo" style="width:100%;margin-top:16px">대출 요청 보내기</button></div>`, s => {
     draw(s);
     s.querySelector('#lsSeg').addEventListener('click', e => { const w = e.target.closest('[data-w]'); if (w){ weeks = +w.dataset.w; draw(s); } });
     s.querySelector('#lsGo').addEventListener('click', async () => {
       s.querySelector('#lsGo').disabled = true;
       const { error } = await sb.from('loans').insert({ lender, borrower: sbUser.id, isbn: b.isbn, book: { title: b.title, authors: b.authors || [], cover: b.cover || '' }, weeks, message: s.querySelector('#lsMsg').value.trim() || null });
       if (error){ s.querySelector('#lsGo').disabled = false; return toast('요청하지 못했어요: ' + error.message); }
-      s.querySelector('#lsForm').innerHTML = `<div style="text-align:center;padding:12px 0"><div style="font-size:36px">📮</div><b style="font-size:17px">요청을 보냈어요</b><p style="margin:6px 0 0;color:var(--mute);font-size:14px">${esc(nickOf(lender))}님이 수락하면 대출 현황과 홈 알림에서 알려드려요</p></div>
-        <button class="sbtn" style="width:100%;margin-top:12px" onclick="location.hash='loans'">대출 현황 보기</button>`;
+      s.querySelector('#lsForm').innerHTML = `<div style="text-align:center;padding:16px 0"><div style="font-size:36px">📮</div><b style="font-size:17px">요청을 보냈어요</b><p style="margin:8px 0 0;color:var(--mute);font-size:14px">${esc(nickOf(lender))}님이 수락하면 대출 현황과 홈 알림에서 알려드려요</p></div>
+        <button class="sbtn" style="width:100%;margin-top:16px" onclick="location.hash='loans'">대출 현황 보기</button>`;
       s.querySelector('#lsForm button').addEventListener('click', closeSheet);
       loans = []; done?.();
     });
@@ -3135,9 +3151,10 @@ function allAlerts(){
 }
 const alertsN = () => allAlerts().filter(a => !seenA[a.k]).length;
 async function renderLoans(){
+  $('lnTabs').parentElement.classList.toggle('hide', !sbUser);   // 가입 전에는 빈 탭 막대를 보이지 않아요
   if (!sbUser) return needLogin($('lnList'), '상호 대출');
   $('lnList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
-  try { await loadLoans(); } catch (e){ $('lnList').innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 02_loans_market.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  try { await loadLoans(); } catch (e){ loadFail($('lnList'), e); return; }
   { // 비어 있는 탭 대신, 할 일이 있는 탭부터 열어요 (받은 요청 → 빌린 책 → 빌려준 책)
     const uid = sbUser.id, has = { requests: loans.some(l => l.lender === uid && l.status === 'requested'), borrowed: loans.some(l => l.borrower === uid), lent: loans.some(l => l.lender === uid && ['active', 'offered'].includes(l.status)) };
     if (!has[lnTab]) lnTab = ['requests', 'borrowed', 'lent'].find(k => has[k]) || lnTab; }
@@ -3231,14 +3248,14 @@ function returnSheet(l){
   const nk = nickOf(l.borrower), t = l.book?.title || '책', late = lateDays(l), tags = new Set();
   sheet(`<h3>「${esc(t)}」 반납 확인</h3>
     <p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">${late ? `약속한 날보다 <b style="color:#B42339">${late}일 늦었어요</b>. ${esc(nk)}님 책 두께 −${late * 3}쪽 · 연체료 ${(late * 100).toLocaleString('ko-KR')}원이 기록돼요.` : `약속한 날 안에 돌아왔어요. ${esc(nk)}님 책 두께 +6쪽, 내 책 두께 +2쪽이 쌓여요.`}</p>
-    <b style="display:block;margin-top:14px;font-size:14px">${esc(nk)}님에게 칭찬 남기기 <small style="font-weight:400;color:var(--mute)">선택</small></b>
+    <b style="display:block;margin-top:16px;font-size:14px">${esc(nk)}님에게 칭찬 남기기 <small style="font-weight:400;color:var(--mute)">선택</small></b>
     <div class="praise">${[['time', '약속 시간을 잘 지켜요'], ['clean', '책을 깨끗하게 돌려줬어요']].map(([k, lb]) => `<button aria-pressed="false" data-tag="${k}">${lb}</button>`).join('')}</div>
     <div class="acts"><button class="sbtn ghostb" data-x>아직이에요</button><button class="sbtn" id="rtGo">책을 돌려받았어요</button></div>`, s => {
     s.querySelector('.praise').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (!b) return; const on = !tags.has(b.dataset.tag); on ? tags.add(b.dataset.tag) : tags.delete(b.dataset.tag); b.setAttribute('aria-pressed', on); });
     s.querySelector('#rtGo').addEventListener('click', async () => {
       s.querySelector('#rtGo').disabled = true;
       const { error } = await sb.rpc('confirm_return', { lid: l.id, tags: [...tags] });
-      if (error){ s.querySelector('#rtGo').disabled = false; return toast('실패했어요: ' + (/confirm_return/.test(error.message) ? 'Supabase에서 03_trust_pay.sql을 실행해 주세요' : error.message)); }
+      if (error){ s.querySelector('#rtGo').disabled = false; console.warn(error); return toast('확인하지 못했어요 · 잠시 뒤 다시 해 주세요'); }
       closeSheet(); toast(late ? `반납을 확인했어요 · ${late}일 늦어 연체료가 기록됐어요` : '반납을 확인했어요 · 책 두께가 쌓였어요');
       loans = loans.filter(x => x !== l); if (PC[sbUser.id]) PC[sbUser.id].pages = null; drawLoans(); if (view === 'library') drawLibLoans(); if (view === 'home') drawTodo(); updateReqDot();
     });
@@ -3273,10 +3290,12 @@ async function loadMarket(){
   await loadProfiles(market.map(l => l.seller));
 }
 async function renderMarket(){
+  // 가입 전에는 '판매하기 · 내 판매 · 검색'을 보이지 않아요 (보이고 나서 "가입해야 돼요"라고 하면 앞뒤가 안 맞아요)
+  document.querySelectorAll('#mySales, #v-market .mk-sellbtn, #v-market .mk-filter').forEach(x => x.classList.toggle('hide', !sbUser));
   if (!sbUser){ $('mkChips').innerHTML = ''; return needLogin($('mkList'), '중고 마켓'); }
   drawChips();
   $('mkList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
-  try { await loadMarket(); } catch (e){ $('mkList').innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 02_loans_market.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  try { await loadMarket(); } catch (e){ loadFail($('mkList'), e); return; }
   const { count } = await sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller', sbUser.id).neq('status', 'sold');
   $('mySaleN').textContent = count || 0;
   drawMarket();
@@ -3344,7 +3363,7 @@ async function listingSheet(l){
   await loadProfiles([l.seller, ...(offers || []).map(o => o.buyer), ...(ords || []).map(o => o.buyer)]);
   const ord = (ords || []).find(o => o.status !== 'canceled');
   sheet(`${l.photos.length ? `<div class="mk-photos">${l.photos.map(p => `<img src="${esc(photoUrl(p))}" alt="책 상태 사진">`).join('')}</div>` : ''}
-    <h3 style="margin-bottom:4px">${esc(l.book.title)}</h3><small style="color:var(--mute)">${esc(authorsOf(l.book))}</small>
+    <h3 style="margin-bottom:8px">${esc(l.book.title)}</h3><small style="color:var(--mute)">${esc(authorsOf(l.book))}</small>
     <div class="kv"><span>가격</span><b>${l.price.toLocaleString('ko-KR')}원${l.offer ? ' <small style="color:var(--acc)">가격 제안 가능</small>' : ''}</b>
       <span>상태</span><span style="color:var(--ink)">${COND[l.cond][0]} · ${COND[l.cond][1]}</span>
       <span>거래</span><span style="color:var(--ink)">${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}${d != null ? ` · ${fmtKm(d)}` : ''}</span>
@@ -3352,18 +3371,18 @@ async function listingSheet(l){
       ${l.buyback && mineL ? `<span>받을 정산</span><b>${l.buyback_method === 'cash' ? `현금 ${wonN(l.payout ?? 0)}` : ptN(l.payout ?? 0)} <small style="color:var(--acc);font-weight:600">${l.buyback_method === 'cash' ? '현금 정산 90%' : '포인트 정산 105%'} · 택배비 별도</small></b>` : ''}</div>
     ${l.buyback && mineL ? '<p class="shint" style="margin:0 0 8px">구매자가 결제하면 알려 드려요. 책을 택배로 보내고 송장 번호를 적으면, 구매자가 받았다고 확인할 때(또는 보낸 뒤 7일) 포인트가 들어와요.</p>' : ''}
     ${isShop(l) && !mineL ? `<p class="refund">${REFUND}</p>` : ''}${l.buyback && !mineL ? '<p class="shint" style="margin:0 0 8px">꽂다가 회원에게 사서 파는 책이에요. 결제하면 책을 가진 회원이 바로 택배로 보내 드려요.</p>' : ''}
-    ${ord ? `<button class="req" data-ord="${ord.id}" style="width:100%;border:1px solid #9DB5EC;background:#F4F7FD;text-align:left;margin:4px 0 8px"><span class="grow"><b>${l.buyback && mineL ? '꽂다 매입 주문' : `안전결제 ${mineL ? `· ${esc(nickOf(ord.buyer))}님 구매` : '· 내 주문'}`}</b><small>${ORDER_ST[ord.status][mineL ? 1 : 0]}</small></span><small>›</small></button>`
-      : !mineL && l.status === 'on' && isShop(l) ? '<button class="sbtn" id="lsBuy" style="width:100%;margin:4px 0 4px">결제하기</button>'
-      : !mineL && l.status === 'on' ? '<p style="margin:4px 0 8px;font-size:13px;color:var(--mute);line-height:1.6">회원끼리의 안전결제는 준비 중이에요. 아래 구매 문의로 판매자와 이야기해 직거래해 주세요.</p>' : ''}
+    ${ord ? `<button class="req" data-ord="${ord.id}" style="width:100%;border:1px solid #9DB5EC;background:#F4F7FD;text-align:left;margin:8px 0 8px"><span class="grow"><b>${l.buyback && mineL ? '꽂다 매입 주문' : `안전결제 ${mineL ? `· ${esc(nickOf(ord.buyer))}님 구매` : '· 내 주문'}`}</b><small>${ORDER_ST[ord.status][mineL ? 1 : 0]}</small></span><small>›</small></button>`
+      : !mineL && l.status === 'on' && isShop(l) ? '<button class="sbtn" id="lsBuy" style="width:100%;margin:8px 0 8px">결제하기</button>'
+      : !mineL && l.status === 'on' ? '<p style="margin:8px 0 8px;font-size:13px;color:var(--mute);line-height:1.6">회원끼리의 안전결제는 준비 중이에요. 아래 구매 문의로 판매자와 이야기해 직거래해 주세요.</p>' : ''}
     ${l.note ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(l.note)}</p>` : ''}
-    <div id="lsOffers">${(offers || []).map(o => `<div class="req" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px"><small><b>${esc(nickOf(o.buyer))}</b>${o.price != null ? ` · 제안 ${o.price.toLocaleString('ko-KR')}원` : ''}</small><span style="font-size:14px">${esc(o.message)}</span>
+    <div id="lsOffers">${(offers || []).map(o => `<div class="req" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:8px"><small><b>${esc(nickOf(o.buyer))}</b>${o.price != null ? ` · 제안 ${o.price.toLocaleString('ko-KR')}원` : ''}</small><span style="font-size:14px">${esc(o.message)}</span>
       ${o.reply ? `<small style="color:var(--acc)">판매자 답장: ${esc(o.reply)}</small>` : mineL ? `<form class="inrow" data-reply="${o.id}"><input class="inp" maxlength="300" placeholder="답장 (연락 방법 등)" aria-label="답장"><button class="sbtn">답장</button></form>` : '<small style="color:var(--mute)">답장을 기다리는 중</small>'}</div>`).join('')}</div>
     ${mineL && l.buyback ? (ord ? '' : '<div class="acts"><button class="sbtn ghostb" id="lsDel" style="color:#C0392B">판매 내리기</button></div>')
       : l.buyback ? ''
       : mineL ? `<div class="acts" style="flex-wrap:wrap"><button class="sbtn ghostb" data-st="${l.status === 'reserved' ? 'on' : 'reserved'}">${l.status === 'reserved' ? '판매 중으로' : '예약 중으로'}</button><button class="sbtn ghostb" data-st="sold">판매 완료</button><button class="sbtn ghostb" id="lsDel" style="color:#C0392B">삭제</button></div>`
-      : `<form id="ofForm" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><textarea class="inp" id="ofMsg" maxlength="300" placeholder="판매자에게 보낼 메시지 · 연락 방법(오픈채팅 링크 등)을 함께 적어주세요" aria-label="구매 문의" style="font-family:inherit;font-size:15px;min-height:84px"></textarea>
+      : `<form id="ofForm" style="display:flex;flex-direction:column;gap:8px;margin-top:16px"><textarea class="inp" id="ofMsg" maxlength="300" placeholder="판매자에게 보낼 메시지 · 연락 방법(오픈채팅 링크 등)을 함께 적어주세요" aria-label="구매 문의" style="font-family:inherit;font-size:15px;min-height:84px"></textarea>
         ${l.offer ? '<input class="inp" id="ofPrice" inputmode="numeric" placeholder="제안 가격 (선택)" aria-label="제안 가격">' : ''}<button class="sbtn${!ord && l.status === 'on' ? ' ghostb' : ''}">구매 문의 보내기</button></form>`}
-    <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">안전결제를 쓰면 책을 받고 구매 확정할 때까지 대금이 보관돼요(지금은 테스트 모드). 직거래는 사람 많은 곳에서 하세요.</p>`, s => {
+    <p style="margin:8px 0 0;font-size:12px;color:var(--mute)">안전결제를 쓰면 책을 받고 구매 확정할 때까지 대금이 보관돼요(지금은 테스트 모드). 직거래는 사람 많은 곳에서 하세요.</p>`, s => {
     s.querySelector('[data-shop]')?.addEventListener('click', shopSheet);
     s.querySelector('#lsBuy')?.addEventListener('click', () => { coId = l.id; coState = null; closeSheet(); location.hash = 'checkout'; });
     s.querySelector('[data-ord]')?.addEventListener('click', () => orderSheet(ord, l));
@@ -3389,8 +3408,8 @@ async function openTrades(){
   const { data } = await sb.from('listings').select('*').eq('seller', sbUser.id).order('created_at', { ascending: false });
   const { data: of } = await sb.from('listing_offers').select('listing_id,reply').in('listing_id', (data || []).map(l => l.id));
   const cnt = id => (of || []).filter(o => o.listing_id === id && !o.reply).length;
-  sheet(`<h3>판매 · 구매 내역</h3><b style="font-size:13px;color:var(--mute)">판매</b>${(data || []).length ? `<div class="fbooks" style="border-top:0">${data.map(l => `<div data-my="${l.id}" style="cursor:pointer"><span>${esc(l.book.title)}<br><small>${l.price.toLocaleString('ko-KR')}원 · ${l.buyback ? '꽂다에 팔기 · ' : ''}${{ on: '판매 중', reserved: l.buyback ? '주문 들어옴' : '예약 중', sold: '판매 완료' }[l.status]}</small></span>${cnt(l.id) ? `<span class="tg wish">새 문의 ${cnt(l.id)}</span>` : '<small>›</small>'}</div>`).join('')}</div>` : '<p style="margin:4px 0 12px;color:var(--mute);font-size:14px">아직 올린 책이 없어요.</p>'}
-    <b style="font-size:13px;color:var(--mute)">구매</b>${buys.length ? `<div class="fbooks" style="border-top:0">${buys.map(o => `<div data-buy="${o.id}" style="cursor:pointer"><span>${esc(o.book.title)}<br><small>${(o.price + o.ship_fee).toLocaleString('ko-KR')}원 · ${ORDER_ST[o.status][0]}</small></span><small>›</small></div>`).join('')}</div>` : '<p style="margin:4px 0 0;color:var(--mute);font-size:14px">안전결제로 산 책이 없어요.</p>'}
+  sheet(`<h3>판매 · 구매 내역</h3><b style="font-size:13px;color:var(--mute)">판매</b>${(data || []).length ? `<div class="fbooks" style="border-top:0">${data.map(l => `<div data-my="${l.id}" style="cursor:pointer"><span>${esc(l.book.title)}<br><small>${l.price.toLocaleString('ko-KR')}원 · ${l.buyback ? '꽂다에 팔기 · ' : ''}${{ on: '판매 중', reserved: l.buyback ? '주문 들어옴' : '예약 중', sold: '판매 완료' }[l.status]}</small></span>${cnt(l.id) ? `<span class="tg wish">새 문의 ${cnt(l.id)}</span>` : '<small>›</small>'}</div>`).join('')}</div>` : '<p style="margin:8px 0 16px;color:var(--mute);font-size:14px">아직 올린 책이 없어요.</p>'}
+    <b style="font-size:13px;color:var(--mute)">구매</b>${buys.length ? `<div class="fbooks" style="border-top:0">${buys.map(o => `<div data-buy="${o.id}" style="cursor:pointer"><span>${esc(o.book.title)}<br><small>${(o.price + o.ship_fee).toLocaleString('ko-KR')}원 · ${ORDER_ST[o.status][0]}</small></span><small>›</small></div>`).join('')}</div>` : '<p style="margin:8px 0 0;color:var(--mute);font-size:14px">안전결제로 산 책이 없어요.</p>'}
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" onclick="location.hash='sell'">판매하기</button></div>`,
     s => s.addEventListener('click', e => { const d = e.target.closest('[data-my]'); if (d){ const l = data.find(x => x.id === d.dataset.my); PC[sbUser.id] ||= { nick: profile.nick }; listingSheet(l); }
       const bb = e.target.closest('[data-buy]'); if (bb) orderSheet(orders.find(o => o.id === bb.dataset.buy)); }));
@@ -3496,10 +3515,10 @@ let coId = '', coState = null, payFilter = 'all', trTab = 'how', orders = [], fe
 async function pointsSheet(){
   const [{ data: bal }, { data: rows }, { data: capData }] = await Promise.all([sb.rpc('my_points'), sb.from('points').select('*').eq('user_id', sbUser.id).order('created_at', { ascending: false }).limit(50), sb.rpc('my_points_usage_limit')]);
   myPts = Math.max(0, +bal || 0); const usagePct = Math.round(Number(capData ?? 0.5) * 100);
-  sheet(`<h3 style="margin-bottom:2px">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
-    <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
+  sheet(`<h3 style="margin-bottom:0">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
+    <div class="list2" style="margin-top:8px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
-    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>가입 축하</span><small>가입하고 책 3권을 꽂으면</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
+    <div class="list2" style="margin-top:8px"><div><span class="tx"><span>가입 축하</span><small>가입하고 책 3권을 꽂으면</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
       <div><span class="tx"><span>공개 독서록 작성</span><small>공개 게시 · 200자 이상 · 책당 1회</small></span><span class="v" style="color:var(--acc)">+500P</span></div>
       <div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
       <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
@@ -3616,7 +3635,7 @@ async function renderTrust(){
   if (!box.children.length || box.querySelector('.need')) box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
   const uid = sbUser.id;
   const [ev, pr] = await Promise.all([sb.from('trust_events').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(50), sb.from('praises').select('tag').eq('to_user', uid), loadProfiles([uid], true)]);
-  if (ev.error){ box.innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(ev.error.message)}<br>Supabase에서 03_trust_pay.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  if (ev.error){ loadFail(box, ev.error); return; }
   await loadProfiles(ev.data.map(x => x.other));
   if (view !== 'trust') return;
   const p = PC[uid]?.pages ?? 100, pct = x => Math.max(0, Math.min(100, (x - 100) / 700 * 100));
@@ -3630,8 +3649,8 @@ async function renderTrust(){
   }[trTab];
   box.innerHTML = `<div class="tr-card">
       <div class="tr-top"><div class="tr-stack" aria-hidden="true"><span style="height:10px;background:#C9D3DF"></span><span style="height:14px;background:#A9C4CF;width:96%"></span><span style="height:${Math.round(14 + pct(p) * .4)}px;background:var(--acc);border-radius:3px 8px 8px 3px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)"></span></div>
-        <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:var(--mute)">${esc(profile?.nick || '나')}님의 책 두께</span><span class="tr-num">${p}<small>쪽</small></span></div>
-        <span class="bdg" style="margin-left:auto;background:#DDE7FA;color:#1D3F8F;font-size:13px;padding:4px 10px">${tierOf(p)}</span></div>
+        <div style="display:flex;flex-direction:column;gap:0"><span style="font-size:13px;color:var(--mute)">${esc(profile?.nick || '나')}님의 책 두께</span><span class="tr-num">${p}<small>쪽</small></span></div>
+        <span class="bdg" style="margin-left:auto;background:#DDE7FA;color:#1D3F8F;font-size:13px;padding:0 8px">${tierOf(p)}</span></div>
       <div><div class="tr-bar"><i style="width:${pct(p)}%"></i>${[150, 400, 700].map(x => `<b style="left:${pct(x)}%"></b>`).join('')}</div>
         <div class="tr-lbl"><span style="left:${pct(150)}%">단행본 150</span><span style="left:${pct(400)}%">양장본 400</span><span style="right:0">전집 700</span></div></div>
       <p class="tr-msg">${next ? `${next[1]}까지 <b style="color:var(--acc)">${next[0] - p}쪽</b> 남았어요. 약속한 날 반납하고 좋은 거래를 이어가 보세요.` : '가장 두꺼운 전집이에요! 지금처럼 약속을 지켜 주세요.'}</p></div>
@@ -3647,7 +3666,7 @@ async function renderPay(){
   const box = $('payBody');
   if (!sbUser) return needLogin(box, '결제 · 정산');
   if (!box.querySelector('.pay-hero')) box.innerHTML = '<div class="mk-empty">불러오는 중…</div>';
-  try { await loadOrders(); } catch (e){ box.innerHTML = `<div class="mk-empty">불러오지 못했어요<br><small>${esc(e.message || '')}<br>Supabase에서 03_trust_pay.sql을 실행했는지 확인해 주세요</small></div>`; return; }
+  try { await loadOrders(); } catch (e){ loadFail(box, e); return; }
   if (view === 'pay') drawPay();
 }
 function drawPay(){
@@ -3670,9 +3689,9 @@ function drawPay(){
   const shown = list.filter(r => payFilter === 'all' || r.kind === payFilter);
   const off = isOff(uid), sells = orders.some(o => o.seller === uid && !o.buyback);
   $('payBody').innerHTML = `${TOSS_CK.startsWith('test_') ? TOSS_TEST : ''}
-    ${off ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:4px"><small>꽂다 공식 판매 · 정산 예정</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">토스페이먼츠가 정산 주기에 맞춰 사업자 정산 계좌로 입금해요</small></div>
+    ${off ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:8px"><small>꽂다 공식 판매 · 정산 예정</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">토스페이먼츠가 정산 주기에 맞춰 사업자 정산 계좌로 입금해요</small></div>
       <a class="pay-acct" href="https://app.tosspayments.com" target="_blank" rel="noopener" style="color:#fff"><span>토스페이먼츠 상점 관리자에서 정산 확인</span><span aria-hidden="true">›</span></a></div>`
-    : sells ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:4px"><small>정산 예정 금액 (테스트)</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">회원 간 안전결제는 준비 중이라 실제 입금은 없어요</small></div>
+    : sells ? `<div class="pay-hero"><div style="display:flex;flex-direction:column;gap:8px"><small>정산 예정 금액 (테스트)</small><span class="amt">${wonN(pendingSettle())}</span><small style="font-size:12px">회원 간 안전결제는 준비 중이라 실제 입금은 없어요</small></div>
       <div class="pay-acct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg>
         <span>${payAcct ? `정산 계좌 ${esc(payAcct.bank)} ••••${esc(payAcct.last4)}` : '정산 계좌를 등록해 주세요'}</span><button type="button" id="acctBtn">${payAcct ? '변경' : '등록'}</button></div></div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">내역</h2><div class="fl" id="payFl">${[['all', '전체'], ['pay', '결제'], ['settle', '정산']].map(([k, l]) => `<button aria-pressed="${payFilter === k}" data-pf="${k}">${l}</button>`).join('')}</div></div>
@@ -3685,7 +3704,7 @@ $('payBody').addEventListener('click', e => {
   const f = e.target.closest('[data-pf]'); if (f){ payFilter = f.dataset.pf; return drawPay(); }
   if (e.target.closest('#addPm')) return toast('결제대행사(PG)를 연결하면 카드·간편결제를 등록할 수 있어요');
   const o = e.target.closest('[data-oid]'); if (o) return orderSheet(orders.find(x => x.id === o.dataset.oid));
-  if (e.target.closest('#acctBtn')) sheet(`<h3>정산 계좌</h3><p style="margin:0 0 10px;color:var(--mute);font-size:14px">은행 이름과 계좌번호 끝 4자리만 저장해요. 테스트 모드라 실제 입금은 없어요.</p>
+  if (e.target.closest('#acctBtn')) sheet(`<h3>정산 계좌</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">은행 이름과 계좌번호 끝 4자리만 저장해요. 테스트 모드라 실제 입금은 없어요.</p>
     <form id="acctForm" style="display:flex;flex-direction:column;gap:8px"><input class="inp" id="acBank" maxlength="20" placeholder="은행 (예: 카카오뱅크)" value="${esc(payAcct?.bank || '')}" aria-label="은행">
       <input class="inp" id="acLast" inputmode="numeric" maxlength="4" placeholder="계좌번호 끝 4자리" value="${esc(payAcct?.last4 || '')}" aria-label="계좌번호 끝 4자리"><button class="sbtn">저장</button></form>`, s =>
     s.querySelector('#acctForm').addEventListener('submit', async ev => {
@@ -3707,7 +3726,7 @@ function orderSheet(o, l){
   const amt = buyer ? `${wonN(paidOf(o))}${o.points_used ? ` <small style="color:var(--mute);font-weight:400">포인트 ${ptN(o.points_used)} 사용</small>` : ''}`
     : bb ? `${bbAmt(o)} <small style="color:var(--mute);font-weight:400">${bbSub(o)}</small>`
     : `${wonN(netOf(o))}${feeOf(o) ? ` <small style="color:var(--mute);font-weight:400">수수료 ${wonN(feeOf(o))}</small>` : ''}`;
-  sheet(`<h3 style="margin-bottom:4px">「${esc(t)}」 ${bb && !buyer ? '꽂다 매입 주문' : o.method === 'toss' ? '주문' : '안전결제'}</h3><small style="color:var(--mute)">${st}</small>
+  sheet(`<h3 style="margin-bottom:8px">「${esc(t)}」 ${bb && !buyer ? '꽂다 매입 주문' : o.method === 'toss' ? '주문' : '안전결제'}</h3><small style="color:var(--mute)">${st}</small>
     <div class="kv"><span>${buyer ? '판매자' : '구매자'}</span><span style="color:var(--ink)">${bb ? (buyer ? '꽂다' : '꽂다 고객') : `${esc(nickOf(other))}${PC[other]?.pages != null ? ` · 책 두께 ${pagesB(other)}` : ''}`}</span>
       <span>받는 방법</span><span style="color:var(--ink)">${o.way === 'ship' ? '택배' : '직거래'}</span>
       ${o.address && !buyer ? `<span>배송지</span><span style="color:var(--ink);white-space:pre-wrap">${esc(o.address)}</span>` : ''}
@@ -3715,16 +3734,16 @@ function orderSheet(o, l){
       <span>${buyer ? '결제 금액' : bb ? (o.payout_status === 'paid' ? '받은 포인트' : '받을 포인트') : o.status === 'confirmed' ? '정산 금액' : '정산 예정'}</span><b>${amt}</b>
       <span>결제일</span><span style="color:var(--ink)">${mdShort(o.paid_at || o.created_at)} · ${esc(o.pay_method || METHOD[o.method] || '결제')}${o.test ? ' (테스트)' : ''}</span>
       ${o.receipt_url ? `<span>영수증</span><a href="${esc(o.receipt_url)}" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:underline">영수증 보기</a>` : ''}</div>
-    ${canConfirm ? `<b style="display:block;margin-top:10px;font-size:14px">책을 받았다면 칭찬을 남겨 주세요 <small style="font-weight:400;color:var(--mute)">선택</small></b>
+    ${canConfirm ? `<b style="display:block;margin-top:8px;font-size:14px">책을 받았다면 칭찬을 남겨 주세요 <small style="font-weight:400;color:var(--mute)">선택</small></b>
       <div class="praise">${['time', 'asdesc', 'pack'].map(k => `<button aria-pressed="false" data-tag="${k}">${PRAISE[k]}</button>`).join('')}</div>
       <small style="color:var(--mute)">칭찬을 남기면 ${bb ? '책을 보낸 회원' : '판매자'} 책 두께에 +4쪽이 쌓여요</small>` : ''}
-    ${bb && !buyer && o.status === 'paid' ? `<b style="display:block;margin-top:10px;font-size:14px">택배로 보내고 송장 번호를 적어 주세요</b>
-      <input class="inp" id="odShip" maxlength="40" placeholder="택배사 · 송장 번호 (예: CJ대한통운 1234-5678-9012)" aria-label="송장 번호" style="margin-top:6px">
-      <small style="color:var(--mute);display:block;margin-top:4px">3일 안에 보내 주세요. 보내는 사람 이름은 '꽂다'로 적어도 돼요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요.</small>` : ''}
+    ${bb && !buyer && o.status === 'paid' ? `<b style="display:block;margin-top:8px;font-size:14px">택배로 보내고 송장 번호를 적어 주세요</b>
+      <input class="inp" id="odShip" maxlength="40" placeholder="택배사 · 송장 번호 (예: CJ대한통운 1234-5678-9012)" aria-label="송장 번호" style="margin-top:8px">
+      <small style="color:var(--mute);display:block;margin-top:8px">3일 안에 보내 주세요. 보내는 사람 이름은 '꽂다'로 적어도 돼요. 구매자가 받았다고 확인하거나 보낸 뒤 7일이 지나면 포인트가 들어와요.</small>` : ''}
     <div class="acts" style="flex-wrap:wrap">${o.status === 'paid' ? '<button class="sbtn ghostb" id="odCancel" style="color:#C0392B">주문 취소</button>' : ''}
       ${!buyer && o.status === 'paid' ? `<button class="sbtn" id="odSend">${o.way === 'ship' ? '택배로 보냈어요' : '직접 전달했어요'}</button>` : ''}
       ${canConfirm ? '<button class="sbtn" id="odOk">구매 확정</button>' : ''}${!canConfirm && !(o.status === 'paid') ? '<button class="sbtn ghostb" data-x>닫기</button>' : ''}</div>
-    <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">연락은 판매글의 구매 문의로 주고받아요. ${o.method === 'toss' ? '취소하면 결제한 수단으로 환불돼요.' : '연습용(테스트) 주문이라 실제 돈은 오가지 않았어요.'}</p>`, s => {
+    <p style="margin:8px 0 0;font-size:12px;color:var(--mute)">연락은 판매글의 구매 문의로 주고받아요. ${o.method === 'toss' ? '취소하면 결제한 수단으로 환불돼요.' : '연습용(테스트) 주문이라 실제 돈은 오가지 않았어요.'}</p>`, s => {
     s.querySelector('.praise')?.addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (!b) return; const on = !tags.has(b.dataset.tag); on ? tags.add(b.dataset.tag) : tags.delete(b.dataset.tag); b.setAttribute('aria-pressed', on); });
     const act = (id, fn, args, msg) => s.querySelector(id)?.addEventListener('click', async ev => {
       const btn = ev.currentTarget; btn.disabled = true;
@@ -3775,7 +3794,7 @@ function drawCheckout(){
     $('coMain').innerHTML = `<div class="co-done"><span class="ck"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1D3F8F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <b style="font-size:20px">결제가 완료됐어요</b><span style="font-size:14px;line-height:1.6;color:var(--mute)">${wonN(total)}을 결제대행사(PG)가 안전하게 보관하고 있어요.<br>책을 받고 '구매 확정'을 누르면 판매자에게 전달돼요.</span>
       ${coState.receipt ? `<a href="${esc(coState.receipt)}" target="_blank" rel="noopener" style="margin-top:8px;font-size:14px;color:var(--acc);text-decoration:underline">영수증 보기</a>` : ''}
-      ${coState.test !== false ? '<small style="color:#7A4A0C;margin-top:6px">테스트 결제라 실제 돈은 나가지 않았어요</small>' : ''}</div>`;
+      ${coState.test !== false ? '<small style="color:#7A4A0C;margin-top:8px">테스트 결제라 실제 돈은 나가지 않았어요</small>' : ''}</div>`;
     $('coFoot').className = 'co-foot two';
     $('coFoot').innerHTML = '<a class="gh" href="#pay">결제 내역</a><a class="dk" href="#market">마켓으로</a>';
     return;
@@ -3783,7 +3802,7 @@ function drawCheckout(){
   $('coFoot').className = 'co-foot';
   $('coMain').innerHTML = `${TOSS_CK.startsWith('test_') ? TOSS_TEST : ''}
     <div class="co-item"><span class="sp" style="background:${palOf({ ...l.book, isbn: l.isbn })[0]};border-radius:2px 6px 6px 2px;box-shadow:inset 4px 0 0 rgba(0,0,0,.12)"></span>
-      <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="tg ${l.cond}" style="align-self:flex-start">상태 ${COND[l.cond][0]}</span><b style="font-size:16px">${esc(l.book.title)}</b>
+      <div style="display:flex;flex-direction:column;gap:0;min-width:0"><span class="tg ${l.cond}" style="align-self:flex-start">상태 ${COND[l.cond][0]}</span><b style="font-size:16px">${esc(l.book.title)}</b>
         <small style="color:var(--mute)">${isShop(l) ? shopWho(l) : `${esc(nickOf(l.seller))} ${pagesB(l.seller)}${d != null ? ' · ' + fmtKm(d) : ''}`}</small></div></div>
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">받는 방법</b>
       ${l.buyback ? '' : `<div class="seg" role="radiogroup" aria-label="받는 방법" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['meet', '직거래', l.meet], ['ship', '택배', l.ship]].map(([k, lb, ok]) => `<button role="radio" aria-checked="${way === k}" data-way="${k}" ${ok ? '' : 'aria-disabled="true" style="opacity:.4"'}>${lb}</button>`).join('')}</div>`}
@@ -3791,7 +3810,7 @@ function drawCheckout(){
     ${isShop(l) && coState.pts > 0 ? `<button type="button" class="sw" role="switch" aria-checked="${!!coState.usePts}" id="coPts" style="width:100%;justify-content:space-between">포인트 쓰기 <small style="color:var(--mute);font-weight:400">보유 ${ptN(coState.pts)} · 결제 금액의 ${Math.round((coState.usageLimit ?? PT_MAX)*100)}%까지</small><i aria-hidden="true"></i></button>` : ''}
     <div class="co-sum"><div><span>상품 금액</span><span>${wonN(l.price)}</span></div><div><span>배송비</span><span>${wonN(ship)}</span></div>${ptUse ? `<div><span>포인트</span><span style="color:var(--acc)">−${wonN(ptUse)}</span></div>` : ''}<div><span>결제 수수료</span><span>0원</span></div><hr>
       <div><b>총 결제 금액</b><b style="font-size:20px;color:var(--acc)">${wonN(total)}</b></div></div>
-    <div style="display:flex;flex-direction:column;gap:8px;padding:2px 4px"><b style="font-size:13px;color:#334155">안전결제는 이렇게 진행돼요</b>
+    <div style="display:flex;flex-direction:column;gap:8px;padding:0 8px"><b style="font-size:13px;color:#334155">안전결제는 이렇게 진행돼요</b>
       <div class="co-steps"><span><b>1 결제</b><br>결제대행사가 보관해요</span><span><b>2 책 받기</b><br>상태를 확인해요</span><span><b>3 구매 확정</b><br>판매자에게 전달돼요</span></div></div>
     ${isShop(l) ? `<p class="refund">${REFUND}</p><p class="shopinfo" style="margin:0">${shopLine()}</p>` : ''}`;
   $('coFoot').innerHTML = `<button type="button" id="coPay" disabled>결제 수단을 불러오는 중…</button>`;
@@ -3829,7 +3848,7 @@ $('coFoot').addEventListener('click', async e => {
   b.disabled = true; b.textContent = '결제창을 여는 중…';
   const want = coState.usePts ? Math.min(coState.pts || 0, Math.floor((coState.l.price + (coState.way === 'ship' ? SHIP_FEE : 0)) * (coState.usageLimit ?? PT_MAX))) : 0;
   const { data: od, error } = await sb.rpc('start_order', { lid: coState.l.id, way: coState.way, addr: coState.way === 'ship' ? coState.addr.trim() : null, ...(want ? { p_points: want } : {}) });
-  if (error){ b.disabled = false; b.textContent = '다시 결제하기'; return toast('주문을 만들지 못했어요: ' + (/start_order/.test(error.message) ? 'Supabase에서 18_toss.sql을 실행해 주세요' : error.message)); }
+  if (error){ b.disabled = false; b.textContent = '다시 결제하기'; console.warn(error); return toast('주문을 만들지 못했어요 · 잠시 뒤 다시 해 주세요'); }
   const back = location.origin + location.pathname;
   try {
     await tossW.setAmount({ currency: 'KRW', value: od.amount });   // 금액은 서버가 정한 값으로
@@ -3949,7 +3968,7 @@ $('saseoRows').addEventListener('click', async e => {
   const t = e.target.closest('[data-sas]'); if (!t) return;
   const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
   const own = b.isbn && findBook(b.isbn); if (own) return openResult(own, true);
-  if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 6px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+  if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   openResult(book, false);
   try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'desc', 'title', 'authors'].includes(k)) book[k] = v; if (!book.desc && full.desc) book.desc = full.desc; renderResult(); } } catch {}
@@ -3963,7 +3982,7 @@ let grp = { list: [], at: 0, loading: null, off: false, sel: store.get('grpSel',
 const gCur = () => grp.list.find(g => g.id === grp.sel) || null;
 const gData = () => grp.d[grp.sel] || null;
 const isLead = g => g?.role === 'teacher';
-const gNeedLogin = box => { box.innerHTML = `<div class="need">모임·수업은 로그인해야 쓸 수 있어요.<br><small>숙제, 질문, 독서록 첨삭을 함께하려면 계정이 필요해요.</small><br><br><button class="sbtn" onclick="location.hash='login'">로그인하러 가기</button></div>`; };
+const gNeedLogin = box => { box.innerHTML = `<div class="need"><b>모임 · 수업은 가입하면 쓸 수 있어요</b><small>숙제, 질문, 독서록 첨삭을 친구 · 선생님과 함께해요</small><button class="sbtn" onclick="location.hash='login'">가입하고 시작하기</button></div>`; };
 async function loadGroups(force){
   if (!sbUser) return;
   if (grp.loading) return grp.loading;
@@ -4049,7 +4068,7 @@ function renderGroups(){
   const box = $('grpBody');
   if (!sbUser) return gNeedLogin(box);
   if (!grp.at){ box.innerHTML = '<div class="mk-empty">불러오는 중…</div>'; loadGroups().then(() => view === 'groups' && renderGroups()); return; }
-  if (grp.off) { box.innerHTML = '<div class="mk-empty">모임·수업 기능을 준비하고 있어요.<br><small>Supabase에서 13_groups.sql을 실행하면 켜져요.</small></div>'; return; }
+  if (grp.off) { box.innerHTML = '<div class="mk-empty">모임 · 수업은 곧 열려요<br><small>열리면 홈에서 알려 드릴게요</small></div>'; return; }
   loadGroups().then(() => view === 'groups' && grp.at && drawGroups());
   drawGroups();
 }
@@ -4093,8 +4112,8 @@ function studentHTML(g, d){
 function teacherHTML(g, d){
   const K = KINDS[g.kind], a = d.a, mem = d.members.filter(m => m.role !== 'teacher');
   const head = `<div class="ghead2"><div><h1>${esc(g.name)} <span class="rolebdg t">${K.lead}</span></h1><span>${K.mem} ${mem.length}명 · 초대 코드 <button type="button" class="codebtn" data-gcode>${esc(g.code)}</button>${gBooksN(d) ? ` · <button type="button" class="codebtn" data-gbooks>책 ${gBooksN(d)}권</button>` : ''}</span></div></div>` + gAssignTabs(g, d);
-  if (!a) return head + `<div class="gcard2"><p class="gsub" style="margin:0 0 12px">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. 첫 ${g.kind === 'class' ? '숙제를' : '분량을'} 내 보세요.</p><a class="sbtn gfull" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
-    <div class="gcard2"><b style="font-size:15px">${K.mem}을 초대하세요</b><p class="gsub" style="margin:4px 0 10px">초대 코드 <b>${esc(g.code)}</b>를 알려주면 커뮤니티 → 모임·수업 → 코드로 참여에서 들어올 수 있어요.</p><button class="sbtn ghostb gfull" data-gcode>초대 코드 공유하기</button></div>`;
+  if (!a) return head + `<div class="gcard2"><p class="gsub" style="margin:0 0 16px">아직 ${g.kind === 'class' ? '숙제가' : '함께 읽을 분량이'} 없어요. 첫 ${g.kind === 'class' ? '숙제를' : '분량을'} 내 보세요.</p><a class="sbtn gfull" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
+    <div class="gcard2"><b style="font-size:15px">${K.mem}을 초대하세요</b><p class="gsub" style="margin:8px 0 8px">초대 코드 <b>${esc(g.code)}</b>를 알려주면 커뮤니티 → 모임·수업 → 코드로 참여에서 들어올 수 있어요.</p><button class="sbtn ghostb gfull" data-gcode>초대 코드 공유하기</button></div>`;
   const due = gDue(a), span = a.to_page;
   const doneN = mem.filter(m => gPageOf(d, m.user_id) >= a.to_page).length;
   const logsA = d.logs.filter(l => l.assignment_id === a.id), waitN = logsA.filter(l => l.status === 'wait').length;
@@ -4108,7 +4127,7 @@ function teacherHTML(g, d){
     }
     const st = !lg ? '미제출' : lg.status === 'wait' ? `제출${lg.revision > 1 ? `(${lg.revision}차)` : ''} · 첨삭 대기` : lg.status === 'revise' ? '고쳐 오기 요청함' : '첨삭 완료';
     return `<div class="trow">${avatarHTML(uid, 36)}<div class="m"><b>${esc(nm)}</b><small>${st}</small></div>${lg?.status === 'wait' ? `<button type="button" class="sbtn sm" data-glog-view="${esc(lg.id)}">첨삭하기</button>` : lg ? `<button type="button" class="chip2 gray" data-glog-view="${esc(lg.id)}">${lg.status === 'done' ? '돌려줌' : '요청함'}</button>` : a.log_len ? `<button type="button" class="nud" data-gnudge="${esc(uid)}" data-k="log" ${nudged ? 'disabled' : ''}>${nudged ? '보냄' : '제출 알림'}</button>` : ''}</div>`;
-  }).join('') || `<p class="gsub" style="padding:14px 0;margin:0">아직 ${K.mem}이 없어요. 초대 코드 <b>${esc(g.code)}</b>를 알려주세요.</p>`;
+  }).join('') || `<p class="gsub" style="padding:16px 0;margin:0">아직 ${K.mem}이 없어요. 초대 코드 <b>${esc(g.code)}</b>를 알려주세요.</p>`;
   return head + `<div class="gcard2">
     <div class="ghw"><b>${a.week}주차 ${g.kind === 'class' ? '숙제' : '함께 읽기'} · <span class="dl${due.over ? ' over' : ''}">${due.dl}</span></b><a class="sbtn sm" href="#gassign">+ 새 ${g.kind === 'class' ? '숙제' : '분량'}</a></div>
     <div class="gbook2">${gMini(a.book)}<div><b>『${esc(gBookTitle(a))}』 ${a.from_page}~${a.to_page}쪽</b><span>${due.text}</span></div></div>
@@ -4127,7 +4146,7 @@ async function gSetPage(n){
 }
 function gJoinSheet(){
   sheet(`<h3>모임·수업 참여하기</h3><form class="inrow" id="gjForm"><input class="inp" id="gjIn" placeholder="초대 코드 (예: KK-1234)" aria-label="초대 코드" autocomplete="off" style="text-transform:uppercase"><button class="sbtn">참여</button></form>
-    <p class="gsub" style="margin:14px 0 6px"><b>누구나 찾아서 들어올 수 있는 모임</b></p><form class="inrow" id="goForm"><input class="inp" id="goIn" placeholder="모임 이름으로 찾기" aria-label="공개 모임 찾기"><button class="sbtn ghostb">찾기</button></form><div id="goOut"></div>`, s => {
+    <p class="gsub" style="margin:16px 0 8px"><b>누구나 찾아서 들어올 수 있는 모임</b></p><form class="inrow" id="goForm"><input class="inp" id="goIn" placeholder="모임 이름으로 찾기" aria-label="공개 모임 찾기"><button class="sbtn ghostb">찾기</button></form><div id="goOut"></div>`, s => {
     s.querySelector('#gjIn').focus();
     const joined = async gid => { closeSheet(); grp.sel = gid; store.set('grpSel', gid); await loadGroups(true); toast('참여했어요!'); if (view === 'groups') renderGroups(); else location.hash = 'groups'; };
     s.querySelector('#gjForm').addEventListener('submit', async e => { e.preventDefault(); const c = s.querySelector('#gjIn').value.trim(); if (!c) return;
@@ -4188,7 +4207,7 @@ function renderGCreate(){
     <div class="grole"><b>${KINDS[k.kind].lead}</b><span>${k.kind === 'class' ? '개설하면 내가 교사가 돼요' : '개설하면 내가 모임장(교사 권한)이 돼요'}</span>
       <ul><li>숙제 분량(쪽수)과 기한 정하기</li><li>${k.kind === 'class' ? '독서록 첨삭하고 돌려주기' : '모임원 독서록 읽고 의견 남기기'}</li><li>질문 고정하고 답변 달기</li><li>참여자 초대 · 내보내기</li></ul></div>
     <label>참여 방법</label><div class="seg2">${[['code', '초대 코드로만'], ['open', '누구나 찾아서']].map(([id, l]) => `<button type="button" data-gj="${id}" aria-selected="${k.join === id}">${l}</button>`).join('')}</div>
-    <button class="sbtn gfull" id="gcGo" style="margin-top:18px">개설하고 초대 코드 받기</button></div>`;
+    <button class="sbtn gfull" id="gcGo" style="margin-top:16px">개설하고 초대 코드 받기</button></div>`;
 }
 $('gcBody').addEventListener('input', e => { if (e.target.id === 'gcName') gcDraft.name = e.target.value; });
 $('gcBody').addEventListener('click', async e => {
@@ -4201,19 +4220,19 @@ $('gcBody').addEventListener('click', async e => {
     e.target.disabled = true;
     const { data, error } = await sb.rpc('create_group', { p_kind: gcDraft.kind, p_name: name, p_join: gcDraft.join, p_book: book });
     e.target.disabled = false;
-    if (error) return toast(/create_group|PGRST20/.test(error.message + error.code) ? 'Supabase에서 13_groups.sql을 먼저 실행해 주세요' : error.message);
+    if (error){ console.warn(error); return toast(/create_group|PGRST20/.test(error.message + error.code) ? '모임 · 수업은 곧 열려요' : '만들지 못했어요 · 잠시 뒤 다시 해 주세요'); }
     gcDraft = null; grp.sel = data; store.set('grpSel', data); await loadGroups(true);
     location.hash = 'groups'; setTimeout(() => { const g = gCur(); if (g) gCodeSheet(g); }, 300);
   }
 });
 function gBookSheet(pick){   // 서재 책 + 검색으로 책 고르기
   const mine = lib.filter(b => b.status !== 'done').slice(0, 30);
-  sheet(`<h3>책 고르기</h3><form id="gbsF" class="inrow"><input class="inp" id="gbsI" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gbsO">${mine.length ? `<p class="gsub" style="margin:10px 0 4px">내 서재</p><div class="cands">${mine.map((b, i) => `<button class="cand" data-gb="m${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}</small></span></button>`).join('')}</div>` : ''}</div>`, s => {
+  sheet(`<h3>책 고르기</h3><form id="gbsF" class="inrow"><input class="inp" id="gbsI" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gbsO">${mine.length ? `<p class="gsub" style="margin:8px 0 8px">내 서재</p><div class="cands">${mine.map((b, i) => `<button class="cand" data-gb="m${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(authorsOf(b))}</small></span></button>`).join('')}</div>` : ''}</div>`, s => {
     let list = [];
     s.querySelector('#gbsF').addEventListener('submit', async e => { e.preventDefault(); const q = s.querySelector('#gbsI').value.trim(); if (!q) return;
-      s.querySelector('#gbsO').innerHTML = '<p class="gsub" style="margin:10px 0 0">찾는 중…</p>';
+      s.querySelector('#gbsO').innerHTML = '<p class="gsub" style="margin:8px 0 0">찾는 중…</p>';
       const isbn = normalize(q); list = isbn ? [(await lookup(isbn).catch(() => ({}))).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q);
-      s.querySelector('#gbsO').innerHTML = list.length ? `<div class="cands">${list.map((b, i) => `<button class="cand" data-gb="s${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>` : '<p class="gsub" style="margin:10px 0 0">검색 결과가 없어요.</p>'; });
+      s.querySelector('#gbsO').innerHTML = list.length ? `<div class="cands">${list.map((b, i) => `<button class="cand" data-gb="s${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>` : '<p class="gsub" style="margin:8px 0 0">검색 결과가 없어요.</p>'; });
     s.querySelector('#gbsO').addEventListener('click', e => { const t = e.target.closest('[data-gb]'); if (!t) return; const id = t.dataset.gb; const b = id[0] === 'm' ? mine[+id.slice(1)] : list[+id.slice(1)]; closeSheet(); pick(b);
       if (b && !b.pages) fromSeoji(b.isbn).then(r => { if (r?.pages){ b.pages = r.pages; } }).catch(() => {}); });
   });
@@ -4240,7 +4259,7 @@ function renderGAssign(){
   box.innerHTML = `<div class="gform2">
     <div class="garow"><div><small>${esc(g.name)} · ${(d?.assigns.length || 0) + 1}주차</small><button type="button" class="gbookpick slim" id="gaBook">${k.book ? `${gMini(k.book)}<span><b>${esc(gBookTitle({ book: k.book }))}</b><small>${esc(authorsOf(k.book))}${k.book.pages ? ` · ${k.book.pages}쪽` : ''}</small></span><em>변경</em>` : '<span><b>책 고르기</b></span><em>선택</em>'}</button></div>${k.from > 1 ? `<span class="chip2 gray">이 책 지난 분량 ~${k.from - 1}쪽</span>` : last ? '<span class="chip2 gray">새 책</span>' : ''}</div>
     <label>읽을 쪽수</label><div class="gpgs">${[['from', '시작 쪽'], ['to', '끝 쪽']].map(([id, l]) => `<div><small>${l}</small><div class="pm"><button type="button" data-ga="${id}:-5">−</button><button type="button" class="v" data-gaset="${id}">${k[id]}</button><button type="button" data-ga="${id}:5">+</button></div></div>`).join('<span class="tilde">~</span>')}</div>
-    <p class="gsub" style="margin:6px 0 0">총 ${span}쪽 · 기한까지 하루 약 ${Math.ceil(span / dues[k.due])}쪽</p>
+    <p class="gsub" style="margin:8px 0 0">총 ${span}쪽 · 기한까지 하루 약 ${Math.ceil(span / dues[k.due])}쪽</p>
     <label>기한</label><div class="gdues">${dues.map((n, i) => `<button type="button" data-gad="${i}" aria-pressed="${k.due === i}"><b>${n === 7 ? '1주' : n === 14 ? '2주' : n + '일'} 뒤</b><small>${dd(addDays(today0(), n))}</small></button>`).join('')}</div>
     <div class="chips" style="margin-top:8px">${['밤 9시', '밤 11시 59분'].map((l, i) => `<button type="button" data-gat="${i}" aria-pressed="${k.time === i}">${l}</button>`).join('')}</div>
     <label>함께 낼 과제</label>
@@ -4288,7 +4307,7 @@ function renderGQ(){
   $('gqSub').textContent = `『${gBookTitle(a)}』 ${a.week}주차 · ${a.from_page}~${a.to_page}쪽`;
   const leadIds = new Set(d.members.filter(m => m.role === 'teacher').map(m => m.user_id));
   const qs = d.qs.filter(q => gqFilter === 'all' || (gqFilter === 'mine' ? q.user_id === sbUser.id : leadIds.has(q.user_id) || q.answer)).sort((x, y) => (y.pinned - x.pinned) || (new Date(x.created_at) - new Date(y.created_at)));
-  box.innerHTML = `<div class="chips" style="margin:0 0 12px">${[['all', '전체'], ['mine', '내 질문'], ['teacher', KINDS[g.kind].lead]].map(([id, l]) => `<button type="button" data-gqf="${id}" aria-pressed="${gqFilter === id}">${l}</button>`).join('')}</div>` +
+  box.innerHTML = `<div class="chips" style="margin:0 0 16px">${[['all', '전체'], ['mine', '내 질문'], ['teacher', KINDS[g.kind].lead]].map(([id, l]) => `<button type="button" data-gqf="${id}" aria-pressed="${gqFilter === id}">${l}</button>`).join('')}</div>` +
     (qs.length ? qs.map(q => {
       const vs = d.votes.filter(v => v.question_id === q.id), me = vs.some(v => v.user_id === sbUser.id), rn = d.reps.filter(r => r.question_id === q.id).length, isT = leadIds.has(q.user_id);
       return `<article class="gqi${q.pinned ? ' pin' : ''}"><div class="h">${q.page ? `<span class="pg">p.${q.page}</span>` : ''}${q.pinned ? `<span class="pinb">${KINDS[g.kind].lead} 질문 · 고정</span>` : ''}<small>${esc(q.user_id === sbUser.id ? '나' : nickOf(q.user_id))}${isT && !q.pinned ? ` · ${KINDS[g.kind].lead}` : ''} · ${shortDate(q.created_at)}</small></div>
@@ -4312,7 +4331,7 @@ $('gqBody').addEventListener('click', async e => {
   const r = e.target.closest('[data-gqr]'); if (r) return gqReplies(+r.dataset.gqr);
   const an = e.target.closest('[data-gqa]');
   if (an){ const q = d.qs.find(x => x.id === +an.dataset.gqa);
-    return sheet(`<h3>답변</h3><p class="gsub" style="margin:0 0 8px">${esc(q.body)}</p><textarea class="inp" id="gqAns" maxlength="500" style="width:100%;min-height:110px;padding:12px 14px">${esc(q.answer || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gqAnsGo">저장</button></div>`,
+    return sheet(`<h3>답변</h3><p class="gsub" style="margin:0 0 8px">${esc(q.body)}</p><textarea class="inp" id="gqAns" maxlength="500" style="width:100%;min-height:110px;padding:16px">${esc(q.answer || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gqAnsGo">저장</button></div>`,
       s => s.querySelector('#gqAnsGo').addEventListener('click', async () => { const t = s.querySelector('#gqAns').value.trim() || null;
         const { error } = await sb.from('group_questions').update({ answer: t }).eq('id', q.id); if (error) return toast('저장하지 못했어요'); q.answer = t; closeSheet(); renderGQ(); })); }
   const p = e.target.closest('[data-gqp]');
@@ -4324,7 +4343,7 @@ function gqReplies(id){
   const d = gData(), q = d.qs.find(x => x.id === id); if (!q) return;
   const draw = s => { const list = d.reps.filter(r => r.question_id === id);
     s.querySelector('#gqrL').innerHTML = list.length ? list.map(r => `<div class="gqr"><b>${esc(r.user_id === sbUser.id ? '나' : nickOf(r.user_id))}</b> <span>${esc(r.body)}</span><small>${shortDate(r.created_at)}</small></div>`).join('') : '<p class="gsub" style="margin:0">첫 답글을 남겨 보세요.</p>'; };
-  sheet(`<h3>답글</h3><p class="gsub" style="margin:0 0 10px">${q.page ? `p.${q.page} · ` : ''}${esc(q.body)}</p><div id="gqrL" style="max-height:40vh;overflow:auto"></div><form class="inrow" id="gqrF" style="margin-top:10px"><input class="inp" id="gqrI" maxlength="300" placeholder="생각을 남겨요" aria-label="답글"><button class="sbtn">등록</button></form>`, s => {
+  sheet(`<h3>답글</h3><p class="gsub" style="margin:0 0 8px">${q.page ? `p.${q.page} · ` : ''}${esc(q.body)}</p><div id="gqrL" style="max-height:40vh;overflow:auto"></div><form class="inrow" id="gqrF" style="margin-top:8px"><input class="inp" id="gqrI" maxlength="300" placeholder="생각을 남겨요" aria-label="답글"><button class="sbtn">등록</button></form>`, s => {
     draw(s);
     s.querySelector('#gqrF').addEventListener('submit', async e => { e.preventDefault(); const t = s.querySelector('#gqrI').value.trim(); if (!t) return;
       const { data, error } = await sb.from('question_replies').insert({ question_id: id, body: t }).select('*').single(); if (error) return toast('남기지 못했어요');
@@ -4372,11 +4391,11 @@ function renderGLog(){
   const body = glDraftBody ?? saved?.body ?? my?.body ?? '', title = saved?.title ?? my?.title ?? '';
   glDraftBody = null;
   box.innerHTML = `<div class="gform2">
-    ${my?.status === 'revise' && my.summary ? `<div class="gban warm" style="margin-bottom:10px"><span><b>${esc(g.owner_nick || KINDS[g.kind].lead)}</b> ${esc(my.summary)}</span></div>` : ''}
+    ${my?.status === 'revise' && my.summary ? `<div class="gban warm" style="margin-bottom:8px"><span><b>${esc(g.owner_nick || KINDS[g.kind].lead)}</b> ${esc(my.summary)}</span></div>` : ''}
     <input class="inp" id="glTitle" maxlength="80" placeholder="제목" value="${esc(title)}" style="width:100%">
     <textarea class="inp gltext" id="glText" maxlength="6000" placeholder="읽고 느낀 점, 질문 보드에서 나눈 이야기, 내 생각이 바뀐 점을 적어 보세요">${esc(body)}</textarea>
     <div class="glcnt"><span id="glCnt"></span>${d.qs.some(q => q.user_id === sbUser.id) ? '<button type="button" class="lk2 strong" id="glQ">내 질문 넣기</button>' : ''}</div>
-    ${(a.no_paste ?? g.kind === 'class') ? `<p class="gsub" style="margin:0 0 10px">✍️ 이 ${g.kind === 'class' ? '숙제' : '모임'}는 붙여넣기를 할 수 없어요. 직접 써 주세요.</p>` : ''}
+    ${(a.no_paste ?? g.kind === 'class') ? `<p class="gsub" style="margin:0 0 8px">✍️ 이 ${g.kind === 'class' ? '숙제' : '모임'}는 붙여넣기를 할 수 없어요. 직접 써 주세요.</p>` : ''}
     <button class="sbtn gfull" id="glGo">${my ? '다시 제출하기' : '제출하기'}</button>
     <p class="gsub" style="margin:8px 0 0;text-align:center">${g.kind === 'class' ? `${esc(g.owner_nick || '선생님')} 선생님만 볼 수 있어요.` : `${esc(g.owner_nick || '모임장')}님만 볼 수 있어요.`}</p></div>`;
   const cnt = () => { const n = logCount(a, $('glText').value); $('glCnt').innerHTML = need ? `<b style="color:${n >= need ? 'var(--acc)' : '#B45309'}">${n}</b> / ${need}자 (${a.log_space ? '공백 포함' : '공백 빼고'})` : `${n}자`; };
@@ -4432,7 +4451,7 @@ async function aiPoll(l, tries = 0){
   drawAiBar(l);
 }
 async function aiRun(l, force){
-  if (!store.get('aiConsent', false)) return sheet(`<h3>AI 첨삭 초안</h3><p class="gsub" style="margin:0 0 8px;line-height:1.7">학생의 독서록 본문이 꽂다 서버를 거쳐 <b>Anthropic의 Claude</b>로 보내져 첨삭 초안을 만들어요. Anthropic API는 보낸 내용을 모델 학습에 쓰지 않아요.</p><p class="gsub" style="margin:0 0 12px;line-height:1.7">AI 초안은 <b>선생님만</b> 보고, 확인·수정해서 돌려줄 때만 학생에게 보여요. 잘못된 지적이 있을 수 있으니 꼭 확인해 주세요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="aiOk">동의하고 받기</button></div>`,
+  if (!store.get('aiConsent', false)) return sheet(`<h3>AI 첨삭 초안</h3><p class="gsub" style="margin:0 0 8px;line-height:1.7">학생의 독서록 본문이 꽂다 서버를 거쳐 <b>Anthropic의 Claude</b>로 보내져 첨삭 초안을 만들어요. Anthropic API는 보낸 내용을 모델 학습에 쓰지 않아요.</p><p class="gsub" style="margin:0 0 16px;line-height:1.7">AI 초안은 <b>선생님만</b> 보고, 확인·수정해서 돌려줄 때만 학생에게 보여요. 잘못된 지적이 있을 수 있으니 꼭 확인해 주세요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="aiOk">동의하고 받기</button></div>`,
     s => s.querySelector('#aiOk').addEventListener('click', () => { store.set('aiConsent', true); closeSheet(); aiRun(l, force); }));
   if (force && gcEdit){ gcEdit.notes = gcEdit.notes.filter(n => !n.ai); gcEdit.aiApplied = false; gcActive = -1; renderGCorr(); }
   aiState[l.id] = { status: 'pending' }; drawAiBar(l);
@@ -4506,7 +4525,7 @@ $('gcBody2').addEventListener('click', e => {
   const ai = e.target.closest('[data-ai]'); if (ai){ const { l } = gcFind(); if (l) aiRun(l, ai.dataset.ai !== 'go'); return; }
   const ed = e.target.closest('[data-gcedit]');
   if (ed){ const n = gcEdit.notes[+ed.dataset.gcedit]; if (!n) return;
-    sheet(`<h3>${NOTE_K[n.k][0]} 고치기</h3>${n.k === 'edit' ? `<input class="inp" id="gneIns" value="${esc(n.ins || '')}" placeholder="고쳐 쓴 표현" style="width:100%;margin-bottom:8px">` : ''}<textarea class="inp" id="gneT" maxlength="400" style="width:100%;min-height:90px;padding:12px 14px">${esc(n.t || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gneGo">저장</button></div>`,
+    sheet(`<h3>${NOTE_K[n.k][0]} 고치기</h3>${n.k === 'edit' ? `<input class="inp" id="gneIns" value="${esc(n.ins || '')}" placeholder="고쳐 쓴 표현" style="width:100%;margin-bottom:8px">` : ''}<textarea class="inp" id="gneT" maxlength="400" style="width:100%;min-height:90px;padding:16px">${esc(n.t || '')}</textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gneGo">저장</button></div>`,
       s => s.querySelector('#gneGo').addEventListener('click', () => { n.t = s.querySelector('#gneT').value.trim(); if (n.k === 'edit') n.ins = s.querySelector('#gneIns').value; delete n.ai; closeSheet(); renderGCorr(); })); }
 });
 $('gcBody2').addEventListener('input', e => { if (e.target.id === 'gcSum') gcEdit.summary = e.target.value; });
@@ -4519,7 +4538,7 @@ $('gcDock').addEventListener('click', async e => {
     const k = kb.dataset.gck, picked = l.body.slice(sel.s, sel.e);
     return sheet(`<h3>${NOTE_K[k][0]}</h3><p class="gsub" style="margin:0 0 8px">“${esc(picked.slice(0, 80))}${picked.length > 80 ? '…' : ''}”</p>
       ${k === 'edit' ? `<input class="inp" id="gnIns" placeholder="이렇게 고쳐 보면 어때요?" value="${esc(picked)}" style="width:100%;margin-bottom:8px">` : ''}
-      <textarea class="inp" id="gnT" maxlength="400" placeholder="${k === 'good' ? '어떤 점이 좋았는지' : k === 'think' ? '더 생각해 볼 점' : '왜 고치면 좋은지 (선택)'}" style="width:100%;min-height:90px;padding:12px 14px"></textarea>
+      <textarea class="inp" id="gnT" maxlength="400" placeholder="${k === 'good' ? '어떤 점이 좋았는지' : k === 'think' ? '더 생각해 볼 점' : '왜 고치면 좋은지 (선택)'}" style="width:100%;min-height:90px;padding:16px"></textarea>
       <div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="gnGo">달기</button></div>`, s => {
       (s.querySelector('#gnIns') || s.querySelector('#gnT')).focus();
       s.querySelector('#gnGo').addEventListener('click', () => { const t = s.querySelector('#gnT').value.trim(), ins = s.querySelector('#gnIns')?.value ?? undefined;
@@ -4569,13 +4588,13 @@ async function officialFor(isbn){
 async function buySheet(b){
   const offs = await officialFor(b.isbn), aff = STORES.some(([k]) => AFFIL[k]);
   const stores = aff ? STORES.filter(([k]) => AFFIL[k]) : STORES;
-  sheet(`<h3 style="margin-bottom:4px">「${esc(b.title || '이 책')}」 사기</h3><small style="color:var(--mute)">${b.price ? '정가 ' + esc(b.price) : ''}</small>
-    ${offs.length ? `<b style="display:block;margin:14px 0 6px;font-size:14px">꽂다 공식 중고 <small style="font-weight:400;color:var(--mute)">검수 완료 · 안전결제 · 7일 반품</small></b>
+  sheet(`<h3 style="margin-bottom:8px">「${esc(b.title || '이 책')}」 사기</h3><small style="color:var(--mute)">${b.price ? '정가 ' + esc(b.price) : ''}</small>
+    ${offs.length ? `<b style="display:block;margin:16px 0 8px;font-size:14px">꽂다 공식 중고 <small style="font-weight:400;color:var(--mute)">검수 완료 · 안전결제 · 7일 반품</small></b>
       <div class="fbooks" style="border-top:0">${offs.map(l => `<div data-off="${l.id}" style="cursor:pointer"><span>${COND[l.cond][0]} · ${esc(COND[l.cond][1])}<br><small>${[l.ship && '택배', l.meet && '직거래'].filter(Boolean).join(' · ')}</small></span><b style="color:var(--acc)">${wonN(l.price)}</b></div>`).join('')}</div>`
-      : sbUser ? '<p style="margin:12px 0 0;font-size:13px;color:var(--mute)">지금은 꽂다 공식 중고 재고가 없어요.</p>' : ''}
-    <b style="display:block;margin:14px 0 6px;font-size:14px">새 책 <small style="font-weight:400;color:var(--mute)">서점에서 사기</small></b>
+      : sbUser ? '<p style="margin:16px 0 0;font-size:13px;color:var(--mute)">지금은 꽂다 공식 중고 재고가 없어요.</p>' : ''}
+    <b style="display:block;margin:16px 0 8px;font-size:14px">새 책 <small style="font-weight:400;color:var(--mute)">서점에서 사기</small></b>
     <div class="fbooks" style="border-top:0">${stores.map(([k, lb, base]) => `<a href="${esc(storeUrl(k, base, b.isbn))}" target="_blank" rel="noopener sponsored" style="display:flex;justify-content:space-between;align-items:center;min-height:48px;color:var(--ink)"><span>${lb}</span><small>›</small></a>`).join('')}</div>
-    ${aff ? '<p style="margin:10px 0 0;font-size:12px;color:var(--mute)">이 링크는 제휴마케팅이 포함된 광고로, 구매하면 꽂다가 일정 커미션을 받을 수 있어요. 구매 가격은 같아요.</p>' : ''}
+    ${aff ? '<p style="margin:8px 0 0;font-size:12px;color:var(--mute)">이 링크는 제휴마케팅이 포함된 광고로, 구매하면 꽂다가 일정 커미션을 받을 수 있어요. 구매 가격은 같아요.</p>' : ''}
     <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => s.addEventListener('click', e => {
       const o = e.target.closest('[data-off]'); if (!o) return;
       coId = o.dataset.off; coState = null; closeSheet(); location.hash = 'checkout';
@@ -4752,7 +4771,7 @@ const gBar = (cur, to, total) => `<span class="gbar" aria-hidden="true"><i style
 function goalCardHTML(){
   const s = streakOf(), head = `<div class="ghead"><b>오늘의 독서</b><a class="streak" href="#goal">${FLAME}${s ? `${s}일 연속` : '출석'}</a></div>`;
   const p = curPlan();
-  if (!p) return `${head}<p class="gsub" style="margin:0 0 12px">목표를 세우면 매일 읽을 쪽수를 나눠 드려요. 마지막 날엔 독후감으로 마무리해요.</p><a class="sbtn gfull" href="#goal">목표 세우기 · 1주일에 한 권</a>`;
+  if (!p) return `${head}<p class="gsub" style="margin:0 0 16px">목표를 세우면 매일 읽을 쪽수를 나눠 드려요. 마지막 날엔 독후감으로 마무리해요.</p><a class="sbtn gfull" href="#goal">목표 세우기 · 1주일에 한 권</a>`;
   const st = planState(p), b = st.b || { title: p.title, isbn: p.isbn }, dl = `D${Math.min(st.i + 1, p.days)}/${p.days}`;
   let body = '';
   if (st.kind === 'read' && !st.finished){
@@ -4792,7 +4811,7 @@ function renderGoal(){
   const streakCard = `<section class="card" style="margin:0"><div class="gstreak"><span class="fl">${FLAME}</span><div><b>${s}일 연속 출석</b><span class="gsub">최고 ${a.best}일 · 쉬는 날 책갈피 ${a.freezes}/2개${nextM ? ` · ${nextM[0] - s}일 뒤 '${nextM[1]} 책갈피'` : ''}</span></div></div>
     <div class="wk">${wk}</div>
     <div class="rwg">${MILES.map(([n, nm]) => `<div class="rwd${a.got.includes(n) ? ' on' : ''}">${MARK(a.got.includes(n) ? '#EA580C' : '#C3CDD8')}<span>${nm}</span>${/일$/.test(nm) ? "" : `<small>${n}일</small>`}</div>`).join('')}</div>
-    <p class="gsub" style="margin:12px 0 0">앱을 연 날마다 출석이에요. 7일 연속마다 쉬는 날 책갈피를 받아요 — 하루 빠져도 연속 기록을 지켜줘요.</p></section>`;
+    <p class="gsub" style="margin:16px 0 0">앱을 연 날마다 출석이에요. 7일 연속마다 쉬는 날 책갈피를 받아요 — 하루 빠져도 연속 기록을 지켜줘요.</p></section>`;
   const p = curPlan();
   let planCard;
   if (p){
@@ -4806,7 +4825,7 @@ function renderGoal(){
       <div class="sched">${rows}</div>
       <div class="gacts"><button class="sbtn ghostb" data-g="replan">다시 나누기</button><button class="sbtn ghostb" data-g="stop">그만두기</button></div></section>`;
   } else planCard = goalForm();
-  const hist = gs.hist.length ? `<section class="card" style="margin:0"><h2 style="margin:0 0 4px;font-size:16px">완독 스탬프 ${gs.hist.length}개</h2>${gs.hist.slice(0, 20).map(h => `<div class="ghist"><span>${MARK(h.onTime ? '#2A56C6' : '#93A3B8').replace(/22/g, '18')}</span><span style="flex:1;min-width:0"><b>${esc(h.title)}</b><small>${h.days}일 목표 · ${h.end.slice(5).replace('-', '/')} ${h.onTime ? '기간 안에 달성' : '늦게 달성'}</small></span></div>`).join('')}</section>` : '';
+  const hist = gs.hist.length ? `<section class="card" style="margin:0"><h2 style="margin:0 0 8px;font-size:16px">완독 스탬프 ${gs.hist.length}개</h2>${gs.hist.slice(0, 20).map(h => `<div class="ghist"><span>${MARK(h.onTime ? '#2A56C6' : '#93A3B8').replace(/22/g, '18')}</span><span style="flex:1;min-width:0"><b>${esc(h.title)}</b><small>${h.days}일 목표 · ${h.end.slice(5).replace('-', '/')} ${h.onTime ? '기간 안에 달성' : '늦게 달성'}</small></span></div>`).join('')}</section>` : '';
   box.innerHTML = planCard + streakCard + hist;
   if (!p) bindGoalForm();
 }
@@ -4822,15 +4841,15 @@ function goalCands(){   // 내 책(다 안 읽은 것) · 빌린 책 · 갖고 �
 }
 const goalBook = isbn => goalCands().find(c => c.b.isbn === isbn);
 function goalSearch(){
-  sheet(`<h3>목표로 읽을 책 찾기</h3><form id="gsForm" class="inrow"><input class="inp" id="gsIn" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gsOut"><p class="gsub" style="margin:10px 0 0">도서관에서 빌릴 책, 아직 없는 책도 목표로 세울 수 있어요.</p></div>`, s => {
+  sheet(`<h3>목표로 읽을 책 찾기</h3><form id="gsForm" class="inrow"><input class="inp" id="gsIn" placeholder="제목, 저자 또는 ISBN" aria-label="검색어" autocomplete="off"><button class="sbtn">검색</button></form><div id="gsOut"><p class="gsub" style="margin:8px 0 0">도서관에서 빌릴 책, 아직 없는 책도 목표로 세울 수 있어요.</p></div>`, s => {
     const inp = s.querySelector('#gsIn'); inp.focus(); let list = [];
     s.querySelector('#gsForm').addEventListener('submit', async e => {
       e.preventDefault(); const q = inp.value.trim(); if (!q) return;
-      const out = s.querySelector('#gsOut'); out.innerHTML = '<p class="gsub" style="margin:10px 0 0">찾는 중…</p>';
+      const out = s.querySelector('#gsOut'); out.innerHTML = '<p class="gsub" style="margin:8px 0 0">찾는 중…</p>';
       const isbn = normalize(q);
       list = isbn ? [(await lookup(isbn).catch(() => ({}))).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q);
       out.innerHTML = list.length ? `<div class="cands">${list.map((b, i) => `<button class="cand" data-gs="${i}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`
-        : '<p class="gsub" style="margin:10px 0 0">검색 결과가 없어요. 검색어를 바꿔보세요.</p>';
+        : '<p class="gsub" style="margin:8px 0 0">검색 결과가 없어요. 검색어를 바꿔보세요.</p>';
     });
     s.querySelector('#gsOut').addEventListener('click', e => {
       const t = e.target.closest('[data-gs]'); if (!t) return;
@@ -4846,18 +4865,18 @@ function goalForm(){
   if (sbUser && Date.now() - goalLoansAt > 60e3){ goalLoansAt = Date.now(); loadLoans().then(() => { if (view === 'goal' && !curPlan()) renderGoal(); }).catch(() => {}); }
   const c = goalCands();
   if (!gsel || !c.some(x => x.b.isbn === gsel.isbn)) gsel = { days: gsel?.days || gs.pref.days || 7, isbn: c[0]?.b.isbn || '', extra: gsel?.extra || null };
-  if (!c.length) return `<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:17px">목표 세우기</h2><p class="gsub" style="margin:0 0 12px">읽을 책을 골라주세요. 내 책이 아니어도 돼요 — 빌린 책, 도서관 책, 사고 싶은 책 모두 괜찮아요.</p><button type="button" class="sbtn gfull" data-gsearch>읽을 책 찾기</button></section>`;
+  if (!c.length) return `<section class="card" style="margin:0"><h2 style="margin:0 0 8px;font-size:17px">목표 세우기</h2><p class="gsub" style="margin:0 0 16px">읽을 책을 골라주세요. 내 책이 아니어도 돼요 — 빌린 책, 도서관 책, 사고 싶은 책 모두 괜찮아요.</p><button type="button" class="sbtn gfull" data-gsearch>읽을 책 찾기</button></section>`;
   return `<section class="card gform" style="margin:0"><h2 style="margin:0;font-size:17px">목표 세우기</h2>
     <label>기간</label><div class="chips" id="gDays">${GOAL_DAYS.map(([d, l]) => `<button type="button" data-d="${d}" aria-pressed="${gsel.days === d}">${l}에 한 권</button>`).join('')}</div>
     <label>목표 책 <button type="button" class="gfind" data-gsearch>다른 책 찾기</button></label><div class="gpick" id="gPick">${c.map(({ b, tag }) => `<button type="button" data-i="${esc(b.isbn)}" aria-pressed="${gsel.isbn === b.isbn}">${gMini(b)}<span style="flex:1;min-width:0"><b>${esc(b.title)}</b><small>${esc(tag)}${b.pages ? ` · ${b.page != null || b.progress ? curPage(b) : 0}/${b.pages}쪽` : ' · 쪽수 모름'}</small></span></button>`).join('')}</div>
     <div id="gPages"></div><div class="gprev" id="gPrev"></div>
-    <button class="sbtn gfull" id="gGo" style="margin-top:12px">이 계획으로 시작</button></section>`;
+    <button class="sbtn gfull" id="gGo" style="margin-top:16px">이 계획으로 시작</button></section>`;
 }
 function bindGoalForm(){
   const box = $('goalBody'); if (!box.querySelector('#gGo')) return;
   const drawPages = () => {
     const b = goalBook(gsel.isbn)?.b; if (!b) return;
-    $('gPages').innerHTML = `<label>쪽수</label><div class="inrow"><input class="inp" id="gTot" inputmode="numeric" placeholder="전체 쪽수" aria-label="전체 쪽수" value="${b.pages || ''}"><input class="inp" id="gFrom" inputmode="numeric" placeholder="시작 쪽" aria-label="이미 읽은 쪽수" value="${b.pages ? curPage(b) : 0}"></div><p class="gsub" style="margin:6px 0 0">왼쪽은 전체 쪽수, 오른쪽은 이미 읽은 쪽수예요</p>`;
+    $('gPages').innerHTML = `<label>쪽수</label><div class="inrow"><input class="inp" id="gTot" inputmode="numeric" placeholder="전체 쪽수" aria-label="전체 쪽수" value="${b.pages || ''}"><input class="inp" id="gFrom" inputmode="numeric" placeholder="시작 쪽" aria-label="이미 읽은 쪽수" value="${b.pages ? curPage(b) : 0}"></div><p class="gsub" style="margin:8px 0 0">왼쪽은 전체 쪽수, 오른쪽은 이미 읽은 쪽수예요</p>`;
     $('gTot').addEventListener('input', drawPrev); $('gFrom').addEventListener('input', drawPrev);
     drawPrev();
   };
@@ -4959,9 +4978,9 @@ function removeSheet(b){
   if (lent && sbUser && lent.lender === sbUser.id) return toast(`${nickOf(lent.borrower)}님이 빌려 가 있어요 · 돌려받은 뒤에 뺄 수 있어요`);
   const keep = b.status === 'done' || reviews.some(r => isMyRevFor(r, b));
   sheet(`<h3>『${esc(b.title)}』${josa(b.title, '을', '를')} 서재에서 뺄까요?</h3>
-    <p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">${keep ? '다 읽은 책이라 읽은 기록과 독후감은 결산에 그대로 남아요. 서재 목록에서만 빠져요.' : '왜 빼는지 알려 주세요.'}</p>
+    <p style="margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.6">${keep ? '다 읽은 책이라 읽은 기록과 독후감은 결산에 그대로 남아요. 서재 목록에서만 빠져요.' : '왜 빼는지 알려 주세요.'}</p>
     <div class="fr-pick" style="max-height:none">${Object.entries(GONE_WHY).map(([k, lb]) => `<button type="button" data-gw="${k}">${lb}</button>`).join('')}<button type="button" data-gw="mistake">잘못 꽂았어요 · 내 책이 아니에요</button></div>
-    ${sbUser ? '<button class="fl-link" id="rmSell" style="width:100%;margin-top:6px">아직 안 팔았다면 · 꽂다 중고로 올리기 ›</button>' : ''}
+    ${sbUser ? '<button class="fl-link" id="rmSell" style="width:100%;margin-top:8px">아직 안 팔았다면 · 꽂다 중고로 올리기 ›</button>' : ''}
     <button class="fl-link" data-x style="width:100%">취소</button>`, s => {
     s.querySelector('#rmSell')?.addEventListener('click', () => sellSheet(b));
     s.querySelector('.fr-pick').addEventListener('click', e => {
@@ -5011,7 +5030,7 @@ function recordSheet(b){
   current = b; isOwned = true;
   const tot = +b.pages || 0, start = tot ? curPage(b) : (+b.page || 0);
   let v = start;
-  sheet(`<h3 style="text-align:center;margin-bottom:2px">어디까지 읽었나요?</h3><p class="stp-tot">『${esc(b.title)}』</p>
+  sheet(`<h3 style="text-align:center;margin-bottom:0">어디까지 읽었나요?</h3><p class="stp-tot">『${esc(b.title)}』</p>
     <div class="stp"><button type="button" data-rd="-1" aria-label="한 쪽 빼기">−</button><input id="rcV" inputmode="numeric" aria-label="읽은 쪽수"><button type="button" data-rd="1" aria-label="한 쪽 더하기">+</button></div>
     <p class="stp-tot">${tot ? `/ ${tot}쪽` : '쪽까지 · <button type="button" class="lk2" id="rcTot">전체 쪽수 넣기</button>'}</p>
     <div class="qk">${[10, 20, 50].map(n => `<button type="button" data-rq="${n}">+${n}쪽</button>`).join('')}${tot ? '<button type="button" data-rq="end">끝까지</button>' : ''}</div>
@@ -5055,7 +5074,7 @@ function quickReview(b){
     <input class="inp" id="qrIn" maxlength="100" placeholder="한 줄 남기기" aria-label="한 줄 독후감" style="width:100%">
     <h4 class="sh-h">누구에게 보여 줄까요?</h4><div class="chips" id="qrVis" style="margin-top:0">${[['all', '모두'], ['friends', '친구만'], ['me', '나만']].map(([k, l]) => `<button type="button" data-vis="${k}" aria-pressed="${k === vis}">${l}</button>`).join('')}</div>
     <button class="fl-link" id="qrLong" style="width:100%;margin-top:8px">길게 쓰고 싶어요 ›</button>
-    <button class="sbtn w" id="qrGo" style="margin-top:6px">독후감 남기기</button>`, s => {
+    <button class="sbtn w" id="qrGo" style="margin-top:8px">독후감 남기기</button>`, s => {
     s.querySelector('.stars1').addEventListener('click', e => { const x = e.target.closest('[data-sr]'); if (!x) return; st = +x.dataset.sr; s.querySelectorAll('[data-sr]').forEach(y => y.setAttribute('aria-pressed', +y.dataset.sr <= st)); s.querySelector('#qrW').textContent = STAR_W[st]; });
     s.querySelector('#qrVis').addEventListener('click', e => { const x = e.target.closest('[data-vis]'); if (!x) return; vis = x.dataset.vis; s.querySelectorAll('[data-vis]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     const line = () => s.querySelector('#qrIn').value.trim();
@@ -5085,7 +5104,7 @@ async function lendSheet(b){
   if (!fr.length) return sheet(`<h3>아직 친구가 없어요</h3><p style="margin:0;color:var(--mute);font-size:14px">친구 코드로 친구를 맺으면 서로 책을 빌려줄 수 있어요.</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="lfGo">친구 추가하기</button></div>`,
     s => s.querySelector('#lfGo').addEventListener('click', () => { closeSheet(); location.hash = 'friends'; }));
   let who = '', weeks = 2;
-  sheet(`<div style="display:flex;gap:12px;align-items:center"><span style="width:40px;height:58px;flex:none">${cover(b)}</span><div style="min-width:0"><b style="font-size:17px">${esc(b.title)}</b><br><small style="color:var(--mute)">${esc([authorsOf(b), b.shelf].filter(Boolean).join(' · '))}</small></div></div>
+  sheet(`<div style="display:flex;gap:16px;align-items:center"><span style="width:40px;height:58px;flex:none">${cover(b)}</span><div style="min-width:0"><b style="font-size:17px">${esc(b.title)}</b><br><small style="color:var(--mute)">${esc([authorsOf(b), b.shelf].filter(Boolean).join(' · '))}</small></div></div>
     <h4 class="sh-h">누구에게 빌려줄까요?</h4><div class="fr-pick" id="lfWho">${fr.map(id => `<button type="button" data-fr="${esc(id)}" aria-pressed="false"><span class="av">${esc(nickOf(id).slice(0, 1))}</span>${esc(nickOf(id))}</button>`).join('')}</div>
     <h4 class="sh-h">언제까지?</h4><div class="seg" role="radiogroup" aria-label="빌려주는 기간" id="lfW"></div><p class="shint" id="lfDue" style="text-align:left"></p>
     <button class="sbtn w" id="lfSend" disabled>누구에게 빌려줄지 골라 주세요</button>`, s => {
@@ -5100,7 +5119,7 @@ async function lendSheet(b){
     s.querySelector('#lfSend').addEventListener('click', async ev => {
       ev.target.disabled = true;
       const { error } = await sb.rpc('lend_offer', { p_borrower: who, p_isbn: b.isbn, p_book: { title: b.title, authors: b.authors || [], cover: b.cover || '' }, p_weeks: weeks });
-      if (error){ ev.target.disabled = false; return toast('빌려주지 못했어요: ' + (/lend_offer/.test(error.message) ? 'Supabase에서 19_lend_offer.sql을 실행해 주세요' : error.message)); }
+      if (error){ ev.target.disabled = false; console.warn(error); return toast('빌려주지 못했어요 · 잠시 뒤 다시 해 주세요'); }
       const nk = nickOf(who); loansAt = 0; loadLoans().catch(() => {});
       sheet(`<div class="fl-done"><div class="ok">✓</div><h3>${esc(nk)}님에게 빌려주기로 했어요</h3><p style="margin:0;color:var(--mute);font-size:14px;line-height:1.6">책을 건네고 ${esc(nk)}님이 '받았어요'를 누르면<br>대출이 시작돼요. 반납일은 꽂다가 챙길게요.</p></div>
         <button class="sbtn w" id="lfToLoans">대출 목록 보기</button><button class="fl-link" data-x style="width:100%">닫기</button>`,
@@ -5116,7 +5135,7 @@ function sellSheet(b){
   let cond = 'good';
   const rec = () => list ? Math.max(500, Math.round(list * COND_RATE[cond] / 500) * 500) : 3000;
   let price = rec(), typed = false, bb = !isOff(sbUser.id), method = 'points';
-  sheet(`<h3 style="margin-bottom:2px">중고로 팔기</h3><p style="margin:0;color:var(--mute);font-size:14px">『${esc(b.title)}』${list ? ` · 정가 ${wonN(list)}` : ''}</p>
+  sheet(`<h3 style="margin-bottom:0">중고로 팔기</h3><p style="margin:0;color:var(--mute);font-size:14px">『${esc(b.title)}』${list ? ` · 정가 ${wonN(list)}` : ''}</p>
     ${isOff(sbUser.id) ? '' : `<h4 class="sh-h">어떻게 팔까요?</h4>${bbPick(bb)}`}
     <h4 class="sh-h">책 상태가 어떤가요?</h4><div class="fr-pick" id="slC" style="max-height:none">${Object.entries(COND).map(([k, [lb, ds]]) => `<button type="button" data-cd="${k}" aria-pressed="${k === cond}"><b style="min-width:30px">${lb}</b><small style="color:var(--mute)">${ds}</small></button>`).join('')}</div>
     <div class="stp"><button type="button" data-pd="-500" aria-label="500원 내리기">−</button><input id="slP" inputmode="numeric" aria-label="판매 가격" style="width:150px"><button type="button" data-pd="500" aria-label="500원 올리기">+</button></div>
@@ -5142,11 +5161,23 @@ function sellSheet(b){
   });
 }
 
+/* 선 아이콘(1.8px) — 화면에는 이모지 대신 이걸 써요 */
+const LINE_IC = {
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  books: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.5-1 2.5 15.5-3.5 1z"/>',
+  gift: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12"/><path d="M12 8C10 4 6.5 5 8 7.5 9 9 12 8 12 8zM12 8c2-4 5.5-3 4-.5C15 9 12 8 12 8z"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  barcode: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7z"/>',
+  party: '<path d="m4 20 5-14 9 9z"/><path d="M14 4c0 2 2 2 2 4M19 9c-2 0-2 2-4 2M17 3v1M21 7h-1"/>'
+};
+const lineIc = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_IC[k] || ''}</svg>`;
+
 /* 홈: 오늘 챙길 일 — 급한 것(지남 · 오늘 · 받은 요청)이 먼저 와요 */
 function todoCards(){
   const out = [], P = purposes(), uid = sbUser?.id, hid = store.get('todoHide', {}), day = todayS();
   const th = b => `<span class="td-th" style="background:${palOf(b || {})[0]}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
-  const ic = g => `<span class="td-th ic" aria-hidden="true">${g}</span>`;
+  const ic = g => `<span class="td-th ic" aria-hidden="true">${lineIc(g)}</span>`;
   const add = c => { if (hid[c.k] !== day) out.push(c); };
   if (uid) for (const l of loans){
     const t = `『${l.book?.title || '책'}』`, nk = nickOf(l.lender === uid ? l.borrower : l.lender), J = josa(l.book?.title || '책', '을', '를');
@@ -5161,17 +5192,17 @@ function todoCards(){
       t: d < 0 ? `${t} 반납일이 ${-d}일 지났어요` : `${d === 0 ? '오늘' : '내일'}까지 ${nk}님께 ${t}${J} 돌려줘야 해요`, s: `${fmtD(l.due + 'T00:00:00')}까지 · ${nk}님 책`, acts: [[l.extend_weeks ? '연장 요청함' : '연장 요청', 'ext', '', !!l.extend_weeks], ['돌려줬어요', 'ret', 'pri ink']], l });
   }
   if (uid && P.has('club')) for (const a of gAlerts.filter(a => a.act || !seenA[a.k]).slice(0, 2))
-    add({ k: 'g:' + a.k, u: a.act ? 2 : 1, tag: ['모임 · 수업', ''], th: ic('📝'), t: a.t.replace(/^.*? · /, ''), s: a.t.split(' · ')[0], acts: [['첨삭 보기', 'go:groups', 'pri']] });
+    add({ k: 'g:' + a.k, u: a.act ? 2 : 1, tag: ['모임 · 수업', ''], th: ic('pen'), t: a.t.replace(/^.*? · /, ''), s: a.t.split(' · ')[0], acts: [['첨삭 보기', 'go:groups', 'pri']] });
   const r = lib.filter(b => reads(b) && b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
   if (r && (P.has('log') || P.has('shelf'))){ const tot = +r.pages || 0, pg = tot ? curPage(r) : +r.page || 0, pct = tot ? Math.round(pg / tot * 100) : 0;
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
-    if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('📚'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
-  if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('🎁'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
-  if (uid && rvEvent() && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('✍️'), t: `공개 독서록 쓰면 ${ptN(REVIEW_PT)}`, s: `전체 공개 · ${REVIEW_MIN}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
-  if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('📲'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
-  if (!lib.filter(owns).length) add({ k: 'first', u: 0, tag: ['시작', 'green'], th: ic('📷'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
-  else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('☁️'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
+    if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('books'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
+  if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
+  if (uid && rvEvent() && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독서록 쓰면 ${ptN(REVIEW_PT)}`, s: `전체 공개 · ${REVIEW_MIN}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
+  if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('phone'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
+  if (!lib.filter(owns).length) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
+  else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('cloud'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
   return out.sort((a, b) => b.u - a.u);
 }
 let todoList = [];
@@ -5179,8 +5210,11 @@ function drawTodo(){
   todoList = todoCards();
   const urgent = todoList.filter(c => c.u >= 2).length;
   $('homeH').innerHTML = urgent ? `오늘 챙길 일이<br>${urgent}개 있어요` : '오늘은 어떤 책을<br>꽂아볼까요?';
+  // 꽉 찬 색 버튼은 화면에 하나만: 맨 위 카드의 주요 버튼만 채우고, 나머지 카드는 연한 파랑으로 둬요. 빨강·검정 버튼은 쓰지 않아요
+  let filled = false;
+  const btnCls = cls => { if (!/\bpri\b/.test(cls || '')) return cls || ''; if (filled) return 'tint'; filled = true; return 'pri'; };
   $('todo').innerHTML = todoList.slice(0, 5).map((c, i) => `<div class="td${c.red ? ' red' : ''}"><div class="td-top">${c.th}<div class="td-tx"><span class="td-tag ${c.tag[1]}">${esc(c.tag[0])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></div><button class="td-x" data-tdx="${i}" aria-label="오늘은 숨기기">✕</button></div>
-    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${cls || ''}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
+    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
 }
 $('todo').addEventListener('click', async e => {
   const x = e.target.closest('[data-tdx]');
@@ -5209,10 +5243,10 @@ const GM_SNACK = {"chupa": "<rect x=\"38\" y=\"40\" width=\"4\" height=\"30\" rx
 const gmSnack = (k, s = 40) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 80 80">${GM_SNACK[k] || ''}</svg>`;
 let gm = { st: null, feed: [], step: 'tier', tier: null, item: null, run: null, q: null, rev: null, fin: null, marks: [], busy: false, hide: false }, gmOpen = null, gmTick = 0;
 const GM_TIER = {
-  easy: { c: ['#E1F2EA', '#1F6B47', '#1F7A4D'], bars: 1, rule: '힌트 3번 · 시간 제한 없음' },
-  normal: { c: ['#DDE7FA', '#1D3F8F', '#2A56C6'], bars: 2, rule: '힌트 2번 · 문제당 15초' },
-  hard: { c: ['#FBE3E6', '#A1263A', '#C42D45'], bars: 3, rule: '힌트 1번 · 문제당 10초' },
-  review: { c: ['#FBEBD3', '#7A4A0C', '#B26A12'], pen: true, rule: '힌트 없음 · 문제당 10초' } };
+  easy: { c: ['#E1F2EA', '#1F6B47', '#1F7A4D'], bars: 1, rule: '초성 힌트 3번 · 시간 제한 없음' },
+  normal: { c: ['#DDE7FA', '#1D3F8F', '#2A56C6'], bars: 2, rule: '초성 힌트 2번 · 문제당 15초' },
+  hard: { c: ['#FBE3E6', '#A1263A', '#C42D45'], bars: 3, rule: '초성 힌트 1번 · 문제당 10초' },
+  review: { c: ['#FBEBD3', '#7A4A0C', '#B26A12'], pen: true, rule: '초성 힌트 없음 · 문제당 10초' } };
 const GM_X = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>';
 const GM_BACK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const GM_CLOCK = c => `<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" fill="#FFFFFF"/><path d="M12 7.5V12l3 2"/></svg>`;
@@ -5515,7 +5549,7 @@ function gmInstaCard(){   // 인스타 팔로우하고 한 번 더 (계정당 1�
   return `<section class="gm-card2 gm-insta" aria-label="인스타 팔로우하고 한 번 더">
     <div class="gm-row2"><span class="grow"><b>인스타 팔로우하고 한 번 더</b><small>@kkotda.book을 팔로우하면 추가 판 1번 (계정당 1번)</small></span>${gm.instaOpen ? '' : '<button type="button" class="gm-mini" id="gmInsta">팔로우하러 가기</button>'}</div>
     ${gm.instaOpen ? `<div class="gm-row2"><input class="inp" id="gmInstaId" placeholder="내 인스타 아이디" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" class="gm-mini" id="gmInstaOk">팔로우했어요</button></div>
-    <small class="gm-note" style="margin:0 0 12px">당첨되면 보내기 전에 이 아이디로 팔로우를 확인해요</small>` : ''}</section>`;
+    <small class="gm-note" style="margin:0 0 16px">당첨되면 보내기 전에 이 아이디로 팔로우를 확인해요</small>` : ''}</section>`;
 }
 /* ⑥ 받기 */
 function gmClaimSheet(id){
@@ -5810,7 +5844,7 @@ function drawGmake(){
       ${GK_F.filter(([k]) => !(hasImg && (k === 'pre' || k === 'post'))).map(([k, ph, max]) => `<input class="inp" data-gkf="${k}" maxlength="${max}" value="${esc(f[k] || '')}" placeholder="${ph}" aria-label="${ph.split(' (')[0].split(' ·')[0]}">`).join('')}
       <small style="color:var(--mute);line-height:1.6">초성 힌트는 정답을 적으면 자동으로 채워요. 고쳐 써도 되고, 비우면 힌트 없이 나가요. ${hasImg ? '제목의 나머지는 표지에 보이니까 정답만 적으면 돼요.' : '표지 없이 만들 때는 빈칸 앞뒤 문장에 띄어쓰기를 그대로 넣어 주세요.'} 채점할 때 띄어쓰기 · 문장부호는 무시해요.</small>
       <div><b style="font-size:14px">나올 순서</b> <small style="color:var(--mute)">쉬운 문제는 앞, 어려운 문제는 뒤 · 자동이면 빈자리에 무작위</small>
-        <div class="chips" id="gkSlot" style="margin-top:6px">${[['', '자동'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + '번'])].map(([v, l]) => `<button type="button" data-gks="${v}" aria-pressed="${String(f.slot ?? '') === v}">${l}</button>`).join('')}</div></div>
+        <div class="chips" id="gkSlot" style="margin-top:8px">${[['', '자동'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + '번'])].map(([v, l]) => `<button type="button" data-gks="${v}" aria-pressed="${String(f.slot ?? '') === v}">${l}</button>`).join('')}</div></div>
       <div class="gm-q" id="gkPrev"></div>
       <button class="sbtn" id="gkSave">${e ? '고친 내용 저장' : '문제 저장'}</button></div>
     <div class="gm-card" id="gkList"><h3>만든 문제</h3><small>불러오는 중…</small></div>`;
@@ -5850,8 +5884,8 @@ async function gmakeList(){
     ${on < 5 ? '<p class="refund" style="margin:0">켜진 문제가 5개보다 적으면 한 판에 5문제가 다 안 나와요.</p>' : ''}
     <small style="color:var(--mute)">켜진 문제 순서: ${[1, 2, 3, 4, 5].map(n => `${n}번 ${gk.qs.filter(q => q.active && q.slot === n).length}개`).join(' · ')} · 자동 ${gk.qs.filter(q => q.active && q.slot == null).length}개<br>한 자리에 여러 문제가 있으면 그중 하나를 무작위로 내요.</small>
     ${mine.map(q => `<div class="gm-qrow${q.active ? '' : ' off'}">${q.img ? `<img src="${esc(photoUrl(q.img))}" alt="">` : '<span style="width:44px;height:64px;border-radius:4px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute);flex:none">문장</span>'}
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b>${esc(q.answer)} <small style="font-weight:400;color:var(--mute)">힌트 ${esc(q.hint || '없음')}</small></b><small style="color:var(--mute)">『${esc(q.title)}』 · ${q.shown ? `정답률 ${Math.round(q.right / q.shown * 100)}% (${q.shown}번)` : '아직 안 나왔어요'}</small></span>
-      <span style="display:flex;flex-direction:column;gap:4px"><select class="inp" data-gkslot="${q.id}" aria-label="${esc(q.answer)} 나올 순서" style="width:auto;padding:4px 6px;font-size:13px">${[['', '자동'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + '번'])].map(([v, l]) => `<option value="${v}"${String(q.slot ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="mini-btn" data-gked="${q.id}">고치기</button><button class="mini-btn${q.active ? '' : ' pri'}" data-gkon="${q.id}" data-on="${!q.active}">${q.active ? '끄기' : '켜기'}</button></span></div>`).join('') || '<small>아직 직접 만든 문제가 없어요</small>'}
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:0"><b>${esc(q.answer)} <small style="font-weight:400;color:var(--mute)">힌트 ${esc(q.hint || '없음')}</small></b><small style="color:var(--mute)">『${esc(q.title)}』 · ${q.shown ? `정답률 ${Math.round(q.right / q.shown * 100)}% (${q.shown}번)` : '아직 안 나왔어요'}</small></span>
+      <span style="display:flex;flex-direction:column;gap:8px"><select class="inp" data-gkslot="${q.id}" aria-label="${esc(q.answer)} 나올 순서" style="width:auto;padding:0 8px;font-size:13px">${[['', '자동'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + '번'])].map(([v, l]) => `<option value="${v}"${String(q.slot ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="mini-btn" data-gked="${q.id}">고치기</button><button class="mini-btn${q.active ? '' : ' pri'}" data-gkon="${q.id}" data-on="${!q.active}">${q.active ? '끄기' : '켜기'}</button></span></div>`).join('') || '<small>아직 직접 만든 문제가 없어요</small>'}
     <button class="sbtn ghostb" id="gkTxt">${baseOn ? `처음 넣어 둔 기본 문제 ${base.length}개 모두 끄기` : `처음 넣어 둔 기본 문제 ${base.length}개 모두 켜기`}</button>`;
 }
 $('gmakeBody').addEventListener('submit', async e => {
