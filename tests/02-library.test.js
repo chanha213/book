@@ -38,6 +38,21 @@ describe('내 서재', () => {
     assert.deepEqual(E.errors, []);
   });
 
+  it('책장 보기: 책등으로 꽂히고, 앨범 사진의 네 모서리를 맞춰 책등을 바꿔요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB } });
+    await p.click('#shelfBtn');
+    assert.equal(await p.locator('.shelf .ssp').count(), 3, '책등이 세 권 보여야 해요');
+    assert.match(await text(p, '.shelfv'), /거실 책장 · 2단/);
+    await p.click('[data-ssp="9788937460449"]'); await p.click('[data-qa="spine"]');
+    await p.setInputFiles('#spCam input[type=file]', require('path').join(__dirname, 'spine.jpg'));
+    await p.waitForSelector('.sp-h'); await p.click('[data-spok]'); await p.waitForSelector('.sp-out');
+    await p.click('[data-spuse]'); await p.waitForSelector('#spCam', { state: 'detached' });
+    const sp = await p.evaluate(() => JSON.parse(localStorage.getItem('library')).find(b => b.isbn === '9788937460449').spine);
+    assert.ok(sp?.id && sp.ar > 0 && sp.ar < 1, '책등 사진 정보가 저장돼야 해요');
+    await p.waitForSelector('.ssp.photo img[src^="blob:"]');
+    await p.context().close();
+  });
   it('부가기호로 장르를 채우고, 장르로 거르고, 직접 바꿀 수 있어요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB } });

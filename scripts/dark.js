@@ -126,7 +126,7 @@ for (const m of js.matchAll(/(background|color|border(?:-[a-z]+)?)\s*:\s*(#[0-9A
 for (const k of [...inl].sort()){
   const [p, v] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
   const nv = mapValue(p, v); if (nv === v) continue;
-  out += `html.dark [style*="${k}"]:not(img){${p}:${nv}!important}\n`;
+  out += `html.dark [style*="${k}"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){${p}:${nv}!important}\n`;
 }
 // 표지 · 사진은 살짝만 어둡게
 out += `html.dark img:not([src*="qrserver"]){filter:brightness(.92)}\nhtml.dark ::selection{background:#2C4A8F;color:#fff}\n`;

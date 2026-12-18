@@ -1515,11 +1515,16 @@ function renderLib(){
   $('shownCount').textContent = shown.length + '권';
   genreFill();
   $('sortLabel').textContent = libSort === 'title' ? '제목순' : '최근 추가순';
-  $('gridBtn').setAttribute('aria-pressed', libMode === 'grid'); $('listBtn').setAttribute('aria-pressed', libMode === 'list');
+  $('gridBtn').setAttribute('aria-pressed', libMode === 'grid'); $('listBtn').setAttribute('aria-pressed', libMode === 'list'); $('shelfBtn').setAttribute('aria-pressed', libMode === 'shelf');
   if (!lib.length){ $('books').innerHTML = `<div class="lib-empty"><h2>아직 꽂은 책이 없어요</h2><p>책 뒷면 바코드를 비추면 표지, 지은이, 쪽수가 저절로 채워져요.</p>
     <ol><li>책장 앞에서 바코드를 비춰요</li><li>꽂은 곳과 읽기 상태를 한 번에 골라요</li><li>친구를 부르면 서로의 책을 빌릴 수 있어요</li></ol>
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
+  if (libMode === 'shelf'){
+    const nPh = shown.filter(b => b.spine?.id).length;
+    $('books').innerHTML = (nPh < shown.length && !store.get('spTipX') ? `<div class="sp-tip"><span><b>책등을 찍으면 진짜 내 책장처럼 보여요</b><small>책을 누르고 「책등 찍기」를 골라요 · ${nPh}/${shown.length}권 찍음</small></span><button type="button" data-sptip aria-label="안내 닫기">×</button></div>` : '') + shelfHTML(shown);
+    fillSpines($('books')); return;
+  }
   $('books').innerHTML = libMode === 'grid'
     ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}"><span class="cvw">${cover(b, ownBadge(b))}${loanTag(b)}</span><span class="t">${esc(b.title)}</span><span class="s">${esc((owns(b) && b.shelf) || authorsOf(b))}</span></button>`).join('')}</div>`
     : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.genre, b.shelf].filter(Boolean).join(' · '))}</small></span><em>${esc(ownBadge(b))}</em></button>`).join('')}</div>`;
@@ -1563,7 +1568,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
     ${l ? `<div class="qs-loan ${i.late ? 'late' : i.out ? 'out' : 'in'}"><span>${esc(i.who)}${i.due ? ' · ' + esc(i.due) : ''}</span><div>${acts.map(([k, lb, pri, dis]) => `<button data-qla="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${esc(lb)}</button>`).join('')}</div></div>` : ''}
     ${b ? `<div class="seg qs-st" role="radiogroup" aria-label="읽기 상태">${[['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']].map(([id, lb]) => `<button role="radio" aria-checked="${b.status === id}" data-qst="${id}">${lb}</button>`).join('')}</div>
     <div class="qs-acts"><button data-qa="write"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>독후감 쓰기</button><button data-qa="lend"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>빌려주기</button><button data-qa="sell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>중고로 팔기</button></div>
-    <button class="qs-more" data-qa="info">책 정보 자세히 보기 ›</button>${owns(b) ? '<button class="qs-more" data-qa="wish">♡ 갖고 싶은 책으로 옮기기 · 잘못 꽂았어요</button>' : ''}<button class="qs-more qs-rm" data-qa="remove">서재에서 빼기 · 팔았거나 줬어요</button>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
+    <button class="qs-more" data-qa="info">책 정보 자세히 보기 ›</button>${owns(b) ? `<button class="qs-more" data-qa="spine">${b.spine?.id ? '책등 다시 찍기' : '책등 찍기 · 책장 보기에 진짜 책등으로 꽂혀요'}</button>${b.spine?.id ? '<button class="qs-more" data-qa="spdel">책등 사진 지우기</button>' : ''}` : ''}${owns(b) ? '<button class="qs-more" data-qa="wish">♡ 갖고 싶은 책으로 옮기기 · 잘못 꽂았어요</button>' : ''}<button class="qs-more qs-rm" data-qa="remove">서재에서 빼기 · 팔았거나 줬어요</button>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
     const st = e.target.closest('[data-qst]');
     if (st && b){ b.status = st.dataset.qst; if (b.status === 'done') b.progress = 100; b.touched = Date.now(); saveLib(); s.querySelectorAll('[data-qst]').forEach(x => x.setAttribute('aria-checked', x === st)); renderLib(); return; }
     const la = e.target.closest('[data-qla]');
@@ -1571,6 +1576,8 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
     const qa = e.target.closest('[data-qa]'); if (!qa || !b) return;
     closeSheet();
     if (qa.dataset.qa === 'info') return openResult(b, true);
+    if (qa.dataset.qa === 'spine') return spineShoot(b);
+    if (qa.dataset.qa === 'spdel'){ const id = b.spine?.id; delete b.spine; b.touched = Date.now(); saveLib(); if (id) idb.del(id).catch(() => {}); toast('책등 사진을 지웠어요'); return renderLib(); }
     if (qa.dataset.qa === 'wish') return toWish(b);
     if (qa.dataset.qa === 'write'){ const d = reviews.find(r => isMyRevFor(r, b) && r.status === 'draft'); if (d) draft = structuredClone(d); else { draft = newDraft(); draft.isbn = b.isbn; draft.book = pickBook(b); } draftDirty = false; location.hash = 'rwrite'; return; }
     if (qa.dataset.qa === 'lend') return lendSheet(b);
@@ -1595,6 +1602,13 @@ $('filters').addEventListener('click', e => { const f = e.target.closest('[data-
 $('sortBtn').addEventListener('click', () => { libSort = libSort === 'recent' ? 'title' : 'recent'; renderLib(); });
 $('gridBtn').addEventListener('click', () => { libMode = 'grid'; store.set('libMode', libMode); renderLib(); });
 $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libMode', libMode); renderLib(); });
+$('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; store.set('libMode', libMode); renderLib(); });
+$('books').addEventListener('click', e => {
+  if (e.target.closest('[data-sptip]')){ store.set('spTipX', 1); renderLib(); return; }
+  const s = e.target.closest('[data-ssp]'); if (!s) return;
+  const b = findBook(s.dataset.ssp); if (b) bookSheet(b);
+});
+addEventListener('hashchange', () => { if ($('spCam')) spClose(); });
 
 /* ---------- 마이 ---------- */
 function renderSet(){
@@ -1827,7 +1841,7 @@ function fillPhotos(root){   // 이 기기에 있으면 그대로, 없으면 서
   });
 }
 async function gcPhotos(){
-  const used = new Set([...reviews.flatMap(r => r.photos || []), ...(draft?.photos || [])]);
+  const used = new Set([...reviews.flatMap(r => r.photos || []), ...(draft?.photos || []), ...lib.map(b => b.spine?.id).filter(Boolean)]);   // 책등 사진도 지우지 않아요
   try { for (const k of await idb.keys()) if (!used.has(k)) idb.del(k); } catch {}
 }
 async function shrink(file){
@@ -2896,6 +2910,15 @@ async function pushDiff(){
     }
     const gonePh = Object.keys(upPh).filter(k => !usedPh.has(k));
     if (gonePh.length){ await sb.storage.from('photos').remove(gonePh.map(k => `${uid}/rv/${k}.jpg`)).catch(() => {}); gonePh.forEach(k => delete upPh[k]); store.set('upPh', upPh); }
+    // 책등 사진도 같은 방식으로 올리고 지워요
+    const upSp = store.get('upSp', {}), usedSp = new Set(lib.map(b => b.spine?.id).filter(Boolean));
+    for (const id of usedSp) if (!upSp[id]){
+      const blob = await idb.get(id).catch(() => null); if (!blob) continue;
+      const { error } = await sb.storage.from('photos').upload(`${uid}/sp/${id}.jpg`, blob, { contentType: 'image/jpeg', upsert: true });
+      if (!error){ upSp[id] = 1; store.set('upSp', upSp); }
+    }
+    const goneSp = Object.keys(upSp).filter(k => !usedSp.has(k));
+    if (goneSp.length){ await sb.storage.from('photos').remove(goneSp.map(k => `${uid}/sp/${k}.jpg`)).catch(() => {}); goneSp.forEach(k => delete upSp[k]); store.set('upSp', upSp); }
     for (let i = 0; i < bUp.length; i += 200){ const { error } = await sb.from('books').upsert(bUp.slice(i, i + 200)); if (error) throw error; }
     for (let i = 0; i < rUp.length; i += 100){ const { error } = await sb.from('reviews').upsert(rUp.slice(i, i + 100)); if (error) throw error; }
     if (bDel.length){ const { error } = await sb.from('books').delete().eq('user_id', uid).in('isbn', bDel); if (error) throw error; }
@@ -2939,6 +2962,146 @@ async function loadProfiles(ids, fresh = false, badgeOnly = false){
 const isOff = id => !!PC[id]?.is_official;
 const pagesB = id => PC[id]?.pages != null ? `<b style="color:#1D3F8F">${PC[id].pages}쪽</b>` : '';
 function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span class="sp" style="background:${bg}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`; }
+
+/* ---------- 책장 보기 · 책등 찍기 ----------
+   책등 사진: 이 기기 IndexedDB(idb)에 'sp_…' 키로 두고, 로그인하면 photos/{uid}/sp/{id}.jpg 로 올려요.
+   책 정보에는 b.spine = { id, ar(가로/세로) } 만 남겨요. 사진이 없으면 표지 색 + 세로 제목으로 그려요. */
+const hashN = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function shelfSpine(b, own = sbUser?.id || ''){
+  const H = 112 + hashN(b.isbn) % 34;   // 책마다 키가 조금씩 달라요
+  if (b.spine?.id){
+    const w = Math.round(Math.max(14, Math.min(64, H * (b.spine.ar || .14))));
+    return `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;margin-top:${146 - H}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>`;
+  }
+  const [bg, ink] = palOf(b), pg = +b.pages || 0;
+  const w = pg ? Math.round(Math.max(18, Math.min(46, 14 + pg / 14))) : 22 + hashN(b.isbn + 'w') % 14;
+  return `<button class="ssp" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;margin-top:${146 - H}px;background:${bg};color:${ink}" aria-label="${esc(b.title)}"><span class="ssp-t">${esc(b.title)}</span>${w >= 26 && authorsOf(b) ? `<span class="ssp-a">${esc(authorsOf(b).split(/[,·]/)[0].slice(0, 6))}</span>` : ''}</button>`;
+}
+function shelfHTML(books, { own, groups = true } = {}){
+  const by = new Map();
+  for (const b of books){ const k = groups ? ((owns(b) && b.shelf) || (owns(b) ? '꽂은 곳 미정' : '갖고 싶은 책')) : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
+  return `<div class="shelfv">${[...by].map(([k, bs]) => `<section class="shelf-sec">${k ? `<h3>${esc(k)} <span>${bs.length}권</span></h3>` : ''}<div class="shelf">${bs.map(b => shelfSpine(b, own)).join('')}</div></section>`).join('')}</div>`;
+}
+const spineURL = (id, own) => own && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${own}/sp/${id}.jpg` : '';
+function fillSpines(root){
+  root.querySelectorAll('img[data-spid]').forEach(async im => {
+    if (im.src) return;
+    const u = await photoURL(im.dataset.spid) || spineURL(im.dataset.spid, im.dataset.own);
+    const fail = () => { const bt = im.closest('.ssp'); if (bt){ bt.classList.remove('photo'); bt.classList.add('nophoto'); } im.remove(); };
+    if (!u) return fail();
+    im.onerror = fail; im.src = u;
+  });
+}
+// 네 점(사각형)을 반듯한 직사각형으로 펴요 (원근 보정)
+function homography(src, W, H){   // 출력 (0,0)(W,0)(W,H)(0,H) → 원본 네 점
+  const dst = [[0, 0], [W, 0], [W, H], [0, H]], A = [], bb = [];
+  for (let i = 0; i < 4; i++){ const [x, y] = dst[i], [u, v] = src[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); bb.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); bb.push(v); }
+  for (let c = 0; c < 8; c++){   // 가우스 소거
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [bb[c], bb[p]] = [bb[p], bb[c]];
+    for (let r = 0; r < 8; r++){ if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; bb[r] -= f * bb[c]; }
+  }
+  return bb.map((v, i) => v / A[i][i]);
+}
+function warpQuad(srcCanvas, q){
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const sw = (d(q[0], q[1]) + d(q[3], q[2])) / 2, sh = (d(q[0], q[3]) + d(q[1], q[2])) / 2;
+  const H = Math.round(Math.min(900, Math.max(240, sh))), W = Math.round(Math.max(12, Math.min(H * 1.2, H * sw / sh)));
+  const [a, b, c, dd, e, f, g, h] = homography(q, W, H);
+  const sc = srcCanvas.getContext('2d', { willReadFrequently: true }), S = sc.getImageData(0, 0, srcCanvas.width, srcCanvas.height), sd = S.data, SW = S.width, SH = S.height;
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const oc = out.getContext('2d'), O = oc.createImageData(W, H), od = O.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const z = g * x + h * y + 1, u = (a * x + b * y + c) / z, v = (dd * x + e * y + f) / z;
+    const x0 = Math.max(0, Math.min(SW - 2, u | 0)), y0 = Math.max(0, Math.min(SH - 2, v | 0)), fx = Math.max(0, Math.min(1, u - x0)), fy = Math.max(0, Math.min(1, v - y0));
+    const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4, o = (y * W + x) * 4;
+    for (let k = 0; k < 3; k++) od[o + k] = (sd[i00 + k] * (1 - fx) + sd[i10 + k] * fx) * (1 - fy) + (sd[i01 + k] * (1 - fx) + sd[i11 + k] * fx) * fy;
+    od[o + 3] = 255;
+  }
+  oc.putImageData(O, 0, 0);
+  return out;
+}
+let spStream = null;
+function spClose(){ spStream?.getTracks().forEach(t => t.stop()); spStream = null; $('spCam')?.remove(); document.body.classList.remove('sp-open'); }
+async function spineShoot(b){
+  spClose();
+  const box = document.createElement('div'); box.id = 'spCam'; box.className = 'spcam';
+  document.body.appendChild(box); document.body.classList.add('sp-open');
+  const X = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const toCanvas = src => { const sw = src.videoWidth || src.width, sh = src.height && !src.videoHeight ? src.height : src.videoHeight, k = Math.min(1, 1600 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };
+  // 1) 카메라
+  const camStep = async () => {
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>책등 하나를 점선 안에 맞춰 주세요</span></div>
+      <div class="sp-stage"><video playsinline muted autoplay></video><div class="sp-frame" aria-hidden="true"></div></div>
+      <p class="sp-name">『${esc(b.title)}』</p>
+      <div class="sp-bar"><label class="sp-alb">앨범<input type="file" accept="image/*" hidden></label><button class="sp-shut" aria-label="찍기"><span></span></button><span class="sp-alb" style="visibility:hidden">앨범</span></div>`;
+    const v = box.querySelector('video');
+    box.querySelector('input[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const bm = await createImageBitmap(f, { imageOrientation: 'from-image' }); spStream?.getTracks().forEach(t => t.stop()); adjStep(toCanvas(bm), null); } catch { toast('사진을 열지 못했어요'); } };
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw 0;
+      spStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      v.srcObject = spStream; await v.play().catch(() => {});
+    } catch { box.querySelector('.sp-stage').insertAdjacentHTML('beforeend', '<p class="sp-nocam">카메라를 쓸 수 없어요.<br>앨범에서 책등 사진을 골라 주세요.</p>'); box.querySelector('.sp-shut').disabled = true; }
+    box.querySelector('.sp-shut').onclick = () => {
+      if (!v.videoWidth) return;
+      // 화면의 점선 틀이 사진의 어디에 해당하는지 계산해서 처음 네 점으로 써요
+      const st = v.getBoundingClientRect(), fr = box.querySelector('.sp-frame').getBoundingClientRect();
+      const k = Math.max(st.width / v.videoWidth, st.height / v.videoHeight), ox = (st.width - v.videoWidth * k) / 2, oy = (st.height - v.videoHeight * k) / 2;
+      const c = toCanvas(v), s = c.width / v.videoWidth;
+      const P = (x, y) => [((x - st.left - ox) / k) * s, ((y - st.top - oy) / k) * s];
+      const q = [P(fr.left, fr.top), P(fr.right, fr.top), P(fr.right, fr.bottom), P(fr.left, fr.bottom)];
+      spStream?.getTracks().forEach(t => t.stop()); spStream = null;
+      adjStep(c, q);
+    };
+  };
+  // 2) 네 모서리 맞추기
+  const adjStep = (c, q) => {
+    const W = c.width, H = c.height;
+    if (!q) q = [[W * .4, H * .1], [W * .6, H * .1], [W * .6, H * .9], [W * .4, H * .9]];
+    q = q.map(([x, y]) => [Math.max(0, Math.min(W, x)), Math.max(0, Math.min(H, y))]);
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>네 모서리를 끌어 책등에 맞춰 주세요</span></div>
+      <div class="sp-stage sp-adj"><div class="sp-img"><svg class="sp-poly" preserveAspectRatio="none"><polygon/></svg>${[0, 1, 2, 3].map(i => `<i class="sp-h" data-h="${i}"></i>`).join('')}</div></div>
+      <div class="sp-bar"><button class="sp-btn sp-gh" data-spre>다시 찍기</button><button class="sp-btn" data-spok>영역 확인</button></div>`;
+    const wrap = box.querySelector('.sp-img'), stage = box.querySelector('.sp-stage');
+    c.className = 'sp-canvas'; wrap.prepend(c);
+    const fit = () => { const cs = getComputedStyle(stage), pw = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), ph = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const k = Math.min((stage.clientWidth - pw) / W, (stage.clientHeight - ph) / H); wrap.style.width = W * k + 'px'; wrap.style.height = H * k + 'px'; return k; };
+    let k = fit();
+    const svg = wrap.querySelector('svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const draw = () => { wrap.querySelectorAll('.sp-h').forEach((h, i) => { h.style.left = q[i][0] * k + 'px'; h.style.top = q[i][1] * k + 'px'; }); svg.querySelector('polygon').setAttribute('points', q.map(p => p.join(',')).join(' ')); };
+    draw(); addEventListener('resize', () => { k = fit(); draw(); }, { once: true });
+    wrap.addEventListener('pointerdown', e => {
+      const h = e.target.closest('.sp-h'); if (!h) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on');
+      const i = +h.dataset.h, r = wrap.getBoundingClientRect();
+      const mv = ev => { q[i] = [Math.max(0, Math.min(W, (ev.clientX - r.left) / k)), Math.max(0, Math.min(H, (ev.clientY - r.top) / k))]; draw(); };
+      const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    box.querySelector('[data-spre]').onclick = camStep;
+    box.querySelector('[data-spok]').onclick = () => { try { prevStep(warpQuad(c, q), c, q); } catch { toast('책등을 펴지 못했어요. 모서리를 다시 맞춰 주세요'); } };
+  };
+  // 3) 미리 보기 → 저장
+  const prevStep = (out, c, q) => {
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>책등 미리 보기</span></div>
+      <div class="sp-stage sp-prev"><div class="sp-pv"></div></div>
+      <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>모서리 다시 맞추기</button><button class="sp-btn" data-spuse>이 책등 쓰기</button></div>`;
+    const pv = box.querySelector('.sp-pv'); out.className = 'sp-out'; pv.appendChild(out);
+    box.querySelector('[data-spback]').onclick = () => adjStep(c, q);
+    box.querySelector('[data-spuse]').onclick = async e => {
+      e.target.disabled = true;
+      const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .86));
+      const id = 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      try { await idb.put(id, blob); } catch { e.target.disabled = false; return toast('책등을 저장하지 못했어요'); }
+      const bk = findBook(b.isbn) || b, old = bk.spine?.id;
+      bk.spine = { id, ar: +(out.width / out.height).toFixed(4) }; bk.touched = Date.now();
+      saveLib(); if (old) idb.del(old).catch(() => {});
+      spClose(); toast('책등을 꽂았어요'); if (view === 'library') renderLib();
+    };
+  };
+  box.addEventListener('click', e => { if (e.target.closest('[data-spx]')) spClose(); });
+  camStep();
+}
 
 /* 친구 */
 async function loadCloudFriends(){
@@ -3093,7 +3256,8 @@ async function renderFShelf(){
   $('fsName').innerHTML = `${esc(nickOf(id))}${badgeHTML(id)}의 서재`;
   $('fsSub').innerHTML = `${books.length}권${PC[id]?.pages != null ? ` · 책 두께 ${pagesB(id)}` : ` · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`}`;
   const drawFs = () => {
-    $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
+    $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체'], ['shelf', '책장']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
+    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
       const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];
@@ -3103,8 +3267,8 @@ async function renderFShelf(){
   drawFs();
   $('fsTabs').onclick = e => { const b = e.target.closest('[data-fst]'); if (b){ fsTab = b.dataset.fst; drawFs(); } };
   $('fsGrid').onclick = e => {
-    const t = e.target.closest('[data-fsb]'); if (!t) return;
-    const b = books.find(x => x.isbn === t.dataset.fsb); if (!b) return;
+    const t = e.target.closest('[data-fsb],[data-ssp]'); if (!t) return;
+    const b = books.find(x => x.isbn === (t.dataset.fsb || t.dataset.ssp)); if (!b) return;
     if (lent.has(b.isbn)) return toast('지금은 다른 친구가 빌려간 책이에요');
     if (asked.has(b.isbn)) return toast('이미 빌려달라고 요청했어요. 대출 현황에서 볼 수 있어요');
     loanSheet(id, b, () => { asked.add(b.isbn); drawFs(); });

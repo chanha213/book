@@ -1290,3 +1290,40 @@ nav.tabs .nav-x{display:none}
 .gg-tit{border-bottom:1px solid var(--line);padding-bottom:8px}.gg-tit .gg-it{border-bottom:0}
 .gg-body summary{font-size:13px;color:var(--acc);cursor:pointer;min-height:32px}.gg-body p{white-space:pre-wrap;font-size:14px;line-height:1.7;margin:4px 0 8px;max-height:240px;overflow:auto;background:#F7F9FB;border-radius:8px;padding:8px}
 .gg-dec{display:flex;gap:6px;align-items:center}.gg-dec .inp{flex:1;min-width:0;height:40px;font-size:14px}
+
+/* 책장 보기 · 책등 */
+.shelfv{display:flex;flex-direction:column;gap:24px;margin-top:8px}
+.shelf-sec h3{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink)}.shelf-sec h3 span{font-size:13px;font-weight:500;color:var(--mute);margin-left:4px}
+.shelf{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 2px;padding:12px 12px 0;border-radius:12px;border:8px solid #B98A5E;border-bottom-width:10px;background:#F6EFE4 repeating-linear-gradient(180deg,transparent 0 146px,#C99A6B 146px,#B98A5E 154px,#E7D6C0 154px,#F6EFE4 160px)}
+.ssp{flex:none;margin-bottom:14px;padding:0;border:0;border-radius:2px 2px 1px 1px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:inset 2px 0 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.14),0 1px 2px rgba(14,22,33,.22);transition:transform .15s}
+.ssp:hover,.ssp:focus-visible{transform:translateY(-6px)}
+.ssp-t{flex:1;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;font-weight:700;line-height:1.1;padding:10px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+.ssp-a{writing-mode:vertical-rl;font-size:9px;opacity:.75;padding:0 0 8px;white-space:nowrap;overflow:hidden;max-height:44px}
+.ssp.photo{background:#D9CFC2}.ssp.photo img{width:100%;height:100%;object-fit:fill;display:block}
+.ssp.nophoto{background:#8A7C6C}
+.sp-tip{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:12px 16px;border-radius:14px;background:#FBF4EA;border:1px solid #EAD9C2}.sp-tip span{flex:1;display:flex;flex-direction:column;gap:2px}.sp-tip b{font-size:14px}.sp-tip small{font-size:12px;color:var(--mute)}.sp-tip button{border:0;background:transparent;font-size:20px;color:var(--mute);min-width:40px;min-height:40px}
+
+/* 책등 찍기 화면 */
+body.sp-open{overflow:hidden}
+.spcam{position:fixed;inset:0;z-index:300;background:#0B1118;color:#fff;display:flex;flex-direction:column;padding:var(--st) 0 var(--sb)}
+.sp-top{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 8px;font-size:14px;font-weight:700}
+.sp-x{min-width:48px;min-height:48px;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center}
+.sp-stage{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sp-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-frame{position:relative;width:min(24vw,120px);height:72%;border:2px dashed rgba(255,255,255,.9);border-radius:6px;box-shadow:0 0 0 2000px rgba(11,17,24,.45)}
+.sp-nocam{position:absolute;left:16px;right:16px;bottom:24px;margin:0;text-align:center;font-size:14px;line-height:1.6;color:#C5CEDA}
+.sp-name{margin:0;padding:8px 16px 0;text-align:center;font-size:13px;color:#C5CEDA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-bar{display:flex;align-items:center;justify-content:space-around;gap:12px;padding:16px}
+.sp-alb{min-width:64px;min-height:48px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;cursor:pointer}
+.sp-shut{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px}.sp-shut span{display:block;width:100%;height:100%;border-radius:50%;background:#fff}.sp-shut:disabled{opacity:.35}
+.sp-btn{flex:1;min-height:52px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:15px;font-weight:700}.sp-btn.sp-gh{background:rgba(255,255,255,.12)}.sp-btn:disabled{opacity:.5}
+.sp-adj{padding:16px}
+.sp-img{position:relative;touch-action:none}
+.sp-canvas{width:100%;height:100%;display:block}
+.sp-poly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.sp-poly polygon{fill:rgba(124,196,255,.18);stroke:#7CC4FF;stroke-width:4;vector-effect:non-scaling-stroke}
+.sp-h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;cursor:grab;touch-action:none}
+.sp-h::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff;border:3px solid #2A56C6;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.sp-h.on::after{inset:6px;background:rgba(255,255,255,.5)}
+.sp-prev{padding:24px}
+.sp-pv{height:100%;display:flex;align-items:center;justify-content:center}
+.sp-out{max-height:100%;max-width:60%;width:auto;height:auto;border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
