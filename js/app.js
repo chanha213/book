@@ -3124,7 +3124,21 @@ function autoSpine(src, frame){
     const ok = c.filter(l => l[2] >= Math.max(9, mx * .12)).sort((a, b) => isTop ? (a[0] + a[1]) - (b[0] + b[1]) : (b[0] + b[1]) - (a[0] + a[1]));
     return ok.find(l => inside(l, isTop ? 4 : -4) < 32) || ok[0];
   };
-  const T = outer(top, true), B = outer(bot, false);
+  // 책등이 어디서 시작해 어디서 끝나는지: 양옆 경계선이 실제로 보이는 줄들의 가장 긴 구간 (손 · 배경까지 늘어나지 않게)
+  let T = null, B = null;
+  if (L && R){
+    const sL = side(L, 1), sR = side(R, -1), tL = Math.max(20, Math.min(48, cdist(sL, side(L, -1)) * .5)), tR = Math.max(20, Math.min(48, cdist(sR, side(R, 1)) * .5));
+    const on = (fx, y, dir, ref, th) => { const x = Math.round(fx(y)), yy = Math.round(y); if (cdist(colAt(x + dir * 3, yy), ref) > th) return false; let m = 0; for (let d = -1; d <= 1; d++){ const xx = x + d; if (xx > 0 && xx < w - 1) m = Math.max(m, gx[yy * w + xx] - .5 * gy[yy * w + xx]); } return m > GT * .7; };
+    const pr = new Float32Array(h); for (let y = 1; y < h - 1; y++) pr[y] = (on(lx, y, 1, sL, tL) ? 1 : 0) + (on(rxF, y, -1, sR, tR) ? 1 : 0);
+    const wt = y => { let s = 0; for (let d = -2; d <= 2; d++) s += pr[Math.max(0, Math.min(h - 1, y + d))]; s /= 5; return s >= 1.4 ? .6 : s >= .6 ? .1 : -.5; };
+    let bs = 0, bS = -1, bE = -1, cur = 0, st0 = 1;   // 가장 이익이 큰 연속 구간 (Kadane)
+    for (let y = 1; y < h - 1; y++){ cur += wt(y); if (cur <= 0){ cur = 0; st0 = y + 1; } else if (cur > bs){ bs = cur; bS = st0; bE = y; } }
+    if (bS >= 0 && bE - bS > h * .2){
+      const near = (c, y0) => { const r = Math.max(3, h * .02); const cs = c.filter(l => Math.abs((l[0] + l[1]) / 2 - y0) <= r); const b = cs.sort((a, b2) => b2[2] - a[2])[0]; return b && b[2] >= 9 ? b : [y0, y0 + dPerp, 0]; };
+      T = near(top.length ? top : [], bS); B = near(bot.length ? bot : [], bE);
+    }
+  }
+  if (!T) T = outer(top, true); if (!B) B = outer(bot, false);
   const yT = T ? [T[0], T[1]] : [frame ? (fy0 - ry0) * k : 1, frame ? (fy0 - ry0) * k : 1];
   const yB2 = B ? [B[0], B[1]] : [frame ? (fy1 - ry0) * k : h - 1, frame ? (fy1 - ry0) * k : h - 1];
   const back = (x, y) => [rx0 + x / k, ry0 + y / k];
