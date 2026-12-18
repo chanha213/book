@@ -10,7 +10,7 @@ const js = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
 // 배경 · 선 · 글자에 두루 쓰는 색. [배경/선에 쓸 때, 글자에 쓸 때]
 const FIX = {
   ffffff: ['#1A2029', '#FFFFFF'],   // 카드 / 색 버튼 위 흰 글자는 그대로
-  f3f6f9: ['#0F1318', '#0F1318'],   // 화면 바탕
+  f3f6f9: ['#232A35', '#232A35'],   // 카드 안의 연한 칸(아이콘 칸 · 인용 · 책 고르기) → 카드보다 살짝 밝게. 화면 바탕(--bg)은 아래에서 따로
   eef2f7: ['#232A35', '#232A35'],   // 보조 바탕
   e6ebf1: ['#2A3240', '#2A3240'],   // 헤어라인
   dce3ea: ['#323C4B', '#323C4B'],   // 선
@@ -24,7 +24,7 @@ const FIX = {
   '556270': ['#A3AEBB', '#A3AEBB'], // 보조 글자
   '5f6b79': ['#A3AEBB', '#A3AEBB'],
   '8793a0': ['#7F8B98', '#8C98A5'],
-  '2a56c6': ['#5B84EA', '#7FA2F2'], // 꽂다 파랑: 버튼 바탕 / 글자
+  '2a56c6': ['#3E6AD8', '#8FB0F5'], // 꽂다 파랑: 버튼 바탕(흰 글자가 또렷하게) / 글자
   dde7fa: ['#1E2C4C', '#1E2C4C'],   // 파랑 칩 바탕
   '1d3f8f': ['#A9C2F7', '#A9C2F7'], // 파랑 칩 글자
   f4f7fe: ['#172038', '#172038'],
@@ -60,6 +60,7 @@ function mapHex(h, isText){
   return hexOf(flip([0, 2, 4].map(i => parseInt(k.slice(i, i + 2), 16)), isText));
 }
 function mapValue(prop, val){
+  if (prop === '--bg') return '#0F1318';   // 화면 바탕
   const isText = /^(color|caret-color|text-decoration-color|fill)$/i.test(prop) || /^--(ink|mute|faint|acc-ink|.*-ink)$/i.test(prop);
   const shadow = /box-shadow/i.test(prop);
   let out = val.replace(/#([0-9a-f]{6}|[0-9a-f]{3,4})\b/gi, m => mapHex(m.slice(1), isText))
@@ -129,6 +130,8 @@ for (const k of [...inl].sort()){
   out += `html.dark [style*="${k}"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){${p}:${nv}!important}\n`;
 }
 // 표지 · 사진은 살짝만 어둡게
+// 화면 전체 바탕으로 쓰는 곳은 연한 칸 색 대신 화면 바탕색으로
+out += `html.dark .gm .gm-cta,html.dark .gm .gm-qv{background:#0F1318}\n`;
 out += `html.dark img:not([src*="qrserver"]){filter:brightness(.92)}\nhtml.dark ::selection{background:#2C4A8F;color:#fff}\n`;
 fs.writeFileSync(path.join(ROOT, 'css/dark.css'), out);
 console.log('dark.css 만듦 (' + out.split('\n').length + '줄)');

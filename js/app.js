@@ -2970,15 +2970,15 @@ function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span c
    책 정보에는 b.spine = { id, ar(가로/세로) } 만 남겨요. 사진이 없으면 표지 색 + 세로 제목으로 그려요. */
 const hashN = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 알아야 줄을 나눌 수 있어요
-  const H = 116 + hashN(b.isbn) % 30, lb = esc(b.title) + (b.spine?.id ? '' : ' · 책등 사진 없음');   // 책마다 키가 조금씩 달라요
+  const H = 168 + hashN(b.isbn) % 40, lb = esc(b.title) + (b.spine?.id ? '' : ' · 책등 사진 없음');   // 책마다 키가 조금씩 달라요
   if (b.spine?.id){
-    const w = Math.round(Math.max(14, Math.min(64, H * (b.spine.ar || .14))));
+    const w = Math.round(Math.max(18, Math.min(90, H * (b.spine.ar || .14))));
     return { w, html: `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>` };
   }
   const [bg, ink] = palOf(b), pg = +b.pages || 0, hv = hashN(b.isbn + 'w');
-  const w = pg ? Math.round(Math.max(18, Math.min(44, 14 + pg / 14))) : 22 + hv % 14;
+  const w = pg ? Math.round(Math.max(24, Math.min(60, 18 + pg / 10))) : 30 + hv % 18;
   const au = authorsOf(b).split(/[,·]/)[0].trim().slice(0, 5);
-  return { w, html: `<button class="ssp${hv % 3 ? '' : ' band'}${w < 24 ? ' thin' : ''}" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;background:${bg};color:${ink}" aria-label="${lb}"><span class="ssp-t">${esc(b.title)}</span>${w >= 28 && au ? `<span class="ssp-a">${esc(au)}</span>` : ''}</button>` };
+  return { w, html: `<button class="ssp${hv % 3 ? '' : ' band'}${w < 30 ? ' thin' : ''}" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;background:${bg};color:${ink}" aria-label="${lb}"><span class="ssp-t">${esc(b.title)}</span>${w >= 36 && au ? `<span class="ssp-a">${esc(au)}</span>` : ''}</button>` };
 }
 function shelfHTML(books, { own, groups = true, width } = {}){
   const by = new Map();
