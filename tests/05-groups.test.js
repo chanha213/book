@@ -62,4 +62,38 @@ describe('모임·수업', () => {
     assert.ok(L.notes.some(n => n.t === '선생님이 고친 칭찬'), '선생님이 고친 내용이 반영되지 않았어요');
     assert.deepEqual(E.errors, []);
   });
+  it('[핵심] 졸업 독서: 선생님이 켜고 → 학생이 1,000자 서평 · 리딩레이스 Km를 내고 → 선생님이 인정 · 반려하면 진도판이 바뀌어요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-t', nick: '김선생', friend_code: 'BOOK-500001' }, { id: 'u-s', nick: '학생1', friend_code: 'BOOK-500002' });
+    E.DB.groups.push({ id: 'gc1', kind: 'class', name: '고1 국어', owner: 'u-t', code: 'KK-5555', join_mode: 'code', created_at: new Date().toISOString() });
+    E.DB.group_members.push({ group_id: 'gc1', user_id: 'u-t', role: 'teacher', joined_at: new Date().toISOString() }, { group_id: 'gc1', user_id: 'u-s', role: 'member', joined_at: new Date().toISOString() });
+    const t = await E.open({ user: 'u-t', nick: '김선생', hash: '#groups', wait: 2500 });
+    await t.click('[data-gg="on"]'); await t.waitForTimeout(800);
+    assert.equal(E.DB.groups[0].grad_on, true, '졸업 독서가 켜지지 않았어요');
+    const long = '가'.repeat(1000), rv = (id, title) => ({ id, isbn: id === 'r1' ? '9791190090018' : '9788900000009', book: { title, authors: ['지은이'] }, title: title + ' 서평', body: long, status: 'pub', vis: 'me', at: Date.now(), up: Date.now(), photos: [] });
+    const s = await E.open({ user: 'u-s', nick: '학생1', hash: '#groups', wait: 2500, local: { reviews: [rv('r1', '아몬드'), rv('r2', '모르는 책'), { ...rv('r3', '짧은 책'), body: '짧아요' }] } });
+    assert.match(await text(s, '.ggrad'), /0\s*\/ 20권 인정/);
+    await s.click('[data-gg="submit"]'); await s.waitForSelector('#ggPick');
+    assert.match(await text(s, '#ggPick'), /지정 8단계/, '지정도서 표시가 없어요');
+    await s.click('[data-ggp="2"]'); await s.waitForTimeout(300); assert.equal((E.DB.grad_items || []).length, 0, '1,000자가 안 되는 서평을 냈어요');
+    await s.click('[data-ggp="0"]'); await s.waitForTimeout(800);
+    await s.click('[data-gg="submit"]'); await s.waitForSelector('#ggPick'); await s.click('[data-ggp="1"]'); await s.waitForTimeout(800);
+    await s.click('[data-gg="km"]'); await s.waitForSelector('#ggKm'); await s.fill('#ggKm', '3'); await s.click('#ggKmF .sbtn:not(.ghostb)'); await s.waitForTimeout(800);
+    assert.equal(E.DB.grad_items.length, 3);
+    // 선생님: 현황 → 학생 → 하나씩 인정, 하나 반려
+    await t.reload(); await t.waitForSelector('[data-ggu="u-s"]', { timeout: 8000 });
+    assert.match(await text(t, '.ggrad'), /확인 대기 3/);
+    await t.click('[data-ggu="u-s"]'); await t.waitForSelector('#ggSt');
+    const items = E.DB.grad_items;
+    await t.click(`[data-ggi="${items[0].id}"] [data-ggd="ok"]`); await t.waitForTimeout(500);
+    await t.click(`[data-ggi="${items[2].id}"] [data-ggd="ok"]`); await t.waitForTimeout(500);
+    await t.click(`[data-ggi="${items[1].id}"] [data-ggd="no"]`); await t.waitForTimeout(300);
+    assert.equal(items[1].status, 'wait', '사유 없이 반려됐어요');
+    await t.fill(`[data-ggi="${items[1].id}"] [data-ggnote]`, '줄거리만 있어요'); await t.click(`[data-ggi="${items[1].id}"] [data-ggd="no"]`); await t.waitForTimeout(500);
+    assert.deepEqual(items.map(i => i.status), ['ok', 'reject', 'ok']);
+    await s.reload(); await s.waitForSelector('.ggrad');
+    assert.match(await text(s, '.ggrad'), /4\s*\/ 20권 인정/, '지정 1권 + Km 3 = 4권이 아니에요');
+    assert.match(await text(s, '.ggrad'), /반려 사유: 줄거리만 있어요/);
+    assert.deepEqual(E.errors.filter(x => !/favicon/.test(x)), []);
+  });
 });

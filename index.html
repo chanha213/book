@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=fc1dff13aa">
+<link rel="stylesheet" href="css/app.css?v=649ca314cf">
 </head>
 <body>
 <div class="app">
@@ -230,6 +230,7 @@
     <div class="stars"><span>내 별점</span><div role="radiogroup" aria-label="별점" id="rwStars"></div></div>
     <input id="rwTitle" type="text" maxlength="60" placeholder="제목을 한 줄로 적어 주세요" aria-label="제목">
     <div id="rwBody" class="rw-ed empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문" data-ph="책을 읽고 떠오른 생각을 자유롭게 적어 보세요"></div>
+    <div class="rw-count" id="rwCount" aria-live="polite"></div>
     <p class="rw-hint">글자를 골라 <b>Aa</b>로 글꼴·크기·색을 바꿔요. 사진과 책 속 문장은 커서 자리에 들어가고, 누르면 고치거나 옮길 수 있어요. 본문에 <b>#태그</b>를 쓰면 태그가 돼요. <span id="rwPhCount"></span></p>
   </div>
   <div class="rw-tools">
@@ -505,6 +506,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=a134531145-hintfix"></script>
+<script src="js/app.js?v=b296d60b81-hintfix"></script>
 </body>
 </html>

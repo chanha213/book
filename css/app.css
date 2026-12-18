@@ -1262,3 +1262,28 @@ nav.tabs .nav-x{display:none}
 /* 독후감 화면: 글쓰기 옆 '친구랑 같이 쓰기' 초대 */
 .rv-acts{display:flex;align-items:center;gap:8px}
 .rv-inv{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+/* 서평 글자 수 카운터 (1,000자 기준) */
+.rw-count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-size:13px;color:var(--mute)}
+.rw-count .rc-n{font-size:14px;color:var(--ink)}.rw-count .rc-n b{font-size:16px}.rw-count .rc-n b.ok{color:#1F6B47}
+.rw-count .rc-ok{color:#1F6B47;font-weight:700}.rw-count .rc-left{color:var(--mute)}
+.rw-count .rc-bar{flex-basis:100%;height:4px;border-radius:2px;background:#E6EBF1;overflow:hidden}.rw-count .rc-bar i{display:block;height:4px;background:var(--acc)}
+/* 졸업 독서 (학교) */
+.ggrad .gg-big{display:flex;align-items:baseline;gap:6px;margin:4px 0 8px}.ggrad .gg-big b{font-size:34px;font-weight:800;letter-spacing:-.02em}.ggrad .gg-big span{font-size:15px;color:var(--mute)}
+.ggrad .bar{display:block;height:8px;border-radius:4px;background:#E6EBF1;overflow:hidden}.ggrad .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.ggrad .gg-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ggrad .gg-rules div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+.ggrad .gg-rules b{font-size:13px;color:var(--ink)}.ggrad .gg-rules .ok{border-color:#9DC9B0;background:#F3FAF5}.ggrad .gg-rules .warn{border-color:#F0D3A8;background:#FFF8EE}
+.ggrad .gg-tip{margin:0 0 8px;font-size:13px}
+.ggrad .gg-acts{display:flex;gap:8px;margin:8px 0 4px}.ggrad .gg-acts .sbtn{flex:1}
+.ggrad .gg-list{margin-top:8px;border-top:1px solid var(--line)}
+.gg-it{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.gg-it .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gg-it .tx b{font-size:14px}.gg-it .tx small{font-size:12px;color:var(--mute)}.gg-it .gg-note{color:#A1263A}
+.gg-st{flex:none;padding:3px 8px;border-radius:8px;font-size:12px;font-weight:700}.gg-st.ok{background:#E1F2EA;color:#1F6B47}.gg-st.no{background:#FBE3E6;color:#A1263A}.gg-st.wait{background:#FBEBD3;color:#7A4A0C}
+.gg-x{flex:none;min-height:36px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.ggrad .gg-tacts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.ggrad .gg-row{width:100%;border:0;background:none;text-align:left;font:inherit;cursor:pointer}.ggrad .gg-row em{font-style:normal;color:#7A4A0C;font-weight:700}
+.gg-n{flex:none;font-weight:800;font-size:15px}.gg-n.ok{color:#1F6B47}
+.gg-d{font-style:normal;font-size:11px;font-weight:700;color:#1D3F8F;background:#DDE7FA;border-radius:6px;padding:1px 5px}
+.gg-tit{border-bottom:1px solid var(--line);padding-bottom:8px}.gg-tit .gg-it{border-bottom:0}
+.gg-body summary{font-size:13px;color:var(--acc);cursor:pointer;min-height:32px}.gg-body p{white-space:pre-wrap;font-size:14px;line-height:1.7;margin:4px 0 8px;max-height:240px;overflow:auto;background:#F7F9FB;border-radius:8px;padding:8px}
+.gg-dec{display:flex;gap:6px;align-items:center}.gg-dec .inp{flex:1;min-width:0;height:40px;font-size:14px}

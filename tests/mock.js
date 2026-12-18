@@ -132,6 +132,31 @@ const addPt = (user_id, delta, kind, label, ref) => { if (ref && DB.points.some(
 const refundPts = o => { if (o.points_used > 0) addPt(o.buyer, o.points_used, 'refund', '『' + o.book.title + '』 주문 취소 · 포인트 되돌림', o.id); if (o.buyback) o.payout_status = 'void'; };
 const settle = o => { if (!o.buyback || o.payout_status === 'paid') return; if (o.buyback_method === 'cash'){ o.payout_status = 'pending'; return; }   // 현금은 운영자가 따로 보내요
   addPt(o.seller, o.payout + o.ship_fee, 'buyback', '『' + o.book.title + '』 꽂다 매입 · 포인트 정산 · 택배비 포함', o.id); o.payout_status = 'paid'; };
+/* 졸업 독서 (44_school_grad.sql 흉내): 지정 = 지정도서 인정 + Km, 자유는 지정 수만큼만 세요 */
+const GRAD_BOOKS = [[8, '어린 왕자'], [8, '아몬드'], [9, '데미안'], [10, '소년이 온다'], [11, '사피엔스'], [12, '코스모스']].map(([level, title]) => ({ level, title, author: '', sample: true }));
+const gnormT = t => String(t || '').split(':')[0].split('(')[0].replace(/[^0-9a-zA-Z가-힣]/g, '').toLowerCase();
+function gradRpc(fn, a, uid){
+  const items = (DB.grad_items ||= []), isT = g => DB.group_members.some(m => m.group_id === g && m.user_id === uid && m.role === 'teacher');
+  const sum = (g, u) => { const my = DB.grad_items.filter(i => i.group_id === g && i.user_id === u), ok = my.filter(i => i.status === 'ok'), gr = DB.groups.find(x => x.id === g);
+    const km = ok.filter(i => i.kind === 'km').reduce((t, i) => t + i.km, 0), d = ok.filter(i => i.kind === 'review' && i.designated).length + km, f = ok.filter(i => i.kind === 'review' && !i.designated).length;
+    return { designated: d, free: f, free_counted: Math.min(f, d), km, wait: my.filter(i => i.status === 'wait').length, reject: my.filter(i => i.status === 'reject').length,
+      recognized: d + Math.min(f, d), passed: d + Math.min(f, d) >= (gr.grad_need ?? 20) && d >= (gr.grad_designated ?? 10) }; };
+  if (fn === 'grad_status'){ const g = DB.groups.find(x => x.id === a.p_group), t = isT(a.p_group);
+    return { data: { on: !!g.grad_on, need: g.grad_need ?? 20, designated_min: g.grad_designated ?? 10, chars: g.grad_chars ?? 1000, teacher: t, books: GRAD_BOOKS,
+      items: DB.grad_items.filter(i => i.group_id === a.p_group && (t || i.user_id === uid)), mine: sum(a.p_group, uid),
+      students: t ? DB.group_members.filter(m => m.group_id === a.p_group && m.role !== 'teacher').map(m => ({ user_id: m.user_id, nick: DB.profiles.find(p => p.id === m.user_id)?.nick, ...sum(a.p_group, m.user_id) })) : null }, error: null }; }
+  if (fn === 'grad_setup'){ if (!isT(a.p_group)) return { data: null, error: { message: '선생님만 바꿀 수 있어요' } }; Object.assign(DB.groups.find(x => x.id === a.p_group), { grad_on: a.p_on, grad_need: a.p_need ?? 20, grad_designated: a.p_designated ?? 10, grad_chars: a.p_chars ?? 1000 }); return { data: null, error: null }; }
+  if (fn === 'grad_submit'){ const g = DB.groups.find(x => x.id === a.p_group), n = String(a.p_body || '').replace(/[\r\n]/g, '').length;
+    if (n < (g.grad_chars ?? 1000)) return { data: null, error: { message: `P0001: 서평은 ${g.grad_chars ?? 1000} 자 이상이어야 해요 (지금 ${n} 자)` } };
+    if (items.some(i => i.group_id === a.p_group && i.user_id === uid && i.kind === 'review' && gnormT(i.title) === gnormT(a.p_title) && i.status !== 'reject')) return { data: null, error: { message: 'P0001: 이미 낸 책이에요' } };
+    const b = GRAD_BOOKS.find(x => gnormT(a.p_title).startsWith(gnormT(x.title)));
+    const it = { id: 'gi' + seq++, group_id: a.p_group, user_id: uid, kind: 'review', isbn: a.p_isbn, title: a.p_title, author: a.p_author, body: a.p_body, chars: n, designated: !!b, level: b?.level ?? null, status: 'wait', created_at: new Date().toISOString() };
+    items.push(it); return { data: { id: it.id, designated: !!b, level: b?.level ?? null, chars: n }, error: null }; }
+  if (fn === 'grad_km'){ const it = { id: 'gi' + seq++, group_id: a.p_group, user_id: uid, kind: 'km', km: a.p_km, title: a.p_note || '리딩레이스', designated: true, status: 'wait', chars: 0, created_at: new Date().toISOString() }; items.push(it); return { data: it.id, error: null }; }
+  if (fn === 'grad_decide'){ const it = items.find(i => i.id === a.p_item); if (!it || !isT(it.group_id)) return { data: null, error: { message: '선생님만 할 수 있어요' } }; if (!a.p_ok && !String(a.p_note || '').trim()) return { data: null, error: { message: 'P0001: 반려 사유를 적어 주세요' } }; it.status = a.p_ok ? 'ok' : 'reject'; it.note = a.p_note || null; return { data: null, error: null }; }
+  if (fn === 'grad_withdraw'){ DB.grad_items = items.filter(i => !(i.id === a.p_item && i.user_id === uid && i.status === 'wait')); return { data: null, error: null }; }
+  return { data: null, error: { message: 'unknown ' + fn } };
+}
 function rpc(fn, a, uid){
   const ev = (user_id, delta, kind, label, other, ref) => DB.trust_events.push({ id: seq++, user_id, delta, kind, label, other, ref, created_at: new Date().toISOString() });
   if (fn === 'lent_isbns') return { data: DB.loans.filter(l => l.lender === a.owner && l.status === 'active').map(l => l.isbn), error: null };
@@ -151,6 +176,7 @@ function rpc(fn, a, uid){
     if (o.buyback && !String(a.p_ship || '').trim()) return { error: { message: '송장 번호를 적어 주세요' } }; if (a.p_ship) o.ship_no = a.p_ship.trim(); o.status = 'sent'; return { error: null }; }
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
   if (fn.startsWith('game_')) return gameRpc(fn, a, uid);
+  if (fn.startsWith('grad_')) return gradRpc(fn, a, uid);
   if (fn === 'my_invite_token'){ (DB.tokens ||= {}); DB.tokens[uid] ||= 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); return { data: DB.tokens[uid], error: null }; }
   if (fn === 'accept_invite_friend'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || (DB.tokens || {})[who.id] !== a.p_token) return { data: 'bad', error: null }; if (who.id === uid) return { data: 'self', error: null };
     const f = DB.friendships.find(x => (x.requester === who.id && x.addressee === uid) || (x.requester === uid && x.addressee === who.id));
