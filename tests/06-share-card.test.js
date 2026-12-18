@@ -39,9 +39,11 @@ describe('독서 카드', () => {
     assert.equal(await p.locator('.acts #wrapCopy').innerText(), '링크 복사');
     await p.click('#wrapCopy'); await p.waitForTimeout(300);
     const u = await p.evaluate(() => navigator.clipboard.readText());
-    const url = new URL(u);
-    assert.equal(url.searchParams.get('add'), E.DB.profiles.find(x => x.id === 'u-me').friend_code);
-    assert.equal(url.searchParams.get('utm_source'), 'instagram');
+    const url = new URL(u), hp = new URLSearchParams(url.hash.slice(2));   // 초대 정보는 '#~' 뒤에 (인스타 미리보기 카드가 늘 뜨게)
+    assert.equal(url.search, '', '공유 링크 주소(? 뒤)에 초대 정보가 있으면 미리보기 카드가 안 뜰 수 있어요');
+    assert.ok(url.hash.startsWith('#~'));
+    assert.equal(hp.get('add'), E.DB.profiles.find(x => x.id === 'u-me').friend_code);
+    assert.equal(hp.get('utm_source'), 'instagram');
     assert.deepEqual(E.errors, []);
   });
 
@@ -94,7 +96,7 @@ describe('독서 카드', () => {
     const E = H.env();
     E.DB.profiles.push({ id: 'u-host', nick: '도윤', friend_code: 'BOOK-424242' });
     E.DB.tokens = { 'u-host': 'aaaaaaaa-bbbb-4ccc-8ddd-000000000777' };
-    const p = await E.open({ user: 'u-new', nick: '새친구', hash: '#home', query: '?add=BOOK-424242&t=aaaaaaaa-bbbb-4ccc-8ddd-000000000777&utm_source=instagram', wait: 2500 });
+    const p = await E.open({ user: 'u-new', nick: '새친구', hash: '#~add=BOOK-424242&t=aaaaaaaa-bbbb-4ccc-8ddd-000000000777&utm_source=instagram', wait: 2500 });   // 새 공유 링크 모양 (예전 ?add= 링크도 아래에서 확인)
     const f = E.DB.friendships.find(x => x.requester === 'u-host' && x.addressee === 'u-new');
     assert.equal(f?.status, 'accepted', '바로 친구가 되지 않았어요');
     assert.equal(await p.evaluate(() => location.hash), '#friends');
@@ -112,7 +114,7 @@ describe('독서 카드', () => {
     await r.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E2.base });
     await r.click('#wrapBan'); await card(r); await r.click('#wrapCopy'); await r.waitForTimeout(300);
     const u = new URL(await r.evaluate(() => navigator.clipboard.readText()));
-    assert.match(u.searchParams.get('t') || '', /^[0-9a-f-]{36}$/);
+    assert.match(new URLSearchParams(u.hash.slice(2)).get('t') || '', /^[0-9a-f-]{36}$/);
     assert.deepEqual(E.errors, []);
   });
 });

@@ -22,6 +22,12 @@ const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
+const shareLink = (params, go = '') => location.origin + '/#~' + params + (go ? '&go=' + go : '');   // 공유용 링크 (미리보기 카드가 늘 뜨게)
+if (location.hash.startsWith('#~')){
+  const h = new URLSearchParams(location.hash.slice(2)), go = h.get('go') || ''; h.delete('go');
+  const q = new URLSearchParams(location.search); for (const [k, v] of h) q.set(k, v);
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (go ? '#' + go : ''));
+}
 const creatorInviteAtEntry = new URLSearchParams(location.search).get('creator');
 if (creatorInviteAtEntry) store.set('creatorInvitePending', creatorInviteAtEntry);
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
@@ -754,7 +760,7 @@ function cardLink(){
   const q = new URLSearchParams();
   if (sbUser && myCode){ q.set('add', myCode); if (inviteTok) q.set('t', inviteTok); }
   q.set('utm_source', 'instagram'); q.set('utm_medium', 'story'); q.set('utm_campaign', 'card');
-  return location.origin + '/?' + q.toString();
+  return shareLink(q.toString());
 }
 function sheetLink(u){ sheet(`<h3>꽂다 링크</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">길게 눌러 복사한 뒤, 스토리의 링크 스티커에 붙여넣어 주세요.</p><textarea class="inp" readonly style="width:100%">${esc(u)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 
@@ -1669,7 +1675,7 @@ async function inviteURL(){
   const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: profile?.nick || '독서가', c: myCode, t: Date.now(), b: books, r: packReviews(reviews.filter(r => r.status === 'pub' && r.vis !== 'me').slice(0, 10)) }));
   let tok;
   try { tok = 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch { tok = 'j' + b64u(raw); }
-  return location.origin + location.pathname + '?f=' + tok;
+  return shareLink('f=' + tok);
 }
 async function decodeInvite(tok){
   const bytes = unb64u(tok.slice(1));
@@ -1722,7 +1728,7 @@ $('copyCode').addEventListener('click', async () => {
 });
 async function shareInvite(viaKakao){
   if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
-  const url = sbUser ? location.origin + location.pathname + '?' + inviteQS() : await inviteURL();
+  const url = sbUser ? (inviteQS() ? shareLink(inviteQS()) : location.origin + '/') : await inviteURL();
   const text = `${profile?.nick || '독서가'}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
   if (viaKakao && navigator.share){ try { await navigator.share({ title: '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
@@ -2454,7 +2460,7 @@ async function sharePost(){
   if (p.status !== 'pub' || p.vis === 'me') return toast('나만 보기 글은 공유할 수 없어요. ⋯ 에서 공개 범위를 바꿀 수 있어요');
   if (p.vis === 'friends') return toast(p.mine ? '친구만 공개 글은 친구 초대 링크로만 전해져요' : '친구에게만 공개된 글이라 공유할 수 없어요');
   const tok = await encTok({ v: 1, n: p.writer, c: p.code || '', r: packReviews([p]) });
-  const url = location.origin + location.pathname + '?r=' + tok;
+  const url = shareLink('r=' + tok);
   if (navigator.share){ try { await navigator.share({ title: p.title, text: `『${p.book?.title}』 독후감 · ${p.title}`, url }); return; } catch (er){ if (er.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('글 링크를 복사했어요' + (p.photos?.length ? ' (사진은 빼고 전해져요)' : '')); }
   catch { sheet(`<h3>글 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
@@ -5618,7 +5624,7 @@ $('gameBody').addEventListener('click', async e => {
   const g = e.target.closest('[data-gmgo]'); if (g){ if (g.dataset.gmgo === 'login') store.set('browse', false); location.hash = g.dataset.gmgo; return; }
   if (e.target.closest('#gmShare') || e.target.closest('#gmBrag')){
     if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
-    const u = sbUser ? `${location.origin}/?${inviteQS()}&utm_source=game#game` : `${location.origin}/?utm_source=game#game`;
+    const u = sbUser && inviteQS() ? shareLink(inviteQS(), 'game') : `${location.origin}/#game`;
     // 친구 초대와 같은 방식: 제목 + 문장 + 링크만
     const brag = e.target.closest('#gmBrag'), nick = profile?.nick || '독서가';
     const text = brag ? `${nick}님이 책 제목 맞히기에서 5문제 중 ${gm.fin?.correct ?? 0}개를 맞혔어요. 책 표지에서 가려진 한 단어, 맞혀 볼래요?` : `${nick}님이 꽂다 책 제목 맞히기에 초대했어요. 책 표지에서 가려진 한 단어를 맞히면 간식을 받아요.`;
@@ -5716,7 +5722,7 @@ function drawCreatorAdmin(){
       <h3>크리에이터별 초대 링크</h3>
       <p class="gm-note">회원을 검색한 뒤 유형을 적용하면 초기 보상(해당하는 경우)이 한 번 지급되고 전용 링크가 발급돼요. 이미 초대한 회원은 중복 집계되지 않아요.</p>
       <form id="creatorLinkSearch" class="inrow"><input class="inp" id="creatorLinkQ" placeholder="회원 닉네임 검색"><button class="sbtn">회원 찾기</button></form>
-      <div class="list2">${(creatorAdmin.creators||[]).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')}</b><small>${({small:'소형 크리에이터',special:'특별 크리에이터',general:'일반 크리에이터'})[x.program_type]||'크리에이터 유형 미지정'} · 초대 가입 ${Number(x.referrals||0)}명 · ${x.creator_badge||'뱃지 없음'}${x.initial_granted?' · 초기 보상 지급 완료':''}</small>${x.token&&x.active?`<small style="word-break:break-all">${esc(location.origin+location.pathname+'?creator='+x.token)}</small>`:''}</span><select class="inp" data-creator-type="${x.id}" style="max-width:145px"><option value="small" ${x.program_type==='small'?'selected':''}>소형 (2만P)</option><option value="special" ${x.program_type==='special'?'selected':''}>특별 (5만P)</option><option value="general" ${x.program_type==='general'?'selected':''}>일반 (초기 보상 없음)</option></select><button type="button" class="sbtn" data-creator-configure="${x.id}">유형 적용</button>${x.program_type?`<button type="button" class="sbtn ghostb" data-creator-link="${x.id}" data-active="${x.active?'1':'0'}">${x.active?'중지':'링크 발급'}</button>`:''}${x.token&&x.active?`<button type="button" class="sbtn ghostb" data-copy-creator="${x.token}">복사</button>`:''}</div>`).join('')||'<small>검색해 크리에이터를 지정해 주세요.</small>'}</div>
+      <div class="list2">${(creatorAdmin.creators||[]).map(x=>`<div class="gm-row2"><span class="grow"><b>${esc(x.nick||'회원')}</b><small>${({small:'소형 크리에이터',special:'특별 크리에이터',general:'일반 크리에이터'})[x.program_type]||'크리에이터 유형 미지정'} · 초대 가입 ${Number(x.referrals||0)}명 · ${x.creator_badge||'뱃지 없음'}${x.initial_granted?' · 초기 보상 지급 완료':''}</small>${x.token&&x.active?`<small style="word-break:break-all">${esc(shareLink('creator='+x.token))}</small>`:''}</span><select class="inp" data-creator-type="${x.id}" style="max-width:145px"><option value="small" ${x.program_type==='small'?'selected':''}>소형 (2만P)</option><option value="special" ${x.program_type==='special'?'selected':''}>특별 (5만P)</option><option value="general" ${x.program_type==='general'?'selected':''}>일반 (초기 보상 없음)</option></select><button type="button" class="sbtn" data-creator-configure="${x.id}">유형 적용</button>${x.program_type?`<button type="button" class="sbtn ghostb" data-creator-link="${x.id}" data-active="${x.active?'1':'0'}">${x.active?'중지':'링크 발급'}</button>`:''}${x.token&&x.active?`<button type="button" class="sbtn ghostb" data-copy-creator="${x.token}">복사</button>`:''}</div>`).join('')||'<small>검색해 크리에이터를 지정해 주세요.</small>'}</div>
     </div>
     <div class="gm-card">
       <h3>크리에이터 찾기</h3>
@@ -5758,7 +5764,7 @@ $('creatorAdminBody').addEventListener('submit',async e=>{
 $('creatorAdminBody').addEventListener('click',async e=>{
   if(e.target.closest('#creatorSaveSettings')){ const books=Number($('creatorInviteBooks').value),pts=Number($('creatorSponsorPoints').value); const {data,error}=await sb.rpc('creator_program_admin_set',{p_invite_books:books,p_sponsor_points:pts}); if(error)return toast('기준을 저장하지 못했어요: '+error.message); creatorAdmin.settings=data; toast('크리에이터 운영 기준을 저장했어요'); return; }
   const cfg=e.target.closest('[data-creator-configure]'); if(cfg){ const sel=$('creatorAdminBody').querySelector('[data-creator-type="'+cfg.dataset.creatorConfigure+'"]'); const typ=sel?.value; if(!typ)return toast('크리에이터 유형을 선택해 주세요'); if(!confirm(({small:'소형 크리에이터로 지정하고 초기 20,000P를 지급',special:'특별 크리에이터로 지정하고 초기 50,000P를 지급',general:'일반 크리에이터로 지정'})[typ]+' 하시겠어요?'))return; cfg.disabled=true; const {data,error}=await sb.rpc('creator_admin_configure',{p_user:cfg.dataset.creatorConfigure,p_type:typ}); if(error){cfg.disabled=false;return toast('유형을 적용하지 못했어요: '+error.message);} toast(data?.initial_bonus?('지정 완료 · 초기 '+Number(data.initial_bonus).toLocaleString('ko-KR')+'P 지급'):'크리에이터 유형을 적용했어요'); const {data:creators}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ')?.value.trim()||''}); creatorAdmin.creators=creators||[]; return drawCreatorAdmin(); }
-  const cp=e.target.closest('[data-copy-creator]'); if(cp){ const url=location.origin+location.pathname+'?creator='+cp.dataset.copyCreator; try{await navigator.clipboard.writeText(url);toast('크리에이터 초대 링크를 복사했어요');}catch{sheet(`<h3>초대 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);} return; }
+  const cp=e.target.closest('[data-copy-creator]'); if(cp){ const url=shareLink('creator='+cp.dataset.copyCreator); try{await navigator.clipboard.writeText(url);toast('크리에이터 초대 링크를 복사했어요');}catch{sheet(`<h3>초대 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);} return; }
   const cl=e.target.closest('[data-creator-link]'); if(cl){ const {error}=await sb.rpc('creator_admin_set',{p_user:cl.dataset.creatorLink,p_active:cl.dataset.active!=='1'}); if(error)return toast('변경하지 못했어요: '+error.message); const {data}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ')?.value.trim()||''}); creatorAdmin.creators=data||[]; drawCreatorAdmin(); toast(cl.dataset.active==='1'?'크리에이터 링크를 중지했어요':'크리에이터 전용 링크를 발급했어요'); return; }
   const pick=e.target.closest('[data-creator-user]');
   if(pick){ creatorAdmin.selected=creatorAdmin.users.find(x=>x.id===pick.dataset.creatorUser)||null; return drawCreatorAdmin(); }
