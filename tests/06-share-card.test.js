@@ -117,4 +117,18 @@ describe('독서 카드', () => {
     assert.match(new URLSearchParams(u.hash.slice(2)).get('t') || '', /^[0-9a-f-]{36}$/);
     assert.deepEqual(E.errors, []);
   });
+  it('독후감 같이 쓰기 초대: 링크를 열면 처음 온 사람도 바로 독후감 쓰기 화면, 초대(친구 추가)는 기억해 둬요', async () => {
+    const E = H.env();
+    const p = await E.open({ hash: '#~add=BOOK-424242&t=aaaaaaaa-bbbb-4ccc-8ddd-000000000777&go=rwrite', wait: 1500 });
+    assert.equal(await p.evaluate(() => location.hash), '#rwrite', '독후감 쓰기 화면으로 가지 않았어요');
+    assert.equal((await p.evaluate(() => JSON.parse(localStorage.pendingAdd || 'null')))?.code, 'BOOK-424242', '초대를 기억하지 않았어요');
+    assert.equal(await p.evaluate(() => location.search), '', '주소창에 초대 정보가 남아 있어요');
+    const q = await E.open({ user: 'u-me', nick: '책벌레', hash: '#friends', wait: 2000 });
+    await q.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E.base });
+    await q.evaluate(() => { delete navigator.share; });
+    await q.click('#inviteWrite'); await q.waitForTimeout(800);
+    const u = new URL(await q.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(new URLSearchParams(u.hash.slice(2)).get('go'), 'rwrite');
+    assert.deepEqual(E.errors, []);
+  });
 });

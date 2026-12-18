@@ -25,6 +25,7 @@ const store = {
 const shareLink = (params, go = '') => location.origin + '/#~' + params + (go ? '&go=' + go : '');   // 공유용 링크 (미리보기 카드가 늘 뜨게)
 if (location.hash.startsWith('#~')){
   const h = new URLSearchParams(location.hash.slice(2)), go = h.get('go') || ''; h.delete('go');
+  if (go === 'rwrite' && !store.get('profile', null)) store.set('browse', true);
   const q = new URLSearchParams(location.search); for (const [k, v] of h) q.set(k, v);
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (go ? '#' + go : ''));
 }
@@ -1506,7 +1507,7 @@ function renderLib(){
   if (!lib.length){ $('books').innerHTML = `<div class="lib-empty"><h2>아직 꽂은 책이 없어요</h2><p>책 뒷면 바코드를 비추면 표지, 지은이, 쪽수가 저절로 채워져요.</p>
     <ol><li>책장 앞에서 바코드를 비춰요</li><li>꽂은 곳과 읽기 상태를 한 번에 골라요</li><li>친구를 부르면 서로의 책을 빌릴 수 있어요</li></ol>
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
-  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br><a href="#scan">바코드로 꽂기</a></div></div>`; return; }
+  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
   $('books').innerHTML = libMode === 'grid'
     ? `<div class="lib-grid">${shown.map(b => `<button class="bk" data-isbn="${esc(b.isbn)}"><span class="cvw">${cover(b, ownBadge(b))}${loanTag(b)}</span><span class="t">${esc(b.title)}</span><span class="s">${esc((owns(b) && b.shelf) || authorsOf(b))}</span></button>`).join('')}</div>`
     : `<div class="lib-list">${shown.map(b => `<button class="li" data-isbn="${esc(b.isbn)}">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.genre, b.shelf].filter(Boolean).join(' · '))}</small></span><em>${esc(ownBadge(b))}</em></button>`).join('')}</div>`;
@@ -1550,7 +1551,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
     ${l ? `<div class="qs-loan ${i.late ? 'late' : i.out ? 'out' : 'in'}"><span>${esc(i.who)}${i.due ? ' · ' + esc(i.due) : ''}</span><div>${acts.map(([k, lb, pri, dis]) => `<button data-qla="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${esc(lb)}</button>`).join('')}</div></div>` : ''}
     ${b ? `<div class="seg qs-st" role="radiogroup" aria-label="읽기 상태">${[['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']].map(([id, lb]) => `<button role="radio" aria-checked="${b.status === id}" data-qst="${id}">${lb}</button>`).join('')}</div>
     <div class="qs-acts"><button data-qa="write"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>독후감 쓰기</button><button data-qa="lend"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>빌려주기</button><button data-qa="sell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>중고로 팔기</button></div>
-    <button class="qs-more" data-qa="info">책 정보 자세히 보기 ›</button><button class="qs-more qs-rm" data-qa="remove">서재에서 빼기 · 팔았거나 줬어요</button>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
+    <button class="qs-more" data-qa="info">책 정보 자세히 보기 ›</button>${owns(b) ? '<button class="qs-more" data-qa="wish">♡ 갖고 싶은 책으로 옮기기 · 잘못 꽂았어요</button>' : ''}<button class="qs-more qs-rm" data-qa="remove">서재에서 빼기 · 팔았거나 줬어요</button>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
     const st = e.target.closest('[data-qst]');
     if (st && b){ b.status = st.dataset.qst; if (b.status === 'done') b.progress = 100; b.touched = Date.now(); saveLib(); s.querySelectorAll('[data-qst]').forEach(x => x.setAttribute('aria-checked', x === st)); renderLib(); return; }
     const la = e.target.closest('[data-qla]');
@@ -1558,6 +1559,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
     const qa = e.target.closest('[data-qa]'); if (!qa || !b) return;
     closeSheet();
     if (qa.dataset.qa === 'info') return openResult(b, true);
+    if (qa.dataset.qa === 'wish') return toWish(b);
     if (qa.dataset.qa === 'write'){ const d = reviews.find(r => isMyRevFor(r, b) && r.status === 'draft'); if (d) draft = structuredClone(d); else { draft = newDraft(); draft.isbn = b.isbn; draft.book = pickBook(b); } draftDirty = false; location.hash = 'rwrite'; return; }
     if (qa.dataset.qa === 'lend') return lendSheet(b);
     if (qa.dataset.qa === 'sell') return sellSheet(b);
@@ -1733,15 +1735,18 @@ $('copyCode').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(myCode); } catch {}
   $('copyCode').textContent = '복사됨'; setTimeout(() => $('copyCode').textContent = '복사', 1600);
 });
-async function shareInvite(viaKakao){
+async function shareInvite(viaKakao, go = ''){   // go: 'rwrite'면 링크를 열자마자 독후감 쓰기 화면
   if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
-  const url = sbUser ? (inviteQS() ? shareLink(inviteQS()) : location.origin + '/') : await inviteURL();
-  const text = `${profile?.nick || '독서가'}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
-  if (viaKakao && navigator.share){ try { await navigator.share({ title: '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
+  const url = sbUser ? (inviteQS() ? shareLink(inviteQS(), go) : location.origin + '/' + (go ? '#' + go : '')) : go ? location.origin + '/#' + go : await inviteURL();
+  const nick = profile?.nick || '독서가';
+  const text = go === 'rwrite' ? `${nick}님이 꽂다에서 독후감 같이 쓰자고 초대했어요. 링크를 열면 바로 독후감 쓰기 화면이 열려요. 들어오면 ${nick}님과 친구가 되고, 전체 공개로 200자 넘게 쓰면 500P도 받아요.`
+    : `${nick}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
+  if (viaKakao && navigator.share){ try { await navigator.share({ title: go === 'rwrite' ? '꽂다 독후감 같이 쓰기' : '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
   catch { sheet(`<h3>초대 링크</h3><p style="margin:0 0 8px;color:var(--mute)">길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 }
 $('inviteKakao').addEventListener('click', () => shareInvite(true));
+$('inviteWrite').addEventListener('click', () => shareInvite(true, 'rwrite'));
 $('inviteLink').addEventListener('click', () => shareInvite(false));
 $('addFriend').addEventListener('click', () => sbUser ? cloudAddSheet() : sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
   <textarea class="inp" id="invIn" placeholder="${location.origin}/?f=…" aria-label="초대 링크"></textarea>
@@ -4970,6 +4975,24 @@ function needSave(why){
 }
 
 
+/* 서재 책 → 갖고 싶은 책 (실수로 꽂았거나 아직 없는 책) */
+function toWish(b){
+  const lent = loanOfIsbn(b.isbn);
+  if (lent && sbUser && lent.lender === sbUser.id) return toast(`${nickOf(lent.borrower)}님이 빌려 가 있어요 · 돌려받은 뒤에 옮길 수 있어요`);
+  b.own = false; delete b.gone; b.touched = Date.now(); saveLib();
+  toast(`『${b.title}』${josa(b.title, '을', '를')} 갖고 싶은 책으로 옮겼어요`);
+  if (view === 'result') renderResult(); else if (view === 'library') renderLib(); else if (view === 'home') renderHome();
+}
+function wishAsk(b, s){   // 빼기에서 '잘못 꽂았어요'를 고르면
+  s.innerHTML = `<h3>『${esc(b.title)}』${josa(b.title, '을', '를')} 갖고 싶은 책으로 옮길까요?</h3>
+    <p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">내 책이 아니라면 서재에서 빼고, 나중에 사거나 빌리고 싶으면 갖고 싶은 책에 담아 둘 수 있어요.</p>
+    <div class="acts" style="flex-direction:column"><button class="sbtn" id="wkWish">갖고 싶은 책으로 옮기기</button><button class="sbtn ghostb" id="wkDel">그냥 서재에서 빼기</button></div>`;
+  s.querySelector('#wkWish').addEventListener('click', () => { closeSheet(); toWish(b); });
+  s.querySelector('#wkDel').addEventListener('click', () => {
+    lib = lib.filter(x => x.isbn !== b.isbn); saveLib(); closeSheet(); toast(`『${b.title}』${josa(b.title, '을', '를')} 서재에서 뺐어요`);
+    if (view === 'result'){ current = null; location.hash = 'library'; } else if (view === 'library') renderLib(); else if (view === 'home') renderHome();
+  });
+}
 /* 서재에서 빼기: 왜 빼는지 고르면, 다 읽은 책은 읽은 기록(결산 · 독후감)을 남기고 서재에서만 빠져요 */
 const GONE_WHY = { sold: '팔았어요', gave: '다른 사람에게 줬어요', tossed: '버렸어요 · 기증했어요', lost: '잃어버렸어요' };
 function removeSheet(b){
@@ -4986,6 +5009,7 @@ function removeSheet(b){
     s.querySelector('.fr-pick').addEventListener('click', e => {
       const w = e.target.closest('[data-gw]'); if (!w) return;
       const why = w.dataset.gw, t = `『${b.title}』`;
+      if (why === 'mistake' && owns(b)) return wishAsk(b, s);
       if (why === 'mistake' || !keep){ lib = lib.filter(x => x.isbn !== b.isbn); toast(why === 'mistake' ? `${t}${josa(b.title, '을', '를')} 서재에서 뺐어요` : `${t} · ${GONE_WHY[why]} · 서재에서 뺐어요`); }
       else { b.gone = { why, at: Date.now() }; b.touched = Date.now(); toast(`${t}${josa(b.title, '은', '는')} 떠나보낸 책으로 옮겼어요 · 읽은 기록은 남아요`); }
       saveLib(); closeSheet();
@@ -5232,7 +5256,22 @@ $('todo').addEventListener('click', async e => {
   a.disabled = true;
   if (await loanAct(c.l, k)) drawTodo(); else a.disabled = false;
 });
-$('books').addEventListener('click', e => { if (e.target.closest('#libFindT')) showCands(''); });
+$('books').addEventListener('click', e => { if (e.target.closest('#libFindT')) showCands(''); if (e.target.closest('#libFindQ')) showCands($('q').value.trim()); });
+$('libAdd').addEventListener('click', () => showCands($('q').value.trim()));   // 서재에서 바로 검색해서 꽂기 (검색어가 있으면 그걸로)
+
+/* 넓은 화면 메뉴: 접기 · 휴대폰에서 열기 */
+const navFold = on => { document.documentElement.classList.toggle('navMin', on); $('navFold').setAttribute('aria-expanded', String(!on)); $('navFold').querySelector('.wl').textContent = on ? '메뉴 펼치기' : '메뉴 접기'; $('navFold').setAttribute('aria-label', on ? '메뉴 펼치기' : '메뉴 접기'); };
+navFold(store.get('navMin', false));
+$('navFold').addEventListener('click', () => { const on = !document.documentElement.classList.contains('navMin'); store.set('navMin', on); navFold(on); });
+$('navPhone').addEventListener('click', () => {
+  const url = location.origin + '/';
+  sheet(`<h3>휴대폰에서도 꽂다를 써요</h3>
+    <p style="margin:0 0 12px;color:var(--mute);font-size:14px;line-height:1.6">휴대폰 카메라로 아래 그림을 비추거나, 인터넷 창에 주소를 넣으세요. 같은 계정으로 로그인하면 서재가 그대로 보여요. 열고 나서 「홈 화면에 추가」를 누르면 앱처럼 써요.</p>
+    <div style="display:flex;justify-content:center;margin-bottom:10px"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(url)}" width="180" height="180" alt="꽂다 주소 QR 코드" style="border-radius:12px;border:1px solid var(--line);background:#fff" onerror="this.remove()"></div>
+    <p style="margin:0 0 12px;text-align:center;font-size:17px;font-weight:700">${esc(url.replace(/^https:\/\//, '').replace(/\/$/, ''))}</p>
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button><button class="sbtn" id="phCopy">주소 복사</button></div>`,
+    s2 => s2.querySelector('#phCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast('주소를 복사했어요 · 내 카톡으로 보내서 휴대폰에서 열어 보세요'); } catch { toast(url); } }));
+});
 
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && profile && !gs.att.days.includes(todayS())){ checkin(); goalRefresh(); } });
 

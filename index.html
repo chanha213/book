@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=03fea04c17">
+<link rel="stylesheet" href="css/app.css?v=cfe98961f3">
 </head>
 <body>
 <div class="app">
@@ -170,8 +170,9 @@
   </div>
   <nav class="libnav" aria-label="서재 메뉴"><a href="#library" aria-current="page">내 책</a><a href="#loans" id="libLoans">대출 <i class="hide" id="libLoanN"></i></a></nav>
   <section class="ll-sec hide" id="libLoanStrip" aria-labelledby="llH"></section>
-  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <div class="lib-srow"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" id="q" placeholder="제목, 저자로 내 책 찾기" aria-label="서재 검색"></label>
+    <button type="button" class="lib-add" id="libAdd"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 책 찾기</button></div>
   <div class="chips" role="tablist" aria-label="읽기 상태 필터" id="filters"></div>
   <div class="chips gchips" aria-label="장르" id="genreChips"></div>
   <div class="meta"><span id="shownCount">0권</span><button id="sortBtn"><span id="sortLabel">최근 추가순</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
@@ -305,6 +306,7 @@
       <button class="kk" id="inviteKakao"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5C6.8 3.5 2.6 6.8 2.6 10.9c0 2.6 1.8 4.9 4.4 6.2l-1 3.8c-.1.3.3.6.6.4l4.4-2.9c.3 0 .7.1 1 .1 5.2 0 9.4-3.3 9.4-7.4S17.2 3.5 12 3.5z" fill="#000"/></svg>카카오톡 초대</button>
       <button class="ln" id="inviteLink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>링크 공유</button>
     </div>
+    <button type="button" class="fl-link" id="inviteWrite" style="width:100%;margin-top:4px">독후감 같이 쓰자고 초대하기 ›</button>
     <p>초대 링크에는 지금 내 서재 목록이 담겨요. 친구가 열면 나를 친구로 추가할 수 있어요.</p>
   </div>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -493,6 +495,8 @@
   <a href="#groups" data-tab="groups" class="wide-only"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9l9.5-5 9.5 5-9.5 5z"/><path d="M6.5 11.2V16c3.3 2.3 7.7 2.3 11 0v-4.8"/></svg>모임 · 수업</a>
   <a href="#my" data-tab="my"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이<span id="reqDot" class="hide" style="position:absolute;top:2px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:#E5484D"></span></a>
   <a href="#my" class="nav-me" id="navMe"></a>
+  <button type="button" class="nav-x" id="navPhone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg><b class="wl">휴대폰에서 열기</b></button>
+  <button type="button" class="nav-x" id="navFold" aria-expanded="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><b class="wl">메뉴 접기</b></button>
 </nav>
 <aside class="split-ph" id="splitPh" aria-hidden="true"><span id="splitPhT"></span></aside>
 
@@ -501,6 +505,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=6696b7648e-hintfix"></script>
+<script src="js/app.js?v=080d5da2bc-hintfix"></script>
 </body>
 </html>

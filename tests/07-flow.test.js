@@ -167,16 +167,38 @@ describe('개선한 사용자 흐름', () => {
     assert.equal(await p.locator('#books [data-isbn="9788934972464"]').count(), 0, '서재 목록에서는 빠져야 해요');
     assert.match(await text(p, '#filters'), /떠나보낸 책 1/);
     assert.match(await text(p, '#filters'), /전체 1/);
-    // 잘못 꽂은 책은 아예 지워요
+    // 잘못 꽂은 책: 갖고 싶은 책으로 옮길지 물어요 → 옮기기
     await p.click('#books [data-isbn="9791190090018"]'); await p.waitForTimeout(300);
-    await p.click('[data-qa=remove]'); await p.waitForSelector('[data-gw=mistake]'); await p.click('[data-gw=mistake]'); await p.waitForTimeout(300);
+    await p.click('[data-qa=remove]'); await p.waitForSelector('[data-gw=mistake]'); await p.click('[data-gw=mistake]'); await p.waitForSelector('#wkWish');
+    await p.click('#wkWish'); await p.waitForTimeout(300);
     L = await libOf(p);
-    assert.ok(!L.some(b => b.isbn === '9791190090018'));
+    assert.equal(L.find(b => b.isbn === '9791190090018')?.own, false, '갖고 싶은 책으로 옮기지 않았어요');
+    assert.match(await text(p, '#filters'), /갖고 싶은 책 1/);
     // 떠나보낸 책을 다시 비추면 읽은 기록 그대로 다시 꽂혀요
     await p.evaluate(() => { location.hash = 'scan'; }); await p.waitForTimeout(600);
     await p.click('#isbnBtn'); await p.waitForTimeout(300); await p.fill('#qIn', '9788934972464'); await p.press('#qIn', 'Enter'); await p.waitForTimeout(800);
     L = await libOf(p); const b = L.find(x => x.isbn === '9788934972464');
     assert.ok(!b.gone); assert.equal(b.status, 'done');
+    assert.deepEqual(E.errors, []);
+  });
+
+  it('서재: 빠른 메뉴에서 바로 갖고 싶은 책으로, 검색칸 옆 「새 책 찾기」로 바로 검색, 넓은 화면은 메뉴를 접을 수 있어요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book()] }, viewport: { width: 1366, height: 768 } });
+    await p.click('#books [data-isbn="9788934972464"]'); await p.waitForTimeout(400);
+    if (await p.locator('[data-qa=wish]').count()){ await p.click('[data-qa=wish]'); await p.waitForTimeout(300); assert.equal((await libOf(p))[0].own, false, '갖고 싶은 책으로 옮기지 않았어요'); }
+    await p.evaluate(() => { location.hash = 'library'; }); await p.waitForTimeout(300);
+    await p.fill('#q', '없는책제목'); await p.waitForTimeout(300);
+    await p.click('#libAdd'); await p.waitForSelector('#qIn');
+    assert.equal(await p.inputValue('#qIn'), '없는책제목', '서재 검색어로 바로 새 책을 찾지 않았어요');
+    await p.click('#sheet [data-x], #veil', { position: { x: 5, y: 5 } }).catch(() => {}); await p.keyboard.press('Escape');
+    const w0 = await p.evaluate(() => document.querySelector('nav.tabs').getBoundingClientRect().width);
+    await p.click('#navFold'); await p.waitForTimeout(200);
+    const w1 = await p.evaluate(() => document.querySelector('nav.tabs').getBoundingClientRect().width);
+    assert.ok(w1 < w0, '메뉴가 접히지 않았어요');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.navMin)), true, '접은 상태를 기억하지 않았어요');
+    await p.click('#navPhone'); await p.waitForSelector('#phCopy');
+    assert.match(await text(p, '#sheet'), /휴대폰에서도 꽂다를 써요/);
     assert.deepEqual(E.errors, []);
   });
 

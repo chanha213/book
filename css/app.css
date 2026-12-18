@@ -1222,3 +1222,40 @@ html.gm-lock,html.gm-lock body{overflow:hidden;overscroll-behavior:none}
 .gm .gm-qv:not(.intro) .gm-count-wrap{display:none}
 .gm .gm-qinfo .gm-hints{flex-wrap:nowrap;min-width:0}.gm .gm-qinfo .gm-free{white-space:nowrap}.gm .gm-sec{white-space:nowrap}
 .gm .gm-qinfo .gm-hint,.gm .gm-qinfo .gm-len{white-space:nowrap;flex:none}
+/* 서재: 검색 옆 '새 책 찾기' */
+.lib-srow{display:flex;gap:8px;align-items:stretch;margin-top:14px}.lib-srow .search{flex:1;min-width:0;margin-top:0}
+.lib-add{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--acc);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+/* 넓은 화면 메뉴: 휴대폰에서 열기 · 접기 (좁은 화면에서는 숨겨요) */
+nav.tabs .nav-x{display:none}
+@media (min-width:768px){
+  nav.tabs .nav-x{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;border:0;border-radius:12px;background:none;color:var(--mute);font:inherit;font-size:11px;cursor:pointer}
+  nav.tabs .nav-x:hover{background:var(--soft)}
+  nav.tabs #navPhone{order:11;margin-top:auto}
+  nav.tabs #navFold{order:12;display:none}
+}
+@media (min-width:1200px){
+  :root{--nav:200px}
+  nav.tabs{padding:20px 12px 14px}
+  nav.tabs a{min-height:40px;font-size:13px;padding:0 10px}
+  nav.tabs .wl{font-size:13px}
+  nav.tabs .nav-logo{margin-bottom:12px}
+  nav.tabs .nav-x{flex-direction:row;justify-content:flex-start;gap:12px;min-height:36px;padding:0 10px;font-size:13px;color:#556270}
+  nav.tabs .nav-x svg{width:18px;height:18px}
+  nav.tabs .nav-me{margin-top:8px}
+  nav.tabs #navPhone{order:11;margin-top:8px}
+  nav.tabs #navFold{display:flex}
+  nav.tabs .nav-me{order:10}
+  /* 메뉴 접기: 아이콘만 (가운데 화면이 넓어져요) */
+  html.navMin{--nav:76px}
+  html.navMin nav.tabs{padding:20px 8px 14px;gap:4px}
+  html.navMin nav.tabs a{flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:0;font-size:10px;text-align:center}
+  html.navMin nav.tabs .nav-logo{padding:0;justify-content:center}
+  html.navMin nav.tabs .nav-logo b{display:none}
+  html.navMin nav.tabs .wl{font-size:10px;font-weight:600}
+  html.navMin nav.tabs a.fab{flex-direction:column}
+  html.navMin nav.tabs .nav-me{display:none}
+  html.navMin nav.tabs .nav-x{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:0;font-size:10px}
+  html.navMin nav.tabs #navPhone{margin-top:auto}
+  html.navMin nav.tabs #navFold svg{transform:rotate(180deg)}
+  html.navMin nav.tabs #reqDot{left:calc(50% + 8px)!important;top:2px!important}
+}
