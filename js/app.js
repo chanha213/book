@@ -1983,12 +1983,30 @@ const dTouch = () => { draftDirty = true; draft.up = Date.now(); $('rwSave').tex
 $('rwTitle').addEventListener('input', e => { draft.title = e.target.value; dTouch(); });
 $('rwStars').addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (!b) return; const n = +b.dataset.star; draft.rating = draft.rating === n ? 0 : n; dTouch(); drawStars(); });
 $('rwVis').addEventListener('click', () => { const i = VIS.findIndex(x => x[0] === draft.vis); draft.vis = VIS[(i + 1) % 3][0]; dTouch(); $('rwVis').innerHTML = visIcon + visLabel(draft.vis); toast({ all: '전체 공개: 친구와 공유 링크로 볼 수 있어요', friends: '친구만: 친구 초대 링크로만 전해져요', me: '나만 보기: 이 기기에서만 보여요' }[draft.vis]); });
-$('rwBook').addEventListener('click', () => {
-  const opts = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
-  if (current && !findBook(current.isbn)) opts.unshift(current);
-  if (!opts.length) return toast('서재에 책이 없어요. 먼저 책을 스캔해 주세요');
-  sheet(`<h3>어떤 책에 대한 글인가요?</h3><div class="fbooks">${opts.map((b, i) => `<div data-pick="${i}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(badgeOf(b.status))}</small></div>`).join('')}</div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`,
-    s => s.querySelector('.fbooks').addEventListener('click', e => { const d = e.target.closest('[data-pick]'); if (!d) return; const b = opts[+d.dataset.pick]; draft.isbn = b.isbn; draft.book = pickBook(b); dTouch(); closeSheet(); drawWriteBook(); }));
+$('rwBook').addEventListener('click', () => {   // 서재에 없는 책도 검색해서 고를 수 있어요 (서재에는 꽂지 않아요)
+  const mine = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
+  if (current && !findBook(current.isbn)) mine.unshift(current);
+  let found = [], state = '';
+  const row = (b, k) => `<div data-pick="${k}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(k[0] === 'm' ? badgeOf(b.status) : '검색')}</small></div>`;
+  const pick = b => { draft.isbn = b.isbn; draft.book = pickBook(b); dTouch(); closeSheet(); drawWriteBook(); };
+  const draw = (sh, q = '') => {
+    sh.querySelector('#rpkList').innerHTML = (state ? `<p class="empty" style="margin:8px 0">${esc(state)}</p>` : found.length ? `<h4 class="sh-h">찾은 책</h4><div class="fbooks">${found.map((b, i) => row(b, 'f' + i)).join('')}</div>` : '')
+      + (mine.length ? `<h4 class="sh-h">내 서재</h4><div class="fbooks">${mine.map((b, i) => row(b, 'm' + i)).join('')}</div>` : found.length || state ? '' : '<p class="empty" style="margin:8px 0">서재에 없는 책도 괜찮아요. 제목이나 지은이로 찾아 주세요</p>');
+  };
+  sheet(`<h3>어떤 책에 대한 글인가요?</h3>
+    <form id="rpkForm" class="inrow"><input class="inp" id="rpkQ" placeholder="제목, 지은이 또는 ISBN으로 찾기" aria-label="책 찾기" autocomplete="off"><button class="sbtn">찾기</button></form>
+    <div id="rpkList"></div><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, sh => {
+    draw(sh);
+    if (!mine.length) sh.querySelector('#rpkQ').focus();
+    sh.querySelector('#rpkForm').addEventListener('submit', async e => {
+      e.preventDefault(); const q = sh.querySelector('#rpkQ').value.trim(); if (!q) return;
+      state = '찾는 중…'; draw(sh);
+      const isbn = normalize(q);
+      try { found = isbn ? [(await lookup(isbn)).book].filter(Boolean).map(b => ({ ...b, isbn })) : await searchText(q); } catch { found = []; }
+      state = found.length ? '' : '책을 못 찾았어요. 검색어를 바꿔 보세요'; draw(sh);
+    });
+    sh.querySelector('#rpkList').addEventListener('click', e => { const d = e.target.closest('[data-pick]'); if (!d) return; const k = d.dataset.pick; pick(k[0] === 'm' ? mine[+k.slice(1)] : found[+k.slice(1)]); });
+  });
 });
 /* ---------- 독후감 에디터 (보이는 그대로 편집) ----------
    저장 형식은 기존과 같은 한 줄 단위 텍스트예요.

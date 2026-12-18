@@ -134,4 +134,15 @@ describe('독서 카드', () => {
     assert.equal(new URLSearchParams(new URL(await q.evaluate(() => navigator.clipboard.readText())).hash.slice(2)).get('go'), 'rwrite', '독후감 화면의 초대 버튼이 독후감 쓰기 링크를 만들지 않았어요');
     assert.deepEqual(E.errors, []);
   });
+  it('서재에 책이 없어도 독후감을 써요: 책은 검색해서 고르고, 서재에는 꽂지 않아요', async () => {
+    const E = H.env();
+    const p = await E.open({ hash: '#~go=rwrite', wait: 1500 });
+    assert.equal(await p.evaluate(() => location.hash), '#rwrite');
+    await p.click('#rwBook'); await p.waitForSelector('#rpkQ');
+    await p.fill('#rpkQ', '9788934972464'); await p.click('#rpkForm .sbtn'); await p.waitForSelector('#rpkList [data-pick^="f"]', { timeout: 8000 });
+    await p.click('#rpkList [data-pick^="f"]'); await p.waitForTimeout(300);
+    assert.doesNotMatch(await p.locator('#rwBook').innerText(), /책을 골라 주세요/, '고른 책이 안 들어갔어요');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.library || '[]').length), 0, '독후감 책을 고르는데 서재에 꽂았어요');
+    assert.deepEqual(E.errors, []);
+  });
 });
