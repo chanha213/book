@@ -3,7 +3,7 @@
 - 화면을 만들거나 고치기 전에 `DESIGN.md`(꽂다 디자인 규칙)를 읽고 따라요.
 - 사용자와는 한국어로, 화면 문구는 해요체로 써요.
 - 앱은 `index.html`(뼈대) + `css/app.css` + `js/app.js`. `js/app.js`는 전체가 하나의 블록이라 새 코드도 그 안에 넣어요.
-- CSS · JS를 고친 뒤 `npm run stamp`로 `index.html`의 `?v=` 값을 새로 매겨요.
+- CSS · JS를 고친 뒤 `npm run stamp`로 `index.html`의 `?v=` 값을 새로 매겨요. 이때 다크모드 CSS(`css/dark.css`)도 `scripts/dark.js`가 `app.css`에서 자동으로 다시 만들어요 — `dark.css`는 직접 고치지 말고, 어두운 화면 색은 `scripts/dark.js`의 FIX 표에서 바꿔요.
 - 테스트(가짜 Supabase · 토스로 주요 흐름 확인)는 토큰 · 시간을 아끼려고 단계별로 돌려요.
   - 평소 고친 뒤: `npm run test:quick` — 이름에 `[핵심]`이 붙은 15개만 (약 40초)
   - 핵심 테스트가 실패하거나 오류가 의심되면: `npm test` — 전체 (55개 이상)

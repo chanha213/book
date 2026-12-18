@@ -3,8 +3,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..'), html = path.join(ROOT, 'index.html');
+if (!process.argv.includes('--check')) require('./dark.js');   // 다크모드 CSS(css/dark.css)를 먼저 새로 만들어요
 let s = fs.readFileSync(html, 'utf8'), stale = [];
-for (const f of ['css/app.css', 'js/app.js']){
+for (const f of ['css/app.css', 'css/dark.css', 'js/app.js']){
   const v = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 10);
   const re = new RegExp(f.replace(/[./]/g, '\\$&') + '\\?v=([\\w]+)');
   const m = s.match(re); if (!m) throw new Error('index.html에서 ' + f + ' 를 찾지 못했어요');

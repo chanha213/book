@@ -32,6 +32,18 @@ if (location.hash.startsWith('#~')){
 const creatorInviteAtEntry = new URLSearchParams(location.search).get('creator');
 if (creatorInviteAtEntry) store.set('creatorInvitePending', creatorInviteAtEntry);
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
+/* 화면 모드: auto(기기 설정대로) · light · dark — 첫 적용은 index.html <head>에서 해요 */
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(t = store.get('theme', 'auto')){
+  const d = t === 'dark' || (t === 'auto' && darkMQ.matches);
+  document.documentElement.classList.toggle('dark', d);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0F1318' : '#F3F6F9');
+  document.querySelectorAll('#themeSeg [data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === t)));
+}
+darkMQ.addEventListener?.('change', () => applyTheme());
+document.addEventListener('click', e => { const b = e.target.closest('#themeSeg [data-theme]'); if (!b) return; store.set('theme', b.dataset.theme); applyTheme(b.dataset.theme); });
+setTimeout(() => applyTheme(), 0);
+let RV_RW = { points: 500, min_chars: 200 };   // 공개 독서록 보상 (운영자 화면에서 바꿔요 · 서버 값으로 덮어써요)
 let sb = null, sbUser = null, sbProviders = {}, syncState = '동기화 준비 중', pushT = 0, pushing = null;
 let pushed = store.get('cloudPushed', { b: {}, r: {} });
 let lib = store.get('library', []);
@@ -1739,7 +1751,7 @@ async function shareInvite(viaKakao, go = ''){   // go: 'rwrite'면 링크를 �
   if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
   const url = sbUser ? (inviteQS() ? shareLink(inviteQS(), go) : location.origin + '/' + (go ? '#' + go : '')) : go ? location.origin + '/#' + go : await inviteURL();
   const nick = profile?.nick || '독서가';
-  const text = go === 'rwrite' ? `${nick}님이 꽂다에서 독후감 같이 쓰자고 초대했어요. 링크를 열면 바로 독후감 쓰기 화면이 열려요. 들어오면 ${nick}님과 친구가 되고, 전체 공개로 200자 넘게 쓰면 500P도 받아요.`
+  const text = go === 'rwrite' ? `${nick}님이 꽂다에서 독후감 같이 쓰자고 초대했어요. 링크를 열면 바로 독후감 쓰기 화면이 열려요. 들어오면 ${nick}님과 친구가 되고, 전체 공개로 ${RV_RW.min_chars}자 넘게 쓰면 ${ptN(RV_RW.points)}도 받아요.`
     : `${nick}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
   if (viaKakao && navigator.share){ try { await navigator.share({ title: go === 'rwrite' ? '꽂다 독후감 같이 쓰기' : '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
@@ -1988,7 +2000,7 @@ $('rwBook').addEventListener('click', () => {   // 서재에 없는 책도 검�
   const mine = [...lib].sort((a, b) => (b.touched || b.addedAt || 0) - (a.touched || a.addedAt || 0));
   if (current && !findBook(current.isbn)) mine.unshift(current);
   let found = [], state = '';
-  const row = (b, k) => `<div data-pick="${k}" style="cursor:pointer"><span>${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(k[0] === 'm' ? badgeOf(b.status) : '검색')}</small></div>`;
+  const row = (b, k) => `<div class="rpk-row" data-pick="${k}"><span class="rpk-cv" style="background:${palOf(b)[0]}">${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="rpk-tx">${esc(b.title)}<br><small>${esc(authorsOf(b))}</small></span><small>${esc(k[0] === 'm' ? badgeOf(b.status) : '검색')}</small></div>`;
   const pick = b => { draft.isbn = b.isbn; draft.book = pickBook(b); dTouch(); closeSheet(); drawWriteBook(); };
   const draw = (sh, q = '') => {
     sh.querySelector('#rpkList').innerHTML = (state ? `<p class="empty" style="margin:8px 0">${esc(state)}</p>` : found.length ? `<h4 class="sh-h">찾은 책</h4><div class="fbooks">${found.map((b, i) => row(b, 'f' + i)).join('')}</div>` : '')
@@ -2420,7 +2432,7 @@ $('rwPub').addEventListener('click', () => {
   draft.title = draft.title.trim();
   const r = commit('pub'); rpKey = 'm:' + r.id; rpFrom = 'reviews'; rvTab = 'mine';
   const g = goalReviewDone(r);
-  const ev = sbUser && r.vis === 'all' && plain(r.body).replace(/\s/g, '').length < REVIEW_MIN ? ` · ${REVIEW_MIN}자 넘게 쓰면 ${ptN(REVIEW_PT)}를 받아요` : '';
+  const ev = sbUser && r.vis === 'all' && plain(r.body).replace(/\s/g, '').length < RV_RW.min_chars && RV_RW.points > 0 ? ` · ${RV_RW.min_chars}자 넘게 쓰면 ${ptN(RV_RW.points)}를 받아요` : '';
   toast(g || (r.vis === 'me' ? '나만 보는 글로 저장했어요' : '발행했어요' + ev)); location.replace('#rpost');
 });
 $('rwClose').addEventListener('click', () => {
@@ -2715,6 +2727,7 @@ async function sbInit(){
   try { if (!window.supabase) await loadJs(SBJS); } catch { toast('로그인 서버에 연결하지 못했어요'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
   loadSrvLook().catch(() => {});
+  sb.rpc('review_reward_info').then(({ data }) => { if (data && Number.isFinite(+data.points)) RV_RW = { points: +data.points, min_chars: +data.min_chars || 200 }; }, () => {});
   if (view === 'game') renderGame();   // 가입 전 손님도 서버가 연결되면 바로 게임을 보여줘요
   fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(r => r.json()).then(d => sbProviders = d.external || {}).catch(() => {});
   const err = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
@@ -3335,20 +3348,19 @@ function drawChips(){ $('mkChips').innerHTML = [['official', '꽂다 공식'], [
 const distTo = l => mkPos && l.lat != null ? distKm(mkPos[0], mkPos[1], l.lat, l.lng) : null;
 /* 꽂다에 팔기: 입력 매입 기준가 대비 재판매 120%, 현금 정산 90%, 포인트 정산 105% */
 const PT_MAX = 0.5, INVITE_PT = 300;   // PT_MAX는 이전 주문 데이터 호환용 기본값이에요. 실제 한도는 서버 등급을 조회해요.
-/* 공개 독서록 보상: 전체 공개 · 200자 이상 · 같은 책 1회 */
-const REVIEW_PT = 500, REVIEW_MIN = 200;
+/* 공개 독서록 보상: 전체 공개 · 같은 책 1회 · 포인트와 글자 수는 운영자 화면에서 정해요 (RV_RW) */
 const rvEvent = () => true;
 let rvChecked = false;
 async function checkReviewPts(quiet){   // 서버가 준 독후감 포인트가 새로 생겼으면 알려줘요 (quiet: 알림 없이 기록만)
   if (!sbUser) return;
-  const { data, error } = await sb.from('points').select('id,label,created_at').eq('user_id', sbUser.id).eq('kind', 'review');
+  const { data, error } = await sb.from('points').select('id,label,delta,created_at').eq('user_id', sbUser.id).eq('kind', 'review');
   if (error || !data) return;
   const seen = new Set(store.get('rvPtSeen', [])), fresh = data.filter(x => !seen.has(x.id));
   if (data.some(x => isoDate(new Date(x.created_at)) === todayS())) store.set('rvPtDay', todayS());
   if (!fresh.length) return;
   store.set('rvPtSeen', data.map(x => x.id));
   if (quiet) return view === 'home' && drawTodo();
-  toast(`${fresh[0].label} · ${ptN(REVIEW_PT * fresh.length)} 받았어요!`);
+  toast(`${fresh[0].label} · ${ptN(fresh.reduce((a, x) => a + (+x.delta || 0), 0))} 받았어요!`);
   if (view === 'home') drawTodo();
 }
 const isShop = l => !!l && (isOff(l.seller) || !!l.buyback);
@@ -3550,7 +3562,7 @@ async function pointsSheet(){
     <div class="list2" style="margin-top:8px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
     <div class="list2" style="margin-top:8px"><div><span class="tx"><span>가입 축하</span><small>가입하고 책 3권을 꽂으면</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
-      <div><span class="tx"><span>공개 독서록 작성</span><small>공개 게시 · 200자 이상 · 책당 1회</small></span><span class="v" style="color:var(--acc)">+500P</span></div>
+      <div><span class="tx"><span>공개 독서록 작성</span><small>공개 게시 · ${RV_RW.min_chars}자 이상 · 책당 1회</small></span><span class="v" style="color:var(--acc)">+${ptN(RV_RW.points)}</span></div>
       <div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
       <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
     <button class="sbtn ghostb" id="ptInvite" style="width:100%;margin-top:8px">초대 링크 복사</button>
@@ -5362,7 +5374,7 @@ function todoCards(){
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
     if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('books'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
   if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
-  if (uid && rvEvent() && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독서록 쓰면 ${ptN(REVIEW_PT)}`, s: `전체 공개 · ${REVIEW_MIN}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
+  if (uid && rvEvent() && RV_RW.points > 0 && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독서록 쓰면 ${ptN(RV_RW.points)}`, s: `전체 공개 · ${RV_RW.min_chars}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
   if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('phone'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   if (!lib.filter(owns).length) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('cloud'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
@@ -5925,10 +5937,17 @@ function drawCreatorAdmin(){
       <button class="sbtn" type="button" id="creatorSaveSettings">기준 저장</button>
     </div>
     <div class="gm-card">
+      <h3>공개 독서록 보상</h3>
+      <p class="gm-note">전체 공개로 올린 독서록에 책 한 권당 한 번 주는 포인트예요. 저장하면 그 뒤에 올라오는 독서록부터 적용되고, 이미 준 포인트는 그대로예요. 0P로 두면 보상을 멈춰요.</p>
+      <label class="fld"><span>책 한 권당 포인트</span><input class="inp" id="reviewRwPoints" type="number" min="0" max="100000" step="100" value="${creatorAdmin.settings?.review_points ?? RV_RW.points}"></label>
+      <label class="fld"><span>최소 글자 수 (띄어쓰기 빼고)</span><input class="inp" id="reviewRwChars" type="number" min="50" max="5000" step="10" value="${creatorAdmin.settings?.review_min_chars ?? RV_RW.min_chars}"></label>
+      <button class="sbtn" type="button" id="reviewRwSave">독서록 보상 저장</button>
+    </div>
+    <div class="gm-card">
       <h3>크리에이터 보상 기준</h3>
       <p class="gm-note">소형 계정: 초기 20,000P · 초대 회원이 책 3권(기준 권수)을 꽂으면 1명당 1,000P · 초대 회원 독서록 1명당 3편까지 편당 1,000P(200자 이상) · 최대 500명 · 결제 사용 한도 90%</p>
       <p class="gm-note">특별 계정: 초기 50,000P · 초대 회원이 책 3권(기준 권수)을 꽂으면 1명당 3,000P · 초대 회원 독서록 1명당 3편까지 편당 2,000P(200자 이상) · 최대 100명 · 결제 사용 한도 90%</p>
-      <p class="gm-note">일반 크리에이터: 초대 10명 60% · 50명 75% · 100명 90%. 일반 회원은 가입 후 책 3권 꽂으면 1,000P, 공개 독서록 500P, 결제 사용 한도 50%예요.</p>
+      <p class="gm-note">일반 크리에이터: 초대 10명 60% · 50명 75% · 100명 90%. 일반 회원은 가입 후 책 3권 꽂으면 1,000P, 공개 독서록 ${ptN(creatorAdmin.settings?.review_points ?? RV_RW.points)}, 결제 사용 한도 50%예요.</p>
     </div>
     <div class="gm-card">
       <h3>크리에이터별 초대 링크</h3>
@@ -5974,6 +5993,7 @@ $('creatorAdminBody').addEventListener('submit',async e=>{
   creatorAdmin.users=data||[]; drawCreatorAdmin();
 });
 $('creatorAdminBody').addEventListener('click',async e=>{
+  if(e.target.closest('#reviewRwSave')){ const pts=Math.round(Number($('reviewRwPoints').value)),ch=Math.round(Number($('reviewRwChars').value)); if(!(pts>=0&&pts<=100000))return toast('포인트는 0~100,000P로 입력해 주세요'); if(!(ch>=50&&ch<=5000))return toast('최소 글자 수는 50~5,000자로 입력해 주세요'); if(!confirm(`공개 독서록 보상을 책 한 권당 ${ptN(pts)} · ${ch}자 이상으로 바꿀까요?`))return; const {data,error}=await sb.rpc('review_reward_admin_set',{p_points:pts,p_min_chars:ch}); if(error)return toast('저장하지 못했어요: '+error.message); creatorAdmin.settings=data; RV_RW={points:pts,min_chars:ch}; drawCreatorAdmin(); toast(`독서록 보상을 책 한 권당 ${ptN(pts)}로 바꿨어요`); return; }
   if(e.target.closest('#creatorSaveSettings')){ const books=Number($('creatorInviteBooks').value),pts=Number($('creatorSponsorPoints').value); const {data,error}=await sb.rpc('creator_program_admin_set',{p_invite_books:books,p_sponsor_points:pts}); if(error)return toast('기준을 저장하지 못했어요: '+error.message); creatorAdmin.settings=data; toast('크리에이터 운영 기준을 저장했어요'); return; }
   const cfg=e.target.closest('[data-creator-configure]'); if(cfg){ const sel=$('creatorAdminBody').querySelector('[data-creator-type="'+cfg.dataset.creatorConfigure+'"]'); const typ=sel?.value; if(!typ)return toast('크리에이터 유형을 선택해 주세요'); if(!confirm(({small:'소형 크리에이터로 지정하고 초기 20,000P를 지급',special:'특별 크리에이터로 지정하고 초기 50,000P를 지급',general:'일반 크리에이터로 지정'})[typ]+' 하시겠어요?'))return; cfg.disabled=true; const {data,error}=await sb.rpc('creator_admin_configure',{p_user:cfg.dataset.creatorConfigure,p_type:typ}); if(error){cfg.disabled=false;return toast('유형을 적용하지 못했어요: '+error.message);} toast(data?.initial_bonus?('지정 완료 · 초기 '+Number(data.initial_bonus).toLocaleString('ko-KR')+'P 지급'):'크리에이터 유형을 적용했어요'); const {data:creators}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ')?.value.trim()||''}); creatorAdmin.creators=creators||[]; return drawCreatorAdmin(); }
   const cp=e.target.closest('[data-copy-creator]'); if(cp){ const url=shareLink('creator='+cp.dataset.copyCreator); try{await navigator.clipboard.writeText(url);toast('크리에이터 초대 링크를 복사했어요');}catch{sheet(`<h3>초대 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);} return; }

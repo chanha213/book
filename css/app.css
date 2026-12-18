@@ -245,6 +245,8 @@ textarea.inp{width:100%;min-height:120px;padding:16px;font-size:13px;font-family
 .fbooks{max-height:46vh;overflow-y:auto;margin-top:8px;border-top:1px solid var(--line)}
 .fbooks div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #E6EBF1;font-size:14px}
 .fbooks small{color:var(--mute)}
+.fbooks .rpk-row{justify-content:flex-start;align-items:center;gap:12px;cursor:pointer}.fbooks .rpk-tx{flex:1;min-width:0}.fbooks .rpk-row>small{flex:none}
+.rpk-cv{width:36px;height:52px;border-radius:2px 6px 6px 2px;flex:none;overflow:hidden;box-shadow:0 1px 3px rgba(14,22,33,.18)}.rpk-cv img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* 도서관 찾기 */
 #v-libfind{position:relative;height:100dvh;overflow:hidden;background:#E3EAF1}

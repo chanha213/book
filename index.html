@@ -32,7 +32,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=bc723c1e13">
+<link rel="stylesheet" href="css/app.css?v=96b7456bf3">
+<link rel="stylesheet" href="css/dark.css?v=39b491e338">
+<script>/* 다크모드: 화면을 그리기 전에 정해요 (깜빡임 방지) */(function(){try{var t=JSON.parse(localStorage.getItem('theme'))||'auto';var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.querySelector('meta[name=theme-color]').content='#0F1318';}}catch(e){}})();</script>
 </head>
 <body>
 <div class="app">
@@ -341,6 +343,7 @@
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>알림 · 계정 설정</h1></div>
   <div class="pad" style="padding-top:0">
   <div class="card" id="profCard"></div>
+  <div class="card"><h2>화면 모드</h2><p>어두운 곳에서 읽을 땐 어둡게 바꿔 보세요.</p><div class="seg" role="radiogroup" aria-label="화면 모드" id="themeSeg"><button type="button" role="radio" aria-checked="false" data-theme="auto">기기 설정대로</button><button type="button" role="radio" aria-checked="false" data-theme="light">밝게</button><button type="button" role="radio" aria-checked="false" data-theme="dark">어둡게</button></div></div>
   <div id="devKeys" class="hide">
   <p class="set-dev">운영자 설정 · 운영자에게만 보여요</p>
   <div class="card">
@@ -506,6 +509,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=072b92ca41-hintfix"></script>
+<script src="js/app.js?v=70abaa1362-hintfix"></script>
 </body>
 </html>
