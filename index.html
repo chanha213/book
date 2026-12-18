@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=38520597f7">
+<link rel="stylesheet" href="css/app.css?v=03fea04c17">
 </head>
 <body>
 <div class="app">
@@ -42,7 +42,7 @@
   <div class="spines" aria-hidden="true">
     <i style="width:26px;height:104px;background:#2A56C6"></i><i style="width:20px;height:122px;background:#4A6FA5"></i>
     <i style="width:30px;height:92px;background:#DCE4EE;border:1px solid #C9D3DF"></i><i style="width:22px;height:116px;background:#3C4A6B"></i>
-    <i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:4px"></i>
+    <i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:8px"></i>
     <span class="mark"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg></span>
   </div>
   <div class="shelfline"></div>
@@ -99,14 +99,14 @@
   <div id="saseoSec" class="hide"><div class="sec"><h2>사서 추천 도서</h2><small id="saseoAt" style="color:var(--mute);font-size:12px"></small></div>
     <div id="saseoRows"></div>
     <p class="pop-src">국립중앙도서관 사서들이 분야별로 고른 책이에요</p></div>
-  <div class="stats">
+  <div class="stats" id="homeStats">
     <div class="stat"><span>소장</span><b id="stAll">0<small> 권</small></b></div>
     <div class="stat"><span>읽는 중</span><b id="stReading">0<small> 권</small></b></div>
     <div class="stat"><span>다 읽음</span><b id="stDone">0<small> 권</small></b></div>
   </div>
-  <div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
-  <div class="shelf" id="recent"></div>
-  <button class="wrap-ban hide" id="wrapBan" type="button"><span>🎉</span><span class="tx"><b id="wrapBanT">올해 독서 결산</b><small>읽은 책·쪽수·가장 많이 읽은 달을 카드로 만들어 공유해요</small></span><span aria-hidden="true">›</span></button>
+  <div id="recentSec"><div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
+  <div class="shelf" id="recent"></div></div>
+  <button class="wrap-ban hide" id="wrapBan" type="button"><span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 5-14 9 9z"/><path d="M14 4c0 2 2 2 2 4M19 9c-2 0-2 2-4 2M17 3v1M21 7h-1"/></svg></span><span class="tx"><b id="wrapBanT">올해 독서 결산</b><small>읽은 책·쪽수·가장 많이 읽은 달을 카드로 만들어 공유해요</small></span><span aria-hidden="true">›</span></button>
   <div id="readingCard"></div>
   <div id="popSec" class="hide"><div class="sec"><h2>분야별 인기 도서</h2><small id="popAt" style="color:var(--mute);font-size:12px"></small></div>
     <div class="chips pop-chips" id="popChips" role="tablist" aria-label="분야"></div>
@@ -227,8 +227,8 @@
   <div class="rw-body">
     <button class="rw-book" id="rwBook"></button>
     <div class="stars"><span>내 별점</span><div role="radiogroup" aria-label="별점" id="rwStars"></div></div>
-    <input id="rwTitle" type="text" maxlength="60" placeholder="제목을 입력하세요" aria-label="제목">
-    <div id="rwBody" class="rw-ed empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문" data-ph="책을 읽고 떠오른 생각을 자유롭게 적어보세요"></div>
+    <input id="rwTitle" type="text" maxlength="60" placeholder="제목을 한 줄로 적어 주세요" aria-label="제목">
+    <div id="rwBody" class="rw-ed empty" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문" data-ph="책을 읽고 떠오른 생각을 자유롭게 적어 보세요"></div>
     <p class="rw-hint">글자를 골라 <b>Aa</b>로 글꼴·크기·색을 바꿔요. 사진과 책 속 문장은 커서 자리에 들어가고, 누르면 고치거나 옮길 수 있어요. 본문에 <b>#태그</b>를 쓰면 태그가 돼요. <span id="rwPhCount"></span></p>
   </div>
   <div class="rw-tools">
@@ -281,22 +281,22 @@
 <!-- 12 친구 서재 -->
 <section class="view" id="v-fshelf">
   <div class="sub-top"><a class="ib" href="#friends" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="av2" id="fsAv" style="width:36px;height:36px"></span>
-    <div style="flex:1;min-width:0;margin-left:6px"><h1 id="fsName" style="font-size:18px"></h1><small id="fsSub" style="font-size:12px;color:var(--mute)"></small></div>
-    <a class="pillbtn" href="#loans" style="height:40px;border-radius:10px">대출 현황</a></div>
-  <div class="chips" id="fsTabs" style="padding:14px 20px 0"></div>
+    <div style="flex:1;min-width:0;margin-left:8px"><h1 id="fsName" style="font-size:18px"></h1><small id="fsSub" style="font-size:12px;color:var(--mute)"></small></div>
+    <a class="pillbtn" href="#loans" style="border-radius:12px">대출 현황</a></div>
+  <div class="chips" id="fsTabs" style="padding:16px 24px 0"></div>
   <div class="fs-grid" id="fsGrid"></div>
 </section>
 
 <!-- 13 상호 대출 -->
 <section class="view" id="v-loans">
   <div class="sub-top"><a class="ib" href="#library" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>상호 대출</h1><span style="width:44px"></span></div>
-  <div style="padding:12px 20px 0"><div class="seg" role="tablist" aria-label="대출 구분" id="lnTabs"></div></div>
+  <div style="padding:16px 24px 0"><div class="seg" role="tablist" aria-label="대출 구분" id="lnTabs"></div></div>
   <div class="ln-list" id="lnList"></div>
 </section>
 
 <!-- 05 친구 -->
 <section class="view" id="v-friends"><div class="pad">
-  <div class="fhead"><div style="display:flex;align-items:center;gap:2px;margin-left:-12px"><a class="ib" href="#my" aria-label="마이로 돌아가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>친구</h1></div><div style="display:flex;gap:8px">
+  <div class="fhead"><div style="display:flex;align-items:center;gap:0;margin-left:-12px"><a class="ib" href="#my" aria-label="마이로 돌아가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>친구</h1></div><div style="display:flex;gap:8px">
     <a class="pillbtn hide" id="loanBtn" href="#loans"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>상호 대출<i class="cnt hide" id="loanCnt"></i></a>
     <button class="icon-btn" id="addFriend" aria-label="친구 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button></div></div>
   <div class="codecard">
@@ -321,7 +321,7 @@
   <div id="map" aria-label="도서관 지도"></div>
   <div class="lf-top">
     <a class="back" href="#home" id="lfBack" aria-label="뒤로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
-    <div class="lf-book"><span class="sp" id="lfSp"></span><span class="tx"><small id="lfSmall">이 책이 있는 도서관</small><b id="lfTitle">책을 골라주세요</b></span><button id="lfChange">책 변경</button></div>
+    <div class="lf-book"><span class="sp" id="lfSp"></span><span class="tx"><small id="lfSmall">이 책이 있는 도서관</small><b id="lfTitle">책을 골라 주세요</b></span><button id="lfChange">책 바꾸기</button></div>
   </div>
   <div class="lf-sheet">
     <span class="grab" aria-hidden="true"></span>
@@ -338,6 +338,8 @@
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>알림 · 계정 설정</h1></div>
   <div class="pad" style="padding-top:0">
   <div class="card" id="profCard"></div>
+  <div id="devKeys" class="hide">
+  <p class="set-dev">운영자 설정 · 운영자에게만 보여요</p>
   <div class="card">
     <h2>카카오 책 검색 API 키</h2>
     <div class="state" id="keyState"><i></i><span></span></div>
@@ -352,7 +354,7 @@
       <button class="sbtn">저장</button>
     </form>
     <div class="inrow" style="margin-top:8px"><button class="sbtn ghostb" id="testKey" type="button">연결 테스트</button><button class="sbtn ghostb" id="clearKey" type="button">키 지우기</button></div>
-    <p id="testOut" style="margin:10px 0 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere"></p>
+    <p id="testOut" style="margin:8px 0 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere"></p>
   </div>
   <div class="card">
     <h2>국립중앙도서관 인증키</h2>
@@ -364,7 +366,7 @@
       <li>발급된 인증키를 아래에 붙여넣고 저장</li>
     </ol>
     <form class="inrow" id="sjForm"><input class="inp" type="password" id="sjIn" placeholder="국립중앙도서관 인증키" aria-label="국립중앙도서관 인증키" autocomplete="off"><button class="sbtn">저장</button></form>
-    <p id="sjOut" style="margin:10px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
+    <p id="sjOut" style="margin:8px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
   </div>
   <div class="card">
     <h2>도서관 정보나루 인증키</h2>
@@ -376,11 +378,12 @@
       <li>승인된 인증키를 아래에 붙여넣고 저장</li>
     </ol>
     <form class="inrow" id="nlForm"><input class="inp" type="password" id="nlIn" placeholder="정보나루 인증키" aria-label="도서관 정보나루 인증키" autocomplete="off"><button class="sbtn">저장</button></form>
-    <p id="nlOut" style="margin:10px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
+    <p id="nlOut" style="margin:8px 0 0;color:var(--ink);overflow-wrap:anywhere"></p>
+  </div>
   </div>
   <div class="card">
     <h2>서재 백업</h2>
-    <p>서재는 이 브라우저에만 저장돼요. 폰을 바꾸거나 브라우저 기록을 지우기 전에 백업을 복사해 두세요.</p>
+    <p>폰을 바꾸거나 브라우저 기록을 지우기 전에 백업을 복사해 두세요.</p>
     <div class="inrow"><button class="sbtn ghostb" id="copyBak" type="button">백업 복사</button><button class="sbtn ghostb" id="openRestore" type="button">백업 붙여넣기</button></div>
   </div>
 </div></section>
@@ -396,12 +399,12 @@
 
 <section class="view" id="v-trust">
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>책 두께</h1></div>
-  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="trustBody"></div>
+  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="trustBody"></div>
 </section>
 
 <section class="view" id="v-goal">
   <div class="sub-top"><a class="ib" href="#home" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>독서 목표</h1></div>
-  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="goalBody"></div>
+  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="goalBody"></div>
 </section>
 
 <section class="view" id="v-game">
@@ -410,34 +413,34 @@
 
 <section class="view" id="v-gadmin">
   <div class="sub-top"><a class="ib" href="#game" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>당첨 관리</h1></div>
-  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="gadminBody"></div>
+  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="gadminBody"></div>
 </section>
 
 <section class="view" id="v-creatoradmin">
   <div class="sub-top"><a class="ib" href="#game" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>크리에이터 보상 관리</h1></div>
-  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="creatorAdminBody"></div>
+  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="creatorAdminBody"></div>
 </section>
 
 <section class="view" id="v-gmake">
   <div class="sub-top"><a class="ib" href="#game" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>문제 만들기</h1></div>
-  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="gmakeBody"></div>
+  <div class="pad gm" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="gmakeBody"></div>
 </section>
 
 <section class="view" id="v-pay">
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>결제 · 정산</h1></div>
-  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:14px" id="payBody"></div>
+  <div class="pad" style="padding-top:8px;display:flex;flex-direction:column;gap:16px" id="payBody"></div>
 </section>
 
 <section class="view" id="v-checkout">
   <div class="sub-top"><a class="ib" href="#market" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>안전결제</h1></div>
-  <div class="pad co-body" id="coBody"><div id="coMain" style="display:flex;flex-direction:column;gap:18px"></div><div id="tossBox" class="co-toss" hidden><div id="tossPM"></div><div id="tossAG"></div></div></div>
+  <div class="pad co-body" id="coBody"><div id="coMain" style="display:flex;flex-direction:column;gap:16px"></div><div id="tossBox" class="co-toss" hidden><div id="tossPM"></div><div id="tossAG"></div></div></div>
   <div class="co-foot" id="coFoot"></div>
 </section>
 
 <!-- F 시작 흐름: 가입 없이 바로 꽂고, 저장할 때 가입 -->
 <section class="view" id="v-welcome"><div class="flw">
   <div class="fl-mid">
-    <div class="spines" aria-hidden="true"><i style="width:26px;height:104px;background:#2A56C6"></i><i style="width:20px;height:122px;background:#4A6FA5"></i><i style="width:30px;height:92px;background:#DCE4EE;border:1px solid #C9D3DF"></i><i style="width:22px;height:116px;background:#3C4A6B"></i><i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:4px"></i></div>
+    <div class="spines" aria-hidden="true"><i style="width:26px;height:104px;background:#2A56C6"></i><i style="width:20px;height:122px;background:#4A6FA5"></i><i style="width:30px;height:92px;background:#DCE4EE;border:1px solid #C9D3DF"></i><i style="width:22px;height:116px;background:#3C4A6B"></i><i style="width:24px;height:100px;background:#0E1621;transform:rotate(12deg);transform-origin:bottom left;margin-left:8px"></i></div>
     <div class="shelfline"></div>
     <p class="brand">꽂다</p>
     <h1 class="fl-h">책 바코드를 비추면<br>내 서재에 꽂혀요</h1>
@@ -498,6 +501,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=603ac418e7-hintfix"></script>
+<script src="js/app.js?v=6696b7648e-hintfix"></script>
 </body>
 </html>

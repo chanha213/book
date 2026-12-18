@@ -7,7 +7,7 @@ const { setup } = require('./harness');
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 
 describe('홈 추천 책 줄', () => {
-  it('4줄 모두 넘어가고, 첫 책 기준 왼쪽 여백 20px이 유지돼요', async () => {
+  it('4줄 모두 넘어가고, 첫 책 기준 왼쪽 여백 24px이 유지돼요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home' });
     await p.evaluate(() => {
@@ -21,7 +21,7 @@ describe('홈 추천 책 줄', () => {
     const after1 = await pos();
     after1.forEach((x, i) => {
       assert.ok(x.s > before[i].s, `${i + 1}번 줄이 넘어가지 않았어요: ${JSON.stringify(after1)}`);
-      assert.ok(Math.abs(x.gap - 20) <= 2, `${i + 1}번 줄 왼쪽 여백이 ${x.gap}px이에요`);
+      assert.ok(Math.abs(x.gap - 24) <= 2, `${i + 1}번 줄 왼쪽 여백이 ${x.gap}px이에요`);
     });
     await p.waitForTimeout(3700);
     const after2 = await pos();
