@@ -3078,10 +3078,12 @@ function autoSpine(src, frame){
   for (const l of lines){ const d = l[1] - l[0]; if (!byDx.has(d)) byDx.set(d, []); byDx.get(d).push(l[2]); }
   let dxDom = 0, dScore = -1;
   for (const [d, arr] of byDx){ const t = arr.sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0); if (t > dScore){ dScore = t; dxDom = d; } }
-  const tol = Math.max(2, h * .02);   // 넓으면 진한 경계를 비스듬히 지나는 선이 옆의 연한 책등 경계를 가려요
-  const best = new Map();
-  for (const l of lines.filter(l => Math.abs((l[1] - l[0]) - dxDom) <= tol)){ const m = Math.round((l[0] + l[1]) / 2); if (!best.has(m) || best.get(m)[2] < l[2]) best.set(m, l); }
-  const peaks = [...best].filter(([m, l]) => { for (let d = -4; d <= 4; d++) if (d && best.has(m + d) && best.get(m + d)[2] > l[2]) return false; return true; }).map(([, l]) => l);
+  // 비스듬히 찍으면 왼쪽 · 오른쪽 선이 평행하지 않아요(원근) → 선마다 기울기를 따로 두고, (위치, 기울기) 둘 다에서 주변보다 뚜렷한 선만 후보로
+  const tol = Math.max(4, h * .15), grid = new Map(), key = (m, d) => m * 4096 + (d + 2048);
+  const band = lines.filter(l => Math.abs((l[1] - l[0]) - dxDom) <= tol);
+  for (const l of band){ const kk = key(Math.round((l[0] + l[1]) / 2), l[1] - l[0]); if (!grid.has(kk) || grid.get(kk)[2] < l[2]) grid.set(kk, l); }
+  const peaks = [...grid.values()].filter(l => { const m = Math.round((l[0] + l[1]) / 2), d0 = l[1] - l[0];
+    for (let dm = -4; dm <= 4; dm++) for (let dd = -4; dd <= 4; dd += 2){ if (!dm && !dd) continue; const o = grid.get(key(m + dm, d0 + dd)); if (o && o[2] > l[2]) return false; } return true; });
   const pick = (cand, want) => {   // 뚜렷한 봉우리 가운데 기대 위치(점선 틀 가장자리 · 가운데)에 가장 가까운 것
     if (!cand.length) return null;
     const mx = Math.max(...cand.map(l => l[2])); if (mx < 8) return null;
@@ -3113,7 +3115,7 @@ function autoSpine(src, frame){
   const lx = y => L ? L[0] + (L[1] - L[0]) * y / h : ccx - half, rxF = y => R ? R[0] + (R[1] - R[0]) * y / h : ccx + half;
   // 가로선: 왼쪽 선의 yA → 오른쪽 선의 yB
   const hl = (yA, yB) => { let s = 0, n = 0; const xa = lx(yA), xb = rxF(yB); for (let t = .12; t <= .88; t += .04){ const x = Math.round(xa + (xb - xa) * t), y = Math.round(yA + (yB - yA) * t); if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) continue; const i = y * w + x; s += gy[i] - .5 * gx[i]; n++; } return n ? s / n : 0; };
-  const sw = Math.max(4, rxF(h / 2) - lx(h / 2)), E = Math.max(2, Math.round(sw * .12)), top = [], bot = [];
+  const sw = Math.max(4, rxF(h / 2) - lx(h / 2)), E = Math.max(2, Math.round(sw * .3)), top = [], bot = [];   // 위 · 아래 끝도 비스듬할 수 있어요
   const dPerp = -Math.round(sw * ((L ? L[1] - L[0] : 0) + (R ? R[1] - R[0] : 0)) / 2 / h);   // 위 · 아래 끝은 책등과 직각에 가까워요
   for (let yA = 1; yA < h - 1; yA++) for (let d = dPerp - E; d <= dPerp + E; d += 1){ const yB = yA + d; if (yB < 1 || yB >= h - 1) continue; (yA + yB < h ? top : bot).push([yA, yB, hl(yA, yB)]); }
   // 책 몸통 색(가운데 부분의 중간값) — 위 · 아래 끝 바로 안쪽이 이 색과 이어지는 선을 골라요 (띠 무늬 · 선반 끝 대신)
@@ -3128,14 +3130,33 @@ function autoSpine(src, frame){
   let T = null, B = null;
   if (L && R){
     const sL = side(L, 1), sR = side(R, -1), tL = Math.max(20, Math.min(48, cdist(sL, side(L, -1)) * .5)), tR = Math.max(20, Math.min(48, cdist(sR, side(R, 1)) * .5));
-    const on = (fx, y, dir, ref, th) => { const x = Math.round(fx(y)), yy = Math.round(y); if (cdist(colAt(x + dir * 3, yy), ref) > th) return false; let m = 0; for (let d = -1; d <= 1; d++){ const xx = x + d; if (xx > 0 && xx < w - 1) m = Math.max(m, gx[yy * w + xx] - .5 * gy[yy * w + xx]); } return m > GT * .7; };
-    const pr = new Float32Array(h); for (let y = 1; y < h - 1; y++) pr[y] = (on(lx, y, 1, sL, tL) ? 1 : 0) + (on(rxF, y, -1, sR, tR) ? 1 : 0);
-    const wt = y => { let s = 0; for (let d = -2; d <= 2; d++) s += pr[Math.max(0, Math.min(h - 1, y + d))]; s /= 5; return s >= 1.4 ? .6 : s >= .6 ? .1 : -.5; };
-    let bs = 0, bS = -1, bE = -1, cur = 0, st0 = 1;   // 가장 이익이 큰 연속 구간 (Kadane)
-    for (let y = 1; y < h - 1; y++){ cur += wt(y); if (cur <= 0){ cur = 0; st0 = y + 1; } else if (cur > bs){ bs = cur; bS = st0; bE = y; } }
+    const th = Math.max(22, Math.min(45, Math.min(tL, tR)));
+    const edgeAt = (fx, y) => { const x = Math.round(fx(y)); let m = 0; for (let d = -1; d <= 1; d++){ const xx = x + d; if (xx > 0 && xx < w - 1) m = Math.max(m, gx[y * w + xx] - .5 * gy[y * w + xx]); } return m > GT * .7; };
+    const cIn = y => { const a = colAt(lx(y) + 3, y), b2 = colAt(rxF(y) - 3, y); return [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; };
+    // 가운데에서 위 · 아래로 한 줄씩 넓혀요: 바로 앞 줄들 색과 이어지고(그늘처럼 서서히 바뀌는 건 따라가요) 옆 경계가 보이는 동안
+    const grow = (y0, dir) => {
+      let ref = med([-4, -2, 0, 2, 4].map(d => cIn(Math.max(1, Math.min(h - 2, y0 + d))))), last = y0, gap = 0; const G = Math.max(3, Math.round(h * .03));
+      for (let y = y0; y > 0 && y < h - 1; y += dir){
+        const c = cIn(y), ok = cdist(c, ref) < th && (edgeAt(lx, y) || edgeAt(rxF, y));
+        if (ok){ last = y; gap = 0; ref = ref.map((v, i) => v * .85 + c[i] * .15); } else if (++gap > G) break;
+      }
+      return last;
+    };
+    const y0 = Math.round(frame ? ((fy0 + fy1) / 2 - ry0) * k : h / 2);
+    const bS = grow(y0, -1), bE = grow(y0, 1);
     if (bS >= 0 && bE - bS > h * .2){
-      const near = (c, y0) => { const r = Math.max(3, h * .02); const cs = c.filter(l => Math.abs((l[0] + l[1]) / 2 - y0) <= r); const b = cs.sort((a, b2) => b2[2] - a[2])[0]; return b && b[2] >= 9 ? b : [y0, y0 + dPerp, 0]; };
-      T = near(top.length ? top : [], bS); B = near(bot.length ? bot : [], bE);
+      const ref = sL.map((v, i) => (v + sR[i]) / 2);
+      const segMed = (l, dy) => { const cs = []; for (let t = .15; t <= .85; t += .05){ const y = l[0] + (l[1] - l[0]) * t + dy, x = lx(y) + (rxF(y) - lx(y)) * t; cs.push(colAt(x, y)); } return med(cs); };
+      const near = (c, y0, dir) => {   // dir: 안쪽 방향 (위 끝 +1, 아래 끝 -1)
+        const r = Math.max(5, h * .1), cs = c.filter(l => Math.abs((l[0] + l[1]) / 2 - y0) <= r);
+        let bb = null, bv = 14;
+        for (const l of cs){ const ci = segMed(l, 3 * dir), co = segMed(l, -3 * dir), con = cdist(ci, co), din = cdist(ci, ref);
+          if (din > Math.max(26, con * .6)) continue;
+          if (con < 20) continue;   // 경계라고 할 만한 것 중 책등이 끝나는 곳(구간 끝)에 가장 가까운 것, 기울기는 책등과 직각에 가까울수록
+          const v = -Math.abs((l[0] + l[1]) / 2 - y0) - Math.abs((l[1] - l[0]) - dPerp) * .6 + con * .02; if (bb === null || v > bv){ bv = v; bb = l; } }
+        return bb || [y0, y0 + dPerp, 0];
+      };
+      T = near(top, bS, 1); B = near(bot, bE, -1);
     }
   }
   if (!T) T = outer(top, true); if (!B) B = outer(bot, false);
