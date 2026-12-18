@@ -74,6 +74,7 @@ describe('모임·수업', () => {
     const s = await E.open({ user: 'u-s', nick: '학생1', hash: '#groups', wait: 2500, local: { reviews: [rv('r1', '아몬드'), rv('r2', '모르는 책'), { ...rv('r3', '짧은 책'), body: '짧아요' }] } });
     assert.match(await text(s, '.ggrad'), /0\s*\/ 20권 인정/);
     await s.click('[data-gg="submit"]'); await s.waitForSelector('#ggPick');
+    await s.waitForFunction(() => /지정 8단계/.test(document.querySelector('#ggPick')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
     assert.match(await text(s, '#ggPick'), /지정 8단계/, '지정도서 표시가 없어요');
     await s.click('[data-ggp="2"]'); await s.waitForTimeout(300); assert.equal((E.DB.grad_items || []).length, 0, '1,000자가 안 되는 서평을 냈어요');
     await s.click('[data-ggp="0"]'); await s.waitForTimeout(800);

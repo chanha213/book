@@ -1338,3 +1338,4 @@ body.sp-open{overflow:hidden}
 .sp-out{max-height:100%;max-width:60%;width:auto;height:auto;border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .sp-auto{min-height:40px;padding:0 14px;margin-right:8px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}
 .sp-stage.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:spfl .35s ease-out forwards;pointer-events:none}@keyframes spfl{from{opacity:.7}to{opacity:0}}
+.gg-lv{margin:8px 0 0}

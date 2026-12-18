@@ -4510,15 +4510,36 @@ function gradHTML(g, d){
     ${items.length ? `<div class="gg-list">${items.map(i => gradItemRow(i, false)).join('')}</div>` : `<p class="gsub" style="margin:8px 0 0">아직 낸 서평이 없어요. 서평은 ${G.chars.toLocaleString('ko-KR')}자 이상이어야 해요.</p>`}</div>`;
 }
 async function gradReload(){ const g = gCur(), d = gData(); if (!g || !d) return; const r = await sb.rpc('grad_status', { p_group: g.id }); if (!r.error){ d.grad = r.data; drawGroups(); } }
-function gradBooksSheet(G){
-  const lv = {}; (G.books || []).forEach(b => (lv[b.level] ||= []).push(b));
-  sheet(`<h3>지정도서</h3><p class="gsub" style="margin:0 0 8px">리딩레이스 단계별 지정도서예요. 이 책들로 쓴 서평과 리딩레이스 Km는 지정도서로 세요.${(G.books || []).some(b => b.sample) ? ' <b>지금은 데모용 샘플 목록이에요.</b>' : ''}</p>
-    ${Object.keys(lv).sort((a, b) => a - b).map(k => `<h4 class="sh-h">${k}단계</h4><div class="fbooks">${lv[k].map(b => `<div><span>${esc(b.title)}<br><small>${esc(b.author || '')}</small></span><small>지정도서</small></div>`).join('')}</div>`).join('')}
-    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+function gradBooksSheet(g, G){   // 지정도서: 단계 · 제목 · 지은이로 찾아요 (리딩레이스 목록은 수천 권이라 서버에서 찾아요)
+  const lv = G.books_levels || {}, levels = Object.keys(lv).map(Number).sort((a, b) => a - b), total = G.books_n ?? (G.books || []).length;
+  let level = null, q = '', seq = 0;
+  sheet(`<h3>지정도서 ${total.toLocaleString('ko-KR')}권</h3><p class="gsub" style="margin:0 0 8px">리딩레이스 단계별 지정도서예요. 이 책들로 쓴 서평과 리딩레이스 Km는 지정도서로 세요.</p>
+    <form class="inrow" id="ggbF"><input class="inp" id="ggbQ" placeholder="제목 · 지은이 · 영역(문학, 역사…)" aria-label="지정도서 찾기" autocomplete="off"><button class="sbtn">찾기</button></form>
+    <div class="chips gg-lv" id="ggbLv"><button type="button" data-lv="" aria-pressed="true">전체</button>${levels.map(l => `<button type="button" data-lv="${l}" aria-pressed="false">${l}단계 <span>${lv[l]}</span></button>`).join('')}</div>
+    <div class="fbooks" id="ggbL"><p class="gsub">불러오는 중…</p></div>
+    <div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`, s => {
+    const L = s.querySelector('#ggbL');
+    const load = async () => {
+      const my = ++seq; L.innerHTML = '<p class="gsub">불러오는 중…</p>';
+      const { data, error } = await sb.rpc('grad_books_find', { p_group: g.id, p_q: q, p_level: level, p_limit: 80 });
+      if (my !== seq) return;
+      if (error){ L.innerHTML = `<p class="gsub">목록을 불러오지 못했어요 · ${esc(error.message)}</p>`; return; }
+      L.innerHTML = (data || []).map(b => `<div><span>${esc(b.title)}<br><small>${esc([b.author, b.area, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</small></span><small class="gg-d">${b.level}단계</small></div>`).join('')
+        || `<p class="gsub" style="margin:8px 0">${q ? `'${esc(q)}'에 맞는 지정도서가 없어요` : '지정도서가 없어요'}</p>`;
+      if ((data || []).length >= 80) L.insertAdjacentHTML('beforeend', '<p class="gsub" style="margin:8px 0">많이 읽힌 순서로 80권까지 보여요. 제목으로 찾아 보세요.</p>');
+    };
+    s.querySelector('#ggbF').addEventListener('submit', e => { e.preventDefault(); q = s.querySelector('#ggbQ').value.trim(); load(); });
+    s.querySelector('#ggbLv').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (!b) return; level = b.dataset.lv ? +b.dataset.lv : null; s.querySelectorAll('#ggbLv [data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });
+    load();
+  });
 }
 function gradSubmitSheet(g, G){
   const done = new Set((G.items || []).filter(i => i.kind === 'review' && i.status !== 'reject').map(i => gradNorm(i.title)));
   const mine = reviews.filter(r => r.status === 'pub' && r.book?.title).map(r => ({ r, ...revChars(r.body), b: gradBookOf(G, r.book.title), sent: done.has(gradNorm(r.book.title)) }));
+  if (mine.length && !(G.books || []).length) sb.rpc('grad_books_match', { p_group: g.id, p_titles: mine.map(x => x.r.book.title), p_authors: mine.map(x => authorsOf(x.r.book)) }).then(({ data }) => {
+    if (!Array.isArray(data)) return; mine.forEach((x, i) => { x.b = data[i] || null; });
+    document.querySelectorAll('#ggPick [data-ggp]').forEach(el => { const x = mine[+el.dataset.ggp]; if (x?.b && !el.querySelector('.gg-d')) el.querySelector('span').insertAdjacentHTML('afterbegin', `<em class="gg-d">지정 ${x.b.level}단계</em> `); });
+  }, () => {});
   sheet(`<h3>어떤 서평을 낼까요?</h3><p class="gsub" style="margin:0 0 8px">발행한 독후감 가운데 ${G.chars.toLocaleString('ko-KR')}자(공백 포함) 이상인 글만 낼 수 있어요. 같은 책은 한 번만 내요.</p>
     <div class="fbooks" id="ggPick">${mine.map((x, i) => { const can = x.n >= G.chars && !x.sent;
       return `<div data-ggp="${i}" style="cursor:${can ? 'pointer' : 'default'};opacity:${can ? 1 : .55}"><span>『${esc(x.r.book.title)}』${x.b ? ` <em class="gg-d">지정 ${x.b.level}단계</em>` : ''}<br><small>${esc(x.r.title || '')} · ${x.n.toLocaleString('ko-KR')}자</small></span><small>${x.sent ? '냈어요' : x.n >= G.chars ? '내기 →' : `${(G.chars - x.n).toLocaleString('ko-KR')}자 더`}</small></div>`; }).join('') || '<p class="gsub" style="margin:8px 0">아직 발행한 독후감이 없어요.</p>'}</div>
@@ -4666,7 +4687,7 @@ $('grpBody').addEventListener('click', async e => {
   const gg = t.closest('[data-gg]'), G = gData()?.grad, gc = gCur();
   if (gg && G && gc){ const k = gg.dataset.gg;
     if (k === 'on'){ const { error } = await sb.rpc('grad_setup', { p_group: gc.id, p_on: true }); if (error) return toast(error.message.replace(/^.*?: /, '')); toast('졸업 독서를 켰어요 · 학생 화면에 진도판이 생겨요'); return gradReload(); }
-    if (k === 'submit') return gradSubmitSheet(gc, G); if (k === 'km') return gradKmSheet(gc); if (k === 'books') return gradBooksSheet(G);
+    if (k === 'submit') return gradSubmitSheet(gc, G); if (k === 'km') return gradKmSheet(gc); if (k === 'books') return gradBooksSheet(gc, G);
     if (k === 'setup') return gradSetupSheet(gc, G); if (k === 'csv') return gradCsv(gc, G); }
   const ggw = t.closest('[data-ggw]'); if (ggw){ if (!confirm('이 제출을 거둘까요?')) return; await sb.rpc('grad_withdraw', { p_item: ggw.dataset.ggw }); toast('거뒀어요'); return gradReload(); }
   const ggu = t.closest('[data-ggu]'); if (ggu && G) return gradStudentSheet(gc, G, ggu.dataset.ggu);

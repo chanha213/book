@@ -142,7 +142,7 @@ function gradRpc(fn, a, uid){
     return { designated: d, free: f, free_counted: Math.min(f, d), km, wait: my.filter(i => i.status === 'wait').length, reject: my.filter(i => i.status === 'reject').length,
       recognized: d + Math.min(f, d), passed: d + Math.min(f, d) >= (gr.grad_need ?? 20) && d >= (gr.grad_designated ?? 10) }; };
   if (fn === 'grad_status'){ const g = DB.groups.find(x => x.id === a.p_group), t = isT(a.p_group);
-    return { data: { on: !!g.grad_on, need: g.grad_need ?? 20, designated_min: g.grad_designated ?? 10, chars: g.grad_chars ?? 1000, teacher: t, books: GRAD_BOOKS,
+    return { data: { on: !!g.grad_on, need: g.grad_need ?? 20, designated_min: g.grad_designated ?? 10, chars: g.grad_chars ?? 1000, teacher: t, books: [], books_n: GRAD_BOOKS.length, books_levels: GRAD_BOOKS.reduce((o, x) => (o[x.level] = (o[x.level] || 0) + 1, o), {}),
       items: DB.grad_items.filter(i => i.group_id === a.p_group && (t || i.user_id === uid)), mine: sum(a.p_group, uid),
       students: t ? DB.group_members.filter(m => m.group_id === a.p_group && m.role !== 'teacher').map(m => ({ user_id: m.user_id, nick: DB.profiles.find(p => p.id === m.user_id)?.nick, ...sum(a.p_group, m.user_id) })) : null }, error: null }; }
   if (fn === 'grad_setup'){ if (!isT(a.p_group)) return { data: null, error: { message: '선생님만 바꿀 수 있어요' } }; Object.assign(DB.groups.find(x => x.id === a.p_group), { grad_on: a.p_on, grad_need: a.p_need ?? 20, grad_designated: a.p_designated ?? 10, grad_chars: a.p_chars ?? 1000 }); return { data: null, error: null }; }
@@ -152,6 +152,8 @@ function gradRpc(fn, a, uid){
     const b = GRAD_BOOKS.find(x => gnormT(a.p_title).startsWith(gnormT(x.title)));
     const it = { id: 'gi' + seq++, group_id: a.p_group, user_id: uid, kind: 'review', isbn: a.p_isbn, title: a.p_title, author: a.p_author, body: a.p_body, chars: n, designated: !!b, level: b?.level ?? null, status: 'wait', created_at: new Date().toISOString() };
     items.push(it); return { data: { id: it.id, designated: !!b, level: b?.level ?? null, chars: n }, error: null }; }
+  if (fn === 'grad_books_find'){ const q = gnormT(a.p_q || ''); return { data: GRAD_BOOKS.filter(x => (!a.p_level || x.level === a.p_level) && (!q || gnormT(x.title).includes(q))).slice(0, a.p_limit || 60), error: null }; }
+  if (fn === 'grad_books_match') return { data: (a.p_titles || []).map(t => { const b = GRAD_BOOKS.find(x => gnormT(t).startsWith(gnormT(x.title))); return b ? { level: b.level, title: b.title } : null; }), error: null };
   if (fn === 'grad_km'){ const it = { id: 'gi' + seq++, group_id: a.p_group, user_id: uid, kind: 'km', km: a.p_km, title: a.p_note || '리딩레이스', designated: true, status: 'wait', chars: 0, created_at: new Date().toISOString() }; items.push(it); return { data: it.id, error: null }; }
   if (fn === 'grad_decide'){ const it = items.find(i => i.id === a.p_item); if (!it || !isT(it.group_id)) return { data: null, error: { message: '선생님만 할 수 있어요' } }; if (!a.p_ok && !String(a.p_note || '').trim()) return { data: null, error: { message: 'P0001: 반려 사유를 적어 주세요' } }; it.status = a.p_ok ? 'ok' : 'reject'; it.note = a.p_note || null; return { data: null, error: null }; }
   if (fn === 'grad_withdraw'){ DB.grad_items = items.filter(i => !(i.id === a.p_item && i.user_id === uid && i.status === 'wait')); return { data: null, error: null }; }
