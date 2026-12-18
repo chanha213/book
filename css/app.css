@@ -1259,3 +1259,6 @@ nav.tabs .nav-x{display:none}
   html.navMin nav.tabs #navFold svg{transform:rotate(180deg)}
   html.navMin nav.tabs #reqDot{left:calc(50% + 8px)!important;top:2px!important}
 }
+/* 독후감 화면: 글쓰기 옆 '친구랑 같이 쓰기' 초대 */
+.rv-acts{display:flex;align-items:center;gap:8px}
+.rv-inv{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}

@@ -129,6 +129,9 @@ describe('독서 카드', () => {
     await q.click('#inviteWrite'); await q.waitForTimeout(800);
     const u = new URL(await q.evaluate(() => navigator.clipboard.readText()));
     assert.equal(new URLSearchParams(u.hash.slice(2)).get('go'), 'rwrite');
+    await q.evaluate(() => { location.hash = 'reviews'; }); await q.waitForTimeout(500);
+    await q.evaluate(() => navigator.clipboard.writeText('')); await q.click('#rvInvite'); await q.waitForTimeout(800);
+    assert.equal(new URLSearchParams(new URL(await q.evaluate(() => navigator.clipboard.readText())).hash.slice(2)).get('go'), 'rwrite', '독후감 화면의 초대 버튼이 독후감 쓰기 링크를 만들지 않았어요');
     assert.deepEqual(E.errors, []);
   });
 });

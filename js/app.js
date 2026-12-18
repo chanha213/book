@@ -1747,6 +1747,7 @@ async function shareInvite(viaKakao, go = ''){   // go: 'rwrite'면 링크를 �
 }
 $('inviteKakao').addEventListener('click', () => shareInvite(true));
 $('inviteWrite').addEventListener('click', () => shareInvite(true, 'rwrite'));
+$('rvInvite').addEventListener('click', () => shareInvite(true, 'rwrite'));   // 독후감 화면에서도: 친구에게 '독후감 같이 쓰자' 초대 링크
 $('inviteLink').addEventListener('click', () => shareInvite(false));
 $('addFriend').addEventListener('click', () => sbUser ? cloudAddSheet() : sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구에게 받은 초대 링크를 붙여넣어 주세요. 친구 코드만으로는 찾을 수 없어요(서버가 없어서요).</p>
   <textarea class="inp" id="invIn" placeholder="${location.origin}/?f=…" aria-label="초대 링크"></textarea>
