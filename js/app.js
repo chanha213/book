@@ -1521,8 +1521,9 @@ function renderLib(){
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
   if (libMode === 'shelf'){
-    const nPh = shown.filter(b => b.spine?.id).length;
-    $('books').innerHTML = (nPh < shown.length && !store.get('spTipX') ? `<div class="sp-tip"><span><b>책등을 찍으면 진짜 내 책장처럼 보여요</b><small>책을 누르고 「책등 찍기」를 골라요 · ${nPh}/${shown.length}권 찍음</small></span><button type="button" data-sptip aria-label="안내 닫기">×</button></div>` : '') + shelfHTML(shown);
+    const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id).length;
+    $('books').innerHTML = (mineSh.length ? `<div class="sp-prog"><div class="sp-prog-tx"><b>${nPh ? `책등 사진 ${nPh} / ${mineSh.length}권` : '책등을 찍으면 진짜 내 책장이 돼요'}</b><small>${nPh < mineSh.length ? '한 권씩 이어서 찍을 수 있어요' : '모든 책등을 꽂았어요'}</small><span class="sp-bar2"><i style="width:${Math.round(nPh / mineSh.length * 100)}%"></i></span></div>${nPh < mineSh.length ? '<button type="button" class="sp-go" data-spgo>이어서 찍기</button>' : ''}</div>` : '')
+      + shelfHTML(shown, { width: $('books').clientWidth });
     fillSpines($('books')); return;
   }
   $('books').innerHTML = libMode === 'grid'
@@ -1604,11 +1605,12 @@ $('gridBtn').addEventListener('click', () => { libMode = 'grid'; store.set('libM
 $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libMode', libMode); renderLib(); });
 $('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; store.set('libMode', libMode); renderLib(); });
 $('books').addEventListener('click', e => {
-  if (e.target.closest('[data-sptip]')){ store.set('spTipX', 1); renderLib(); return; }
+  if (e.target.closest('[data-spgo]')){ const todo = lib.filter(b => owns(b) && !b.spine?.id && libIn(b, libFilter)); if (todo.length) spineShoot(todo[0], todo.slice(1).map(b => b.isbn)); return; }
   const s = e.target.closest('[data-ssp]'); if (!s) return;
   const b = findBook(s.dataset.ssp); if (b) bookSheet(b);
 });
 addEventListener('hashchange', () => { if ($('spCam')) spClose(); });
+let shelfRT = 0; addEventListener('resize', () => { if (view !== 'library' || libMode !== 'shelf') return; clearTimeout(shelfRT); shelfRT = setTimeout(renderLib, 150); });
 
 /* ---------- 마이 ---------- */
 function renderSet(){
@@ -2967,20 +2969,27 @@ function spineHTML(b, isbn){ const [bg] = palOf({ ...b, isbn }); return `<span c
    책등 사진: 이 기기 IndexedDB(idb)에 'sp_…' 키로 두고, 로그인하면 photos/{uid}/sp/{id}.jpg 로 올려요.
    책 정보에는 b.spine = { id, ar(가로/세로) } 만 남겨요. 사진이 없으면 표지 색 + 세로 제목으로 그려요. */
 const hashN = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
-function shelfSpine(b, own = sbUser?.id || ''){
-  const H = 112 + hashN(b.isbn) % 34;   // 책마다 키가 조금씩 달라요
+function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 알아야 줄을 나눌 수 있어요
+  const H = 116 + hashN(b.isbn) % 30, lb = esc(b.title) + (b.spine?.id ? '' : ' · 책등 사진 없음');   // 책마다 키가 조금씩 달라요
   if (b.spine?.id){
     const w = Math.round(Math.max(14, Math.min(64, H * (b.spine.ar || .14))));
-    return `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;margin-top:${146 - H}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>`;
+    return { w, html: `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>` };
   }
-  const [bg, ink] = palOf(b), pg = +b.pages || 0;
-  const w = pg ? Math.round(Math.max(18, Math.min(46, 14 + pg / 14))) : 22 + hashN(b.isbn + 'w') % 14;
-  return `<button class="ssp" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;margin-top:${146 - H}px;background:${bg};color:${ink}" aria-label="${esc(b.title)}"><span class="ssp-t">${esc(b.title)}</span>${w >= 26 && authorsOf(b) ? `<span class="ssp-a">${esc(authorsOf(b).split(/[,·]/)[0].slice(0, 6))}</span>` : ''}</button>`;
+  const [bg, ink] = palOf(b), pg = +b.pages || 0, hv = hashN(b.isbn + 'w');
+  const w = pg ? Math.round(Math.max(18, Math.min(44, 14 + pg / 14))) : 22 + hv % 14;
+  const au = authorsOf(b).split(/[,·]/)[0].trim().slice(0, 5);
+  return { w, html: `<button class="ssp${hv % 3 ? '' : ' band'}${w < 24 ? ' thin' : ''}" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;background:${bg};color:${ink}" aria-label="${lb}"><span class="ssp-t">${esc(b.title)}</span>${w >= 28 && au ? `<span class="ssp-a">${esc(au)}</span>` : ''}</button>` };
 }
-function shelfHTML(books, { own, groups = true } = {}){
+function shelfHTML(books, { own, groups = true, width } = {}){
   const by = new Map();
   for (const b of books){ const k = groups ? ((owns(b) && b.shelf) || (owns(b) ? '꽂은 곳 미정' : '갖고 싶은 책')) : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
-  return `<div class="shelfv">${[...by].map(([k, bs]) => `<section class="shelf-sec">${k ? `<h3>${esc(k)} <span>${bs.length}권</span></h3>` : ''}<div class="shelf">${bs.map(b => shelfSpine(b, own)).join('')}</div></section>`).join('')}</div>`;
+  const avail = Math.max(200, (width || 342) - 34), GAP = 2;   // 카드 안쪽 16 · 16 + 선 1 · 1
+  return `<div class="shelfv">${[...by].map(([k, bs]) => {
+    const rows = [[]]; let used = 0;
+    for (const b of bs){ const sp = shelfSpine(b, own); if (rows.at(-1).length && used + sp.w > avail){ rows.push([]); used = 0; } rows.at(-1).push(sp.html); used += sp.w + GAP; }
+    const ph = bs.filter(b => b.spine?.id).length;
+    return `<section class="shelf-card">${k ? `<div class="shelf-hd"><h3>${esc(k)}</h3><span>${bs.length}권${ph ? ` · 책등 사진 ${ph}` : ''}</span></div>` : ''}${rows.map(r => `<div class="shelf-row">${r.join('')}</div>`).join('')}</section>`;
+  }).join('')}</div>`;
 }
 const spineURL = (id, own) => own && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${own}/sp/${id}.jpg` : '';
 function fillSpines(root){
@@ -3007,7 +3016,7 @@ function homography(src, W, H){   // 출력 (0,0)(W,0)(W,H)(0,H) → 원본 네 
 function warpQuad(srcCanvas, q){
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const sw = (d(q[0], q[1]) + d(q[3], q[2])) / 2, sh = (d(q[0], q[3]) + d(q[1], q[2])) / 2;
-  const H = Math.round(Math.min(900, Math.max(240, sh))), W = Math.round(Math.max(12, Math.min(H * 1.2, H * sw / sh)));
+  const H = Math.round(Math.min(1600, Math.max(360, sh))), W = Math.round(Math.max(16, Math.min(H * 1.2, H * sw / sh)));
   const [a, b, c, dd, e, f, g, h] = homography(q, W, H);
   const sc = srcCanvas.getContext('2d', { willReadFrequently: true }), S = sc.getImageData(0, 0, srcCanvas.width, srcCanvas.height), sd = S.data, SW = S.width, SH = S.height;
   const out = document.createElement('canvas'); out.width = W; out.height = H;
@@ -3019,6 +3028,10 @@ function warpQuad(srcCanvas, q){
     for (let k = 0; k < 3; k++) od[o + k] = (sd[i00 + k] * (1 - fx) + sd[i10 + k] * fx) * (1 - fy) + (sd[i01 + k] * (1 - fx) + sd[i11 + k] * fx) * fy;
     od[o + 3] = 255;
   }
+  // 살짝 선명하게 (언샤프 마스크)
+  const src2 = new Uint8ClampedArray(od), A = .35;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){ const o = (y * W + x) * 4;
+    for (let k2 = 0; k2 < 3; k2++){ const m = (src2[o - 4 + k2] + src2[o + 4 + k2] + src2[o - W * 4 + k2] + src2[o + W * 4 + k2]) / 4; od[o + k2] = src2[o + k2] + (src2[o + k2] - m) * A; } }
   oc.putImageData(O, 0, 0);
   return out;
 }
@@ -3048,12 +3061,15 @@ function autoSpine(src, frame){
     gx[i] = sx / 2; gy[i] = sy / 2;
   }
   // 세로선: 위 x0 → 아래 x1 (기울기 ±17° 정도까지)
+  // 경계 문턱값: 사진 전체 세로 경계 세기의 중간값 기준 (잡음 · 천 무늬는 넘지 못하게)
+  const GT = (() => { const a = []; for (let i = w + 1; i < w * h - w - 1; i += 7) a.push(gx[i]); a.sort((p, q) => p - q); return Math.max(18, a[a.length >> 1] * 2.5); })();
   const D = Math.round(h * .3), lines = [];
   for (let x0 = 1; x0 < w - 1; x0++) for (let dx = -D; dx <= D; dx += 2){
     const x1 = x0 + dx; if (x1 < 1 || x1 >= w - 1) continue;
-    let s = 0, n = 0;
-    for (let y = 2; y < h - 2; y += 2){ const x = Math.round(x0 + dx * y / h), i = y * w + x; s += gx[i] - .5 * gy[i]; n++; }
-    lines.push([x0, x1, s / n]);
+    let s = 0, n = 0, cv = 0;
+    let m2 = 0;
+    for (let y = 2; y < h - 2; y += 2){ const x = Math.round(x0 + dx * y / h), i = y * w + x, v = gx[i] - .5 * gy[i]; s += v; n++; if (y > h * .2 && y < h * .8){ m2++; if (v > GT) cv++; } }
+    lines.push([x0, x1, s / n, cv / Math.max(1, m2)]);
   }
   const k = sc, ccx = ((fx0 + fx1) / 2 - rx0) * k, half = fw * k / 2;
   // 가운데 위치(mid)마다 가장 뚜렷한 선 하나 → 주변보다 뚜렷한 봉우리만 후보로
@@ -3062,7 +3078,7 @@ function autoSpine(src, frame){
   for (const l of lines){ const d = l[1] - l[0]; if (!byDx.has(d)) byDx.set(d, []); byDx.get(d).push(l[2]); }
   let dxDom = 0, dScore = -1;
   for (const [d, arr] of byDx){ const t = arr.sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0); if (t > dScore){ dScore = t; dxDom = d; } }
-  const tol = Math.max(3, h * .07);
+  const tol = Math.max(2, h * .02);   // 넓으면 진한 경계를 비스듬히 지나는 선이 옆의 연한 책등 경계를 가려요
   const best = new Map();
   for (const l of lines.filter(l => Math.abs((l[1] - l[0]) - dxDom) <= tol)){ const m = Math.round((l[0] + l[1]) / 2); if (!best.has(m) || best.get(m)[2] < l[2]) best.set(m, l); }
   const peaks = [...best].filter(([m, l]) => { for (let d = -4; d <= 4; d++) if (d && best.has(m + d) && best.get(m + d)[2] > l[2]) return false; return true; }).map(([, l]) => l);
@@ -3072,8 +3088,28 @@ function autoSpine(src, frame){
     return cand.filter(l => l[2] >= Math.max(7, mx * .32)).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - want) - Math.abs((b[0] + b[1]) / 2 - want))[0];
   };
   const minHalf = Math.max(2, w * .015);
-  const L = pick(peaks.filter(l => (l[0] + l[1]) / 2 < ccx - minHalf), frame ? ccx - half : ccx - minHalf);
-  const R = pick(peaks.filter(l => (l[0] + l[1]) / 2 > ccx + minHalf), frame ? ccx + half : ccx + minHalf);
+  const mid = l => (l[0] + l[1]) / 2;
+  const colAt = (x, y) => { const i = (Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const med = cs => [0, 1, 2].map(c => cs.map(v => v[c]).sort((a, b) => a - b)[cs.length >> 1]);
+  const lineX = (l, y) => l[0] + (l[1] - l[0]) * y / h;
+  const side = (l, dir) => { const cs = []; for (let y = h * .2; y <= h * .8; y += 3) cs.push(colAt(lineX(l, y) + dir * 3, y)); return med(cs); };
+  // 책등은 양쪽 가장자리 안쪽 색이 같고, 위아래로 길게 이어진 경계예요.
+  // 그런 짝(왼쪽 · 오른쪽) 가운데 바깥쪽을 골라요 → 라벨 테두리(안쪽 짝)나 옆 책 경계(색이 다른 짝)를 피해요
+  const longs = peaks.filter(l => l[3] >= .45 && l[2] >= 6);
+  const near = (arr, dir) => arr.sort((a, b) => dir * (mid(b) - mid(a))).slice(0, 10);
+  const Ls = near(longs.filter(l => mid(l) < ccx - minHalf), 1), Rs = near(longs.filter(l => mid(l) > ccx + minHalf), -1);
+  const maxW = frame ? fw * k * 1.6 : w * .3;
+  let L = null, R = null, bestS = -1e9;
+  const inL = new Map(Ls.map(l => [l, side(l, 1)])), inR = new Map(Rs.map(l => [l, side(l, -1)]));
+  for (const a of Ls) for (const b of Rs){
+    const wd = mid(b) - mid(a); if (wd > maxW || wd < minHalf * 2) continue;
+    const sc2 = (a[3] + b[3]) / 2 - cdist(inL.get(a), inR.get(b)) / 120 + .1 * wd / maxW;
+    if (sc2 > bestS){ bestS = sc2; L = a; R = b; }
+  }
+  const Lc = peaks.filter(l => mid(l) < ccx - minHalf), Rc = peaks.filter(l => mid(l) > ccx + minHalf);
+  if (!L) L = pick(Lc, frame ? ccx - half : ccx - minHalf);
+  if (!R) R = pick(Rc, frame ? ccx + half : ccx + minHalf);
   const lx = y => L ? L[0] + (L[1] - L[0]) * y / h : ccx - half, rxF = y => R ? R[0] + (R[1] - R[0]) * y / h : ccx + half;
   // 가로선: 왼쪽 선의 yA → 오른쪽 선의 yB
   const hl = (yA, yB) => { let s = 0, n = 0; const xa = lx(yA), xb = rxF(yB); for (let t = .12; t <= .88; t += .04){ const x = Math.round(xa + (xb - xa) * t), y = Math.round(yA + (yB - yA) * t); if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) continue; const i = y * w + x; s += gy[i] - .5 * gx[i]; n++; } return n ? s / n : 0; };
@@ -3081,52 +3117,75 @@ function autoSpine(src, frame){
   const dPerp = -Math.round(sw * ((L ? L[1] - L[0] : 0) + (R ? R[1] - R[0] : 0)) / 2 / h);   // 위 · 아래 끝은 책등과 직각에 가까워요
   for (let yA = 1; yA < h - 1; yA++) for (let d = dPerp - E; d <= dPerp + E; d += 1){ const yB = yA + d; if (yB < 1 || yB >= h - 1) continue; (yA + yB < h ? top : bot).push([yA, yB, hl(yA, yB)]); }
   // 책 몸통 색(가운데 부분의 중간값) — 위 · 아래 끝 바로 안쪽이 이 색과 이어지는 선을 골라요 (띠 무늬 · 선반 끝 대신)
-  const colAt = (x, y) => { const i = (Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))) * 4; return [px[i], px[i + 1], px[i + 2]]; };
-  const body = (() => { const cs = []; for (let y = h * .3; y <= h * .7; y += 3) for (const t of [.3, .5, .7]) cs.push(colAt(lx(y) + (rxF(y) - lx(y)) * t, y)); return [0, 1, 2].map(c => cs.map(v => v[c]).sort((a, b) => a - b)[cs.length >> 1]); })();
-  const inside = (l, dy) => { let d = 0, n = 0; for (let t = .2; t <= .8; t += .1){ const y = l[0] + (l[1] - l[0]) * t + dy, x = lx(y) + (rxF(y) - lx(y)) * t, c = colAt(x, y); d += Math.hypot(c[0] - body[0], c[1] - body[1], c[2] - body[2]); n++; } return d / n; };
+  const refs = []; for (let y = h * .15; y <= h * .85; y += 4) for (const t of [.25, .5, .75]) refs.push(colAt(lx(y) + (rxF(y) - lx(y)) * t, y));
+  const inside = (l, dy) => { let d = 0, n = 0; for (let t = .2; t <= .8; t += .1){ const y = l[0] + (l[1] - l[0]) * t + dy, x = lx(y) + (rxF(y) - lx(y)) * t, c = colAt(x, y); d += Math.min(...refs.map(r => cdist(c, r))); n++; } return d / n; };
   const outer = (c, isTop) => {
     if (!c.length) return null; const mx = Math.max(...c.map(l => l[2])); if (mx < 12) return null;
-    const ok = c.filter(l => l[2] >= Math.max(9, mx * .33)).sort((a, b) => isTop ? (a[0] + a[1]) - (b[0] + b[1]) : (b[0] + b[1]) - (a[0] + a[1]));
-    return ok.find(l => inside(l, isTop ? 4 : -4) < 60) || ok[0];
+    const ok = c.filter(l => l[2] >= Math.max(9, mx * .12)).sort((a, b) => isTop ? (a[0] + a[1]) - (b[0] + b[1]) : (b[0] + b[1]) - (a[0] + a[1]));
+    return ok.find(l => inside(l, isTop ? 4 : -4) < 32) || ok[0];
   };
   const T = outer(top, true), B = outer(bot, false);
   const yT = T ? [T[0], T[1]] : [frame ? (fy0 - ry0) * k : 1, frame ? (fy0 - ry0) * k : 1];
   const yB2 = B ? [B[0], B[1]] : [frame ? (fy1 - ry0) * k : h - 1, frame ? (fy1 - ry0) * k : h - 1];
   const back = (x, y) => [rx0 + x / k, ry0 + y / k];
-  return { q: [back(lx(yT[0]), yT[0]), back(rxF(yT[1]), yT[1]), back(rxF(yB2[1]), yB2[1]), back(lx(yB2[0]), yB2[0])], sure: !!(L && R) };
+  return { q: [back(lx(yT[0]), yT[0]), back(rxF(yT[1]), yT[1]), back(rxF(yB2[1]), yB2[1]), back(lx(yB2[0]), yB2[0])], sure: !!(L && R && bestS > -1e9) };
 }
+globalThis.kkAutoSpine = autoSpine;
 let spStream = null;
 function spClose(){ spStream?.getTracks().forEach(t => t.stop()); spStream = null; $('spCam')?.remove(); document.body.classList.remove('sp-open'); }
-async function spineShoot(b){
+async function spineShoot(b, queue = []){   // queue: 이어서 찍을 책 isbn 목록
   spClose();
+  const total = queue.length + 1;
   const box = document.createElement('div'); box.id = 'spCam'; box.className = 'spcam';
   document.body.appendChild(box); document.body.classList.add('sp-open');
   const X = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  const toCanvas = src => { const sw = src.videoWidth || src.width, sh = src.height && !src.videoHeight ? src.height : src.videoHeight, k = Math.min(1, 1600 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };
+  const toCanvas = src => { const sw = src.videoWidth || src.width, sh = src.height && !src.videoHeight ? src.height : src.videoHeight, k = Math.min(1, 3200 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };
   // 1) 카메라
   const camStep = async () => {
-    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>책등 하나를 점선 안에 맞춰 주세요</span></div>
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span style="flex:1">책등 하나를 점선 안에 맞춰 주세요</span>${queue.length ? `<button class="sp-auto" data-spskip>건너뛰기</button>` : ''}</div>
       <div class="sp-stage"><video playsinline muted autoplay></video><div class="sp-frame" aria-hidden="true"></div></div>
-      <p class="sp-name">『${esc(b.title)}』</p>
+      <p class="sp-name">${total > 1 ? `${total - queue.length} / ${total}권 · ` : ''}『${esc(b.title)}』</p>
       <div class="sp-bar"><label class="sp-alb">앨범<input type="file" accept="image/*" hidden></label><button class="sp-shut" aria-label="찍기"><span></span></button><span class="sp-alb" style="visibility:hidden">앨범</span></div>`;
     const v = box.querySelector('video');
+    box.querySelector('[data-spskip]')?.addEventListener('click', nextBook);
     box.querySelector('input[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const bm = await createImageBitmap(f, { imageOrientation: 'from-image' }); spStream?.getTracks().forEach(t => t.stop()); autoStep(toCanvas(bm), null); } catch { toast('사진을 열지 못했어요'); } };
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw 0;
-      spStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      spStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
       v.srcObject = spStream; await v.play().catch(() => {});
+      const tr = spStream.getVideoTracks()[0], cap = tr.getCapabilities?.() || {};
+      if (cap.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     } catch { box.querySelector('.sp-stage').insertAdjacentHTML('beforeend', '<p class="sp-nocam">카메라를 쓸 수 없어요.<br>앨범에서 책등 사진을 골라 주세요.</p>'); box.querySelector('.sp-shut').disabled = true; }
-    box.querySelector('.sp-shut').onclick = () => {
+    box.querySelector('.sp-shut').onclick = async e => {
       if (!v.videoWidth) return;
-      // 화면의 점선 틀이 사진의 어디에 해당하는지 계산해서 처음 네 점으로 써요
-      const st = v.getBoundingClientRect(), fr = box.querySelector('.sp-frame').getBoundingClientRect();
-      const k = Math.max(st.width / v.videoWidth, st.height / v.videoHeight), ox = (st.width - v.videoWidth * k) / 2, oy = (st.height - v.videoHeight * k) / 2;
-      const c = toCanvas(v), s = c.width / v.videoWidth;
-      const P = (x, y) => [((x - st.left - ox) / k) * s, ((y - st.top - oy) / k) * s];
-      const q = [P(fr.left, fr.top), P(fr.right, fr.top), P(fr.right, fr.bottom), P(fr.left, fr.bottom)];
+      const sh = e.currentTarget; sh.disabled = true; box.querySelector('.sp-stage').classList.add('flash');
+      // 화면의 점선 틀이 영상의 어디인지 (영상 좌표, 0~1)
+      const st = v.getBoundingClientRect(), fr = box.querySelector('.sp-frame').getBoundingClientRect(), VW = v.videoWidth, VH = v.videoHeight;
+      const k = Math.max(st.width / VW, st.height / VH), ox = (st.width - VW * k) / 2, oy = (st.height - VH * k) / 2;
+      const N = (x, y) => [(x - st.left - ox) / k / VW, (y - st.top - oy) / k / VH];
+      const nq = [N(fr.left, fr.top), N(fr.right, fr.top), N(fr.right, fr.bottom), N(fr.left, fr.bottom)];
+      // 카메라 원본 사진이 영상보다 훨씬 선명해요 (안드로이드 크롬 등). 안 되면 영상 장면을 써요
+      let c = null;
+      try {
+        if (!window.ImageCapture) throw 0;
+        const blob = await Promise.race([new ImageCapture(spStream.getVideoTracks()[0]).takePhoto(), new Promise((_, no) => setTimeout(() => no(0), 4000))]);
+        const bm = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+        if (Math.max(bm.width, bm.height) > Math.max(VW, VH)) c = toCanvas(bm);
+      } catch {}
+      if (!c) c = toCanvas(v);
+      // 영상은 원본 사진의 가운데를 잘라낸 것으로 보고 좌표를 옮겨요
+      const PW = c.width, PH = c.height, s2 = (VW / VH < PW / PH) ? PH / VH : PW / VW, ex = (PW - VW * s2) / 2, ey = (PH - VH * s2) / 2;
+      const q = nq.map(([u, w2]) => [ex + u * VW * s2, ey + w2 * VH * s2]);
       spStream?.getTracks().forEach(t => t.stop()); spStream = null;
       autoStep(c, q);
     };
+  };
+  // 다음 책으로 (이어서 찍기)
+  const nextBook = () => {
+    spStream?.getTracks().forEach(t => t.stop()); spStream = null;
+    let nb = null; while (queue.length && !(nb = findBook(queue.shift())));
+    if (!nb){ spClose(); if (view === 'library') renderLib(); return; }
+    b = nb; camStep();
   };
   // 2) 자동으로 잘라서 바로 미리 보기 (어긋나면 직접 맞추기)
   const autoStep = (c, frame) => {
@@ -3167,18 +3226,20 @@ async function spineShoot(b){
     box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span>${sure === undefined ? '책등 미리 보기' : '자동으로 잘랐어요'}</span></div>
       <div class="sp-stage sp-prev"><div class="sp-pv"></div></div>
       ${sure === undefined ? '' : `<p class="sp-name">${sure ? '잘못 잘렸으면 「직접 맞추기」로 고쳐 주세요' : '책등 가장자리가 흐릿해요. 「직접 맞추기」로 확인해 주세요'}</p>`}
-      <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>${sure === undefined ? '모서리 다시 맞추기' : '직접 맞추기'}</button><button class="sp-btn" data-spuse>이 책등 쓰기</button></div>`;
+      <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>${sure === undefined ? '모서리 다시 맞추기' : '직접 맞추기'}</button><button class="sp-btn" data-spuse>${queue.length ? '꽂고 다음 책 찍기' : '이 책등 꽂기'}</button></div>`;
     const pv = box.querySelector('.sp-pv'); out.className = 'sp-out'; pv.appendChild(out);
     box.querySelector('[data-spback]').onclick = () => adjStep(c, q);
     box.querySelector('[data-spuse]').onclick = async e => {
       e.target.disabled = true;
-      const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .86));
+      const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .92));
       const id = 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       try { await idb.put(id, blob); } catch { e.target.disabled = false; return toast('책등을 저장하지 못했어요'); }
       const bk = findBook(b.isbn) || b, old = bk.spine?.id;
       bk.spine = { id, ar: +(out.width / out.height).toFixed(4) }; bk.touched = Date.now();
       saveLib(); if (old) idb.del(old).catch(() => {});
-      spClose(); toast('책등을 꽂았어요'); if (view === 'library') renderLib();
+      if (view === 'library') renderLib();
+      if (queue.length){ toast(`『${bk.title}』 책등을 꽂았어요`); return nextBook(); }
+      spClose(); toast('책등을 꽂았어요');
     };
   };
   box.addEventListener('click', e => { if (e.target.closest('[data-spx]')) spClose(); });
@@ -3339,7 +3400,7 @@ async function renderFShelf(){
   $('fsSub').innerHTML = `${books.length}권${PC[id]?.pages != null ? ` · 책 두께 ${pagesB(id)}` : ` · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`}`;
   const drawFs = () => {
     $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체'], ['shelf', '책장']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
-    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
+    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
       const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];

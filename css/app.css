@@ -1291,17 +1291,24 @@ nav.tabs .nav-x{display:none}
 .gg-body summary{font-size:13px;color:var(--acc);cursor:pointer;min-height:32px}.gg-body p{white-space:pre-wrap;font-size:14px;line-height:1.7;margin:4px 0 8px;max-height:240px;overflow:auto;background:#F7F9FB;border-radius:8px;padding:8px}
 .gg-dec{display:flex;gap:6px;align-items:center}.gg-dec .inp{flex:1;min-width:0;height:40px;font-size:14px}
 
-/* 책장 보기 · 책등 */
-.shelfv{display:flex;flex-direction:column;gap:24px;margin-top:8px}
-.shelf-sec h3{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink)}.shelf-sec h3 span{font-size:13px;font-weight:500;color:var(--mute);margin-left:4px}
-.shelf{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 2px;padding:12px 12px 0;border-radius:12px;border:8px solid #B98A5E;border-bottom-width:10px;background:#F6EFE4 repeating-linear-gradient(180deg,transparent 0 146px,#C99A6B 146px,#B98A5E 154px,#E7D6C0 154px,#F6EFE4 160px)}
-.ssp{flex:none;margin-bottom:14px;padding:0;border:0;border-radius:2px 2px 1px 1px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:inset 2px 0 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.14),0 1px 2px rgba(14,22,33,.22);transition:transform .15s}
-.ssp:hover,.ssp:focus-visible{transform:translateY(-6px)}
-.ssp-t{flex:1;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;font-weight:700;line-height:1.1;padding:10px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
-.ssp-a{writing-mode:vertical-rl;font-size:9px;opacity:.75;padding:0 0 8px;white-space:nowrap;overflow:hidden;max-height:44px}
-.ssp.photo{background:#D9CFC2}.ssp.photo img{width:100%;height:100%;object-fit:fill;display:block}
+/* 책장 보기 · 책등 — 카드 안에 줄마다 선반 한 장, 그림자는 책에만 */
+.shelfv{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.shelf-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 8px}
+.shelf-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}.shelf-hd h3{margin:0;font-size:16px;font-weight:700;color:var(--ink)}.shelf-hd span{font-size:13px;color:var(--mute)}
+.shelf-row{display:flex;align-items:flex-end;gap:2px;min-height:154px;padding:0 4px;border-bottom:8px solid #E2D3BF;border-radius:0 0 2px 2px;margin-bottom:16px}
+.shelf-row:last-child{margin-bottom:8px}
+.ssp{flex:none;position:relative;padding:0;border:0;border-radius:2px 2px 0 0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:inset 2px 0 0 rgba(255,255,255,.16),inset -2px 0 0 rgba(0,0,0,.14),0 2px 6px rgba(14,22,33,.14);transition:transform .18s ease}
+.ssp:hover,.ssp:focus-visible{transform:translateY(-8px)}.ssp:active{transform:translateY(-4px)}
+.ssp-t{flex:1;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;font-size:12px;font-weight:700;letter-spacing:-.01em;line-height:1.15;padding:16px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssp.thin .ssp-t{font-size:10px;padding-top:12px}
+.ssp-a{writing-mode:vertical-rl;font-size:10px;opacity:.72;padding:0 0 8px;white-space:nowrap;overflow:hidden;max-height:48px}
+.ssp.band::before,.ssp.band::after{content:"";position:absolute;left:0;right:0;height:2px;background:currentColor;opacity:.4}.ssp.band::before{top:8px}.ssp.band::after{bottom:24px}
+.ssp.photo{background:#D9CFC2}.ssp.photo img{width:100%;height:100%;object-fit:cover;display:block}
 .ssp.nophoto{background:#8A7C6C}
-.sp-tip{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:12px 16px;border-radius:14px;background:#FBF4EA;border:1px solid #EAD9C2}.sp-tip span{flex:1;display:flex;flex-direction:column;gap:2px}.sp-tip b{font-size:14px}.sp-tip small{font-size:12px;color:var(--mute)}.sp-tip button{border:0;background:transparent;font-size:20px;color:var(--mute);min-width:40px;min-height:40px}
+.sp-prog{display:flex;align-items:center;gap:16px;margin-top:16px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.sp-prog-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.sp-prog-tx b{font-size:15px;font-weight:700}.sp-prog-tx small{font-size:13px;color:var(--mute)}
+.sp-bar2{display:block;height:4px;margin-top:8px;border-radius:2px;background:var(--soft);overflow:hidden}.sp-bar2 i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.sp-go{flex:none;min-height:48px;padding:0 16px;border:0;border-radius:12px;background:#DDE7FA;color:#1D3F8F;font-size:14px;font-weight:700}
 
 /* 책등 찍기 화면 */
 body.sp-open{overflow:hidden}
@@ -1328,3 +1335,4 @@ body.sp-open{overflow:hidden}
 .sp-pv{height:100%;display:flex;align-items:center;justify-content:center}
 .sp-out{max-height:100%;max-width:60%;width:auto;height:auto;border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .sp-auto{min-height:40px;padding:0 14px;margin-right:8px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}
+.sp-stage.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:spfl .35s ease-out forwards;pointer-events:none}@keyframes spfl{from{opacity:.7}to{opacity:0}}

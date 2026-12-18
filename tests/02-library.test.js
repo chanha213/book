@@ -42,7 +42,7 @@ describe('내 서재', () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB } });
     await p.click('#shelfBtn');
-    assert.equal(await p.locator('.shelf .ssp').count(), 3, '책등이 세 권 보여야 해요');
+    assert.equal(await p.locator('.shelf-row .ssp').count(), 3, '책등이 세 권 보여야 해요');
     assert.match(await text(p, '.shelfv'), /거실 책장 · 2단/);
     await p.click('[data-ssp="9788937460449"]'); await p.click('[data-qa="spine"]');
     await p.setInputFiles('#spCam input[type=file]', require('path').join(__dirname, 'spine.jpg'));
