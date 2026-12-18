@@ -314,7 +314,9 @@ textarea.inp{width:100%;min-height:120px;padding:16px;font-size:13px;font-family
 .rv-thumb{width:76px;height:76px;border-radius:10px;flex:none;object-fit:cover;background:#2B3A55}
 .rv-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:0}
 .rv-meta .av3{width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
-.rv-meta b{color:var(--ink);font-weight:500}
+.rv-meta b{color:var(--ink);font-weight:500;white-space:nowrap;flex:none}.rv-meta .av3,.rv-meta .nbadge,.rv-meta .rv-act{flex:none;white-space:nowrap}
+.rv-meta .rv-when{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-who .tx b,.rp-who .nbadge{white-space:nowrap}
 .rv-act{min-height:48px;min-width:44px;display:flex;align-items:center;gap:8px;border:0;background:transparent;font-size:12px;color:var(--mute);padding:0 8px}
 .rv-act[aria-pressed=true]{color:#C42D45}.rv-act[aria-pressed=true] svg{fill:#E0445B}
 .rv-empty{padding:48px 24px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}

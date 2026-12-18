@@ -110,6 +110,8 @@ function walk(src){
         if (!decls.some(([p]) => /^color$/i.test(p))) keep.push('color:#0E1621');   // 글자색을 다른 규칙(흰색)에서 물려받는 경우
       }
       if (/^:root\b|^html\b/.test(head) && decls.some(([p]) => p === 'color-scheme')) keep.unshift('color-scheme:dark');
+      // 세그먼트 · 탭에서 선택된 흰 칸은 어두운 화면에서 바탕보다 밝게 (안 그러면 눌려 들어간 구멍처럼 보여요)
+      if (/\[aria-(current|checked|pressed|selected)=(true|page)\]/.test(head)) for (let i = 0; i < keep.length; i++) keep[i] = keep[i].replace(/^(background(?:-color)?):#1A2029/, '$1:#3A4454');
       if (keep.length) res += `${scope(head)}{${keep.join(';')}}\n`;
     }
     return res;

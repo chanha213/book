@@ -1945,7 +1945,7 @@ function renderReviews(){
     return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
       <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
       ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt=""></span>` : ''}</button>
-      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b>${badgeHTML(postOwner(p))}<span>· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
+      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b>${badgeHTML(postOwner(p))}<span class="rv-when">· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
         <span style="flex:1"></span>
         ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${nl}</button>
         <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
