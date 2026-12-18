@@ -3499,7 +3499,7 @@ async function pointsSheet(){
   sheet(`<h3 style="margin-bottom:2px">포인트</h3><b style="font-size:28px;color:var(--acc)">${ptN(myPts)}</b>
     <div class="list2" style="margin-top:10px">${(rows || []).length ? rows.map(r => `<div><span class="tx"><span>${esc(r.label || '포인트')}</span><small>${mdShort(r.created_at)}</small></span><span class="v" style="color:${r.delta > 0 ? 'var(--acc)' : 'var(--ink)'}">${r.delta > 0 ? '+' : '−'}${ptN(Math.abs(r.delta))}</span></div>`).join('')
       : '<div><span class="tx"><small>아직 포인트가 없어요.</small></span></div>'}</div>
-    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>가입 축하</span><small>회원 가입 완료</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
+    <div class="list2" style="margin-top:10px"><div><span class="tx"><span>가입 축하</span><small>가입하고 책 3권을 꽂으면</small></span><span class="v" style="color:var(--acc)">+1,000P</span></div>
       <div><span class="tx"><span>공개 독서록 작성</span><small>공개 게시 · 200자 이상 · 책당 1회</small></span><span class="v" style="color:var(--acc)">+500P</span></div>
       <div><span class="tx"><span>친구 초대</span><small>내 초대 링크로 가입한 친구가 책을 3권 꽂으면 (한 달에 20명까지)</small></span><span class="v" style="color:var(--acc)">+${ptN(INVITE_PT)}</span></div>
       <div><span class="tx"><span>꽂다에 팔기</span><small>다 읽은 책이 팔리면 선택한 정산 방식에 따라 현금 90% 또는 포인트 105% + 택배비</small></span><span class="v" style="color:var(--acc)">현금 90% · 포인트 105%</span></div></div>
@@ -5714,9 +5714,9 @@ function drawCreatorAdmin(){
     </div>
     <div class="gm-card">
       <h3>크리에이터 보상 기준</h3>
-      <p class="gm-note">소형 계정: 초기 20,000P · 초대 가입 1명당 1,000P · 초대 회원 독서록 1개당 1,000P · 최대 500명 · 결제 사용 한도 90%</p>
-      <p class="gm-note">특별 계정: 초기 50,000P · 초대 가입 1명당 3,000P · 초대 회원 독서록 1개당 2,000P · 최대 100명 · 결제 사용 한도 90%</p>
-      <p class="gm-note">일반 크리에이터: 초대 10명 60% · 50명 75% · 100명 90%. 일반 회원은 가입 1,000P, 공개 독서록 500P, 결제 사용 한도 50%예요.</p>
+      <p class="gm-note">소형 계정: 초기 20,000P · 초대 회원이 책 3권(기준 권수)을 꽂으면 1명당 1,000P · 초대 회원 독서록 1명당 3편까지 편당 1,000P(200자 이상) · 최대 500명 · 결제 사용 한도 90%</p>
+      <p class="gm-note">특별 계정: 초기 50,000P · 초대 회원이 책 3권(기준 권수)을 꽂으면 1명당 3,000P · 초대 회원 독서록 1명당 3편까지 편당 2,000P(200자 이상) · 최대 100명 · 결제 사용 한도 90%</p>
+      <p class="gm-note">일반 크리에이터: 초대 10명 60% · 50명 75% · 100명 90%. 일반 회원은 가입 후 책 3권 꽂으면 1,000P, 공개 독서록 500P, 결제 사용 한도 50%예요.</p>
     </div>
     <div class="gm-card">
       <h3>크리에이터별 초대 링크</h3>
