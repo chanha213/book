@@ -255,8 +255,9 @@ function route(){
 addEventListener('hashchange', route);
 function drawNavMe(){
   const el = $('navMe'); if (!el) return;
+  if (sbUser && !(sbUser.id in PC) && !drawNavMe.ld){ drawNavMe.ld = 1; loadProfiles([sbUser.id]).then(() => { drawNavMe.ld = 0; if (PC[sbUser.id]?.avatar){ drawNavMe(); if (view === 'my') renderMy(); if (view === 'set') renderSet(); } }, () => { drawNavMe.ld = 0; }); }
   // 둘러보는 중(프로필 없음)에도 빈 상자가 아니라 '가입하기'가 보여요
-  el.innerHTML = profile ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><span><b>${esc(profile.nick)}</b><small>${sbUser ? '로그인됨' : '이 기기에 저장 중'}</small></span>`
+  el.innerHTML = profile ? `<span class="av">${avIn(sbUser?.id, profile.nick)}</span><span><b>${esc(profile.nick)}</b><small>${sbUser ? '로그인됨' : '이 기기에 저장 중'}</small></span>`
     : '<span class="av">?</span><span><b>둘러보는 중</b><small>가입하면 서재가 저장돼요</small></span>';
 }
 wideQ.addEventListener('change', () => { if (view) route(); });
@@ -1622,7 +1623,7 @@ function renderSet(){
   $('devKeys').classList.toggle('hide', !(sbUser && isOff(sbUser.id)));
   drawBlocks().catch(() => {});
   $('profCard').innerHTML = profile
-    ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
+    ? `<div class="prof"><button type="button" class="av av-edit" id="avEdit" aria-label="프로필 사진 바꾸기">${avIn(sbUser?.id, profile.nick)}${sbUser ? '<i aria-hidden="true">+</i>' : ''}</button><input type="file" id="avFile" accept="image/*" hidden><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
        <div class="inrow" style="margin-top:16px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
        ${sbUser ? '<button id="delAcct" type="button" style="margin-top:8px;border:0;background:none;color:#8793A0;font-size:12px;padding:8px 0">회원 탈퇴</button>' : sb ? '<p style="margin:16px 0 0;font-size:13px;color:var(--mute)">지금은 이 기기에만 저장 중이에요. 로그아웃 후 계정으로 로그인하면 지금 서재를 계정에 옮겨 저장해요.</p>' : ''}`
     : `<h2>둘러보는 중이에요</h2><p>닉네임을 만들면 홈에서 이름으로 불러드려요. 서재 기록은 그대로 유지돼요.</p><button class="sbtn" id="goLogin" type="button">시작하기</button>`;
@@ -1664,7 +1665,15 @@ $('testKey').addEventListener('click', async () => {
   } catch (er){ $('testOut').textContent = '✕ ' + kakaoHelp(er); }
   const last = store.get('kakaoLast', ''); if (last) $('testOut').textContent += `\n마지막 스캔 때 카카오 결과: ${last}`;
 });
+$('profCard').addEventListener('change', async e => {
+  if (e.target.id !== 'avFile' || !e.target.files[0] || !sbUser) return;
+  try { toast('사진을 올리는 중…'); await setAvatar(e.target.files[0]); toast('프로필 사진을 바꿨어요'); } catch (er){ toast('사진을 올리지 못했어요 · ' + (er.message || '')); }
+  renderSet();
+});
 $('profCard').addEventListener('click', e => {
+  if (e.target.closest('#avEdit')){ if (!sbUser) return toast('로그인하면 프로필 사진을 넣을 수 있어요'); return PC[sbUser.id]?.avatar ? sheet(`<h3>프로필 사진</h3><div class="acts" style="flex-direction:column"><button class="sbtn" id="avNew">새 사진 고르기</button><button class="sbtn ghostb" id="avDel" style="color:#C0392B">사진 지우기</button></div>`, s => {
+      s.querySelector('#avNew').addEventListener('click', () => { closeSheet(); $('avFile').click(); });
+      s.querySelector('#avDel').addEventListener('click', async () => { closeSheet(); await setAvatar(null).catch(() => {}); toast('프로필 사진을 지웠어요'); renderSet(); }); }) : $('avFile').click(); }
   if (e.target.closest('#goLogin')){ store.set('browse', false); location.hash = 'login'; }
   if (e.target.closest('#logout')) logoutSheet();
   if (e.target.closest('#delAcct')) delSheet();
@@ -1946,6 +1955,16 @@ function needBadges(ids, redraw){   // 배지를 아직 모르는 글쓴이만 �
 const HEART = w => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
 const CMT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
+function rvItemHTML(p){
+    const [bg, ink] = avc(p), liked = p.cloud ? !!p.liked : !!revLikes[p.key], nl = p.cloud ? p.likesN || 0 : liked ? 1 : 0, nc = p.cloud ? p.cmtsN || 0 : (revCmts[p.key] || []).length;
+    return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
+      <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
+      ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt=""></span>` : ''}</button>
+      <div class="rv-meta">${p.cloud && p.owner && !p.mine ? `<button type="button" class="rv-who" data-prof="${esc(p.owner)}" aria-label="${esc(p.writer)} 프로필">` : ''}<span class="av3" style="background:${bg};color:${ink}">${avIn(p.mine ? sbUser?.id : p.owner, p.writer)}</span><b>${esc(p.writer)}</b>${p.cloud && p.owner && !p.mine ? '</button>' : ''}${badgeHTML(postOwner(p))}<span class="rv-when">· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
+        <span style="flex:1"></span>
+        ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${nl}</button>
+        <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
+}
 function renderReviews(){
   loadFeed();
   document.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === rvTab));
@@ -1957,21 +1976,13 @@ function renderReviews(){
     friends: (sbUser ? cf.friends.length : friends.length) ? '친구가 아직 독후감을 쓰지 않았어요.<br><small>친구가 전체 공개나 친구 공개로 글을 쓰면 여기에 떠요.</small>' : '아직 친구가 없어요.<br><a class="lk" href="#friends" style="color:var(--acc);font-weight:700">친구 추가하러 가기</a>',
     mine: '아직 쓴 독후감이 없어요.<br>오른쪽 위 <b>글쓰기</b>로 시작해 보세요.' }[rvTab];
   needBadges(list.map(postOwner), () => { if (view === 'reviews') renderReviews(); });
-  $('rvFeed').innerHTML = list.length ? list.map(p => {
-    const [bg, ink] = avc(p), liked = p.cloud ? !!p.liked : !!revLikes[p.key], nl = p.cloud ? p.likesN || 0 : liked ? 1 : 0, nc = p.cloud ? p.cmtsN || 0 : (revCmts[p.key] || []).length;
-    return `<article class="rv-item"><span class="bk">『${esc(p.book?.title)}』 ${esc(authorsOf(p.book || {}))}</span>
-      <button class="lnk" data-open="${esc(p.key)}"><span class="tx"><h2>${p.status === 'draft' ? '<span class="rv-draft">임시저장 · 이어 쓰기</span>' : ''}${esc(p.title || '제목 없음')}</h2><p>${esc(plain(p.body).slice(0, 200))}</p></span>
-      ${p.photos?.length ? `<span data-phw><img class="rv-thumb" data-pid="${esc(p.photos[0])}"${p.owner ? ` data-own="${esc(p.owner)}"` : ''} alt=""></span>` : ''}</button>
-      <div class="rv-meta"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><b>${esc(p.writer)}</b>${badgeHTML(postOwner(p))}<span class="rv-when">· ${shortDate(p.at)} · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</span>
-        <span style="flex:1"></span>
-        ${p.status === 'pub' ? `<button class="rv-act" data-like="${esc(p.key)}" aria-label="좋아요" aria-pressed="${liked}">${HEART(17)}${nl}</button>
-        <button class="rv-act" data-open="${esc(p.key)}" aria-label="댓글 ${nc}개">${CMT}${nc}</button>` : ''}</div></article>`;
-  }).join('') : `<div class="rv-empty">${empty}</div>`;
+  $('rvFeed').innerHTML = list.length ? list.map(rvItemHTML).join('') : `<div class="rv-empty">${empty}</div>`;
   fillPhotos($('rvFeed'));
 }
 document.querySelector('.rv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b){ rvTab = b.dataset.rt; renderReviews(); } });
 $('rvFeed').addEventListener('click', e => {
   const l = e.target.closest('[data-like]'); if (l){ toggleLike(l.dataset.like); return renderReviews(); }
+  const pr = e.target.closest('[data-prof]'); if (pr) return openProfile(pr.dataset.prof);
   const o = e.target.closest('[data-open]'); if (!o) return;
   const p = postBy(o.dataset.open); if (!p) return;
   if (p.mine && p.status === 'draft'){ draft = structuredClone(reviews.find(r => r.id === p.id)); draftDirty = false; location.hash = 'rwrite'; return; }
@@ -2491,7 +2502,7 @@ function renderPost(){
     : (revCmts[p.key] || []).map(c => ({ ...c, who: null, del: true }));
   $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
     <div style="display:flex;flex-direction:column;gap:16px"><h1>${esc(p.title)}</h1>
-      <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}${badgeHTML(postOwner(p))}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
+      <div class="rp-who"><span class="av3"${p.cloud && p.owner && !p.mine ? ` data-prof="${esc(p.owner)}" role="button" tabindex="0" aria-label="${esc(p.writer)} 프로필"` : ''} style="background:${bg};color:${ink}">${avIn(p.mine ? sbUser?.id : p.owner, p.writer)}</span><span class="tx"><b>${esc(p.writer)}${badgeHTML(postOwner(p))}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
       ${p.cloud && sbUser && p.owner && p.owner !== sbUser.id ? '<button type="button" class="rp-more" data-rpmore aria-label="신고 · 차단">신고</button>' : ''}
       ${p.rating ? `<span class="st" aria-label="별점 ${p.rating}점">${'★'.repeat(p.rating)}<span style="color:#C3CDD8">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div></div>
     <div class="rp-hr"></div>
@@ -2499,7 +2510,7 @@ function renderPost(){
     ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
       ${cm.map((c, i) => { const nk = c.who ? nickOf(c.who) : (profile?.nick || '나'), [cb, ci] = c.who && c.who !== sbUser?.id ? avOf(PC[c.who]?.friend_code || c.who) : ['#DDE7FA', '#1D3F8F'];
-        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}${c.who && sbUser && c.who !== sbUser.id ? `<button data-repc="${i}" aria-label="댓글 신고">신고</button>` : ''}</div>`; }).join('')}
+        return `<div class="c"><span class="av3"${c.who && c.who !== sbUser?.id ? ` data-prof="${esc(c.who)}" role="button" tabindex="0"` : ''} style="background:${cb};color:${ci}">${avIn(c.who || sbUser?.id, nk)}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}${c.who && sbUser && c.who !== sbUser.id ? `<button data-repc="${i}" aria-label="댓글 신고">신고</button>` : ''}</div>`; }).join('')}
       <p>${cloudC ? '댓글과 좋아요는 글쓴이와 이 글을 볼 수 있는 사람에게 보여요.' : sbUser ? '서버에 올라가기 전 글이라 댓글과 좋아요가 이 기기에만 저장돼요.' : '로그인하면 댓글과 좋아요가 글쓴이에게 전달돼요. 지금은 이 기기에만 저장돼요.'}</p></section>`;
   fillPhotos($('rpArt'));
   const liked = p.cloud ? !!p.liked : !!revLikes[p.key];
@@ -2550,6 +2561,7 @@ $('rpArt').addEventListener('click', e => {
     const p = postBy(rpKey); if (!p?.isbn) return;
     const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [], status: 'want', progress: 0, own: false }, !!own);
   }
+  const pf = e.target.closest('[data-prof]'); if (pf) return openProfile(pf.dataset.prof);
   if (e.target.closest('[data-rpmore]')){ const p = postBy(rpKey); if (p) modSheet({ kind: 'review', ref: p.id, user: p.owner, nick: p.writer, snap: `${p.title || ''} · ${plain(p.body || '')}` }); return; }
   const rc = e.target.closest('[data-repc]');
   if (rc){ const p = postBy(rpKey), c = postCmts[p?.key]?.list?.[+rc.dataset.repc]; if (c) modSheet({ kind: 'comment', ref: String(c.id), user: c.user_id, nick: nickOf(c.user_id), snap: c.body }); return; }
@@ -3011,10 +3023,13 @@ const loadFail = (el, e) => { console.warn('불러오지 못했어요', e); el.i
 // 가입이 필요한 화면: 무엇을 할 수 있는지 한 줄로 말하고, 가입 버튼 하나만 둬요 (조사는 받침에 맞춰요)
 const NEED_WHY = { '친구 서재': '친구 서재를 보고 빌려 달라고 할 수 있어요', '상호 대출': '빌려준 책과 반납일을 꽂다가 대신 챙겨요', '중고 마켓': '동네 사람과 책을 사고팔 수 있어요', '중고책 판매': '다 읽은 책을 올려 팔 수 있어요', '책 두께': '약속을 지킨 기록이 책 두께로 쌓여요', '결제 · 정산': '판 돈과 산 내역을 한곳에서 봐요', '안전결제': '책을 받은 뒤에 판매자에게 돈이 가요' };
 const needLogin = (el, what) => { el.innerHTML = `<div class="need"><b>${what}${josa(what.replace(/[^가-힣]+$/, ''), '은', '는')} 가입하면 쓸 수 있어요</b><small>${NEED_WHY[what] || '둘러보며 꽂은 책은 그대로 옮겨져요'}</small><button class="sbtn" onclick="location.hash='login'">가입하고 시작하기</button></div>`; };
-function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${esc(nickOf(id).slice(0, 1))}</span>`; }
+/* 프로필 사진: photos 저장소 {id}/av/… (없으면 이름 첫 글자) */
+const avURL = path => path && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${path}` : '';
+const avIn = (id, name) => { const a = id && PC[id]?.avatar; return a ? `<img src="${esc(avURL(a))}" alt="" loading="lazy" onerror="this.remove()">` : esc(String(name || (id ? nickOf(id) : '') || '?').slice(0, 1)); };
+function avatarHTML(id, sz = 44){ const [bg, fg] = avOf(PC[id]?.friend_code || id); return `<span class="av2" style="background:${bg};color:${fg};width:${sz}px;height:${sz}px;border-radius:${sz / 2}px">${avIn(id, nickOf(id))}</span>`; }
 async function loadProfiles(ids, fresh = false, badgeOnly = false){
   const all = [...new Set(ids)].filter(Boolean), need = all.filter(id => !PC[id]?.nick || PC[id].badge === undefined || !('creator_badge' in PC[id]));
-  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note,creator_badge').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
+  if (need.length){ let r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note,creator_badge,avatar').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official,badge,badge_note,creator_badge').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code,is_official').in('id', need); if (r.error) r = await sb.from('profiles').select('id,nick,friend_code').in('id', need);
     for (const p of r.data || []) PC[p.id] = { ...PC[p.id], ...p, badge: p.badge ?? null }; }
   if (badgeOnly) return;
   const tn = all.filter(id => fresh || PC[id]?.pages == null);
@@ -3427,7 +3442,7 @@ async function friendAct(kind, id){
 $('v-friends').addEventListener('click', e => {
   if (!sbUser) return;
   for (const k of ['req', 'acc', 'rej', 'can']){ const b = e.target.closest(`[data-c${k}]`); if (b){ b.disabled = true; return friendAct(k, b.getAttribute(`data-c${k}`)); } }
-  const fr = e.target.closest('[data-cfr]'); if (fr){ fsId = fr.dataset.cfr; fsTab = 'avail'; location.hash = 'fshelf'; }
+  const fr = e.target.closest('[data-cfr]'); if (fr){ openProfile(fr.dataset.cfr); }
 });
 function cloudAddSheet(prefill = ''){
   sheet(`<h3>친구 추가</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">친구의 친구 코드를 입력하세요. 친구 화면 위쪽 파란 카드에 있어요.</p>
@@ -3475,36 +3490,64 @@ async function checkPendingAdd(){
   }
 })();
 
-/* 친구 서재 · 대출 요청 */
+async function setAvatar(file){   // 가운데를 정사각형으로 잘라 320px JPEG로 올려요. file이 null이면 지워요
+  const uid = sbUser.id, old = PC[uid]?.avatar;
+  let path = null;
+  if (file){
+    const bm = await createImageBitmap(file, { imageOrientation: 'from-image' }), m = Math.min(bm.width, bm.height), c = document.createElement('canvas'); c.width = c.height = 320;
+    c.getContext('2d').drawImage(bm, (bm.width - m) / 2, (bm.height - m) / 2, m, m, 0, 0, 320, 320);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .88));
+    path = `${uid}/av/${Date.now().toString(36)}.jpg`;
+    const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+  }
+  const { error } = await sb.from('profiles').update({ avatar: path }).eq('id', uid); if (error) throw error;
+  PC[uid] = { ...PC[uid], avatar: path };
+  if (old && old !== path) sb.storage.from('photos').remove([old]).catch(() => {});
+  drawNavMe(); if (view === 'my') renderMy?.();
+}
+function openProfile(id){
+  if (!id) return; if (sbUser && id === sbUser.id){ location.hash = 'my'; return; }
+  fsId = id; fsTab = cf.friends.includes(id) ? 'all' : 'rv'; location.hash = 'fshelf';
+}
+
+/* 친구 서재 · 대출 요청 → 프로필 (꽂은 책 · 쓴 독후감) */
 async function renderFShelf(){
-  if (!sbUser) return needLogin($('fsGrid'), '친구 서재');
-  const id = fsId;
-  $('fsAv').outerHTML = avatarHTML(id, 36).replace('class="av2"', 'class="av2" id="fsAv"');
-  $('fsName').innerHTML = `${esc(nickOf(id))}${badgeHTML(id)}의 서재`; $('fsSub').textContent = '';
+  if (!sbUser) return needLogin($('fsGrid'), '친구 프로필');
+  const id = fsId, friend = cf.friends.includes(id);
+  const head = () => { $('fsAv').outerHTML = avatarHTML(id, 40).replace('class="av2"', 'class="av2" id="fsAv"'); $('fsName').innerHTML = `${esc(nickOf(id))}${badgeHTML(id)}`; };
+  head(); $('fsSub').textContent = '';
   $('fsGrid').innerHTML = '<div class="mk-empty" style="grid-column:1/-1">불러오는 중…</div>';
-  const [bq, lq] = await Promise.all([sb.from('books').select('isbn,data').eq('user_id', id), sb.rpc('lent_isbns', { owner: id })]);
-  if (bq.error){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">서재를 불러오지 못했어요<br><small>${esc(bq.error.message)}</small></div>`; return; }
+  const [bq, lq, rq] = await Promise.all([sb.from('books').select('isbn,data').eq('user_id', id), sb.rpc('lent_isbns', { owner: id }), sb.rpc('user_reviews', { p_user: id, p_limit: 60 })]);
+  if (bq.error){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">불러오지 못했어요<br><small>${esc(bq.error.message)}</small></div>`; return; }
   if (view !== 'fshelf' || id !== fsId) return;
-  await loadLoans();
+  await Promise.all([loadLoans(), loadProfiles([id], true)]);
   const lent = new Set((lq.data || []).map(x => typeof x === 'string' ? x : x.lent_isbns));
   const asked = new Set(loans.filter(l => l.borrower === sbUser.id && l.lender === id && l.status === 'requested').map(l => l.isbn));
   const mine = new Set(lib.filter(owns).map(b => b.isbn));
   const books = bq.data.map(x => x.data).filter(owns).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-  await loadProfiles([id], true);
-  $('fsName').innerHTML = `${esc(nickOf(id))}${badgeHTML(id)}의 서재`;
-  $('fsSub').innerHTML = `${books.length}권${PC[id]?.pages != null ? ` · 책 두께 ${pagesB(id)}` : ` · 나와 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권`}`;
+  // 이 사람의 독후감: 글 화면(postBy)에서도 찾을 수 있게 bookRevs에 함께 둬요
+  const posts = (rq.data || []).filter(r => r.data).map(r => ({ ...r.data, id: r.id, key: `c:${r.author}:${r.id}`, owner: r.author, writer: r.nick || nickOf(id), code: r.author,
+    cloud: true, friend, likesN: r.likes, cmtsN: r.comments, liked: r.liked, at: r.data.at || Date.parse(r.at) }));
+  bookRevs['u:' + id] = { list: posts, at: Date.now() };
+  head();
+  $('fsSub').innerHTML = `${friend ? `꽂은 책 ${books.length}권 · ` : ''}독후감 ${posts.length}편${friend && books.some(b => mine.has(b.isbn)) ? ` · 같은 책 ${books.filter(b => mine.has(b.isbn)).length}권` : ''}`;
   const drawFs = () => {
-    $('fsTabs').innerHTML = [['avail', '빌릴 수 있는 책'], ['all', '전체'], ['shelf', '책장']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l}</button>`).join('');
+    $('fsTabs').innerHTML = [['all', `서재 ${books.length || ''}`], ['rv', `독후감 ${posts.length || ''}`], ['shelf', '책장'], ['avail', '빌릴 수 있는 책']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l.trim()}</button>`).join('');
+    if (fsTab === 'rv'){ $('fsGrid').innerHTML = `<div class="rv-feed fs-rv" style="grid-column:1/-1">${posts.length ? posts.map(rvItemHTML).join('') : '<div class="mk-empty">볼 수 있는 독후감이 아직 없어요</div>'}</div>`; fillPhotos($('fsGrid')); return; }
+    if (!friend && !books.length){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">친구가 되면 서재와 책장을 볼 수 있어요<br><button type="button" class="sbtn" data-fsadd style="margin-top:12px">친구 신청하기</button></div>`; return; }
     if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
       const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];
       return `<button class="${lent.has(b.isbn) ? 'off' : ''}" data-fsb="${esc(b.isbn)}" aria-label="${esc(b.title)} ${st[0]}">${cover(b)}<span class="${st[1]}" style="align-self:flex-start">${st[0]}</span></button>`;
-    }).join('') : '<div class="mk-empty" style="grid-column:1/-1">빌릴 수 있는 책이 없어요</div>';
+    }).join('') : `<div class="mk-empty" style="grid-column:1/-1">${fsTab === 'all' ? '아직 꽂은 책이 없어요' : '빌릴 수 있는 책이 없어요'}</div>`;
   };
   drawFs();
   $('fsTabs').onclick = e => { const b = e.target.closest('[data-fst]'); if (b){ fsTab = b.dataset.fst; drawFs(); } };
   $('fsGrid').onclick = e => {
+    if (e.target.closest('[data-fsadd]')) return cloudAddSheet(PC[id]?.friend_code || '');
+    const lk = e.target.closest('[data-like]'); if (lk){ toggleLike(lk.dataset.like); return drawFs(); }
+    const o = e.target.closest('[data-open]'); if (o){ rpKey = o.dataset.open; rpFrom = 'fshelf'; location.hash = 'rpost'; return; }
     const t = e.target.closest('[data-fsb],[data-ssp]'); if (!t) return;
     const b = books.find(x => x.isbn === (t.dataset.fsb || t.dataset.ssp)); if (!b) return;
     if (lent.has(b.isbn)) return toast('지금은 다른 친구가 빌려간 책이에요');
@@ -4032,7 +4075,7 @@ function drawMy(){
   const me = sbUser ? PC[sbUser.id] : null;
   const dot = { kakao: '#FEE500', naver: '#03C75A', google: '#FFFFFF', apple: '#000000', email: '#2A56C6' }[profile?.via] || '#C3CDD8';
   $('myProf').innerHTML = profile
-    ? `<span class="av">${esc(profile.nick.slice(0, 1))}</span><div style="flex:1;min-width:0"><div class="nm"><b>${esc(profile.nick)}</b>${badgeHTML(sbUser?.id)}${sbUser ? `<a class="tpill" href="#trust">${BOOK_IC}${me?.pages != null ? me.pages + '쪽' : '책 두께'}</a>` : ''}</div>
+    ? `<span class="av">${avIn(sbUser?.id, profile.nick)}</span><div style="flex:1;min-width:0"><div class="nm"><b>${esc(profile.nick)}</b>${badgeHTML(sbUser?.id)}${sbUser ? `<a class="tpill" href="#trust">${BOOK_IC}${me?.pages != null ? me.pages + '쪽' : '책 두께'}</a>` : ''}</div>
        <span class="sub"><span class="dot" style="background:${dot};border:1px solid rgba(0,0,0,.12)"></span>${sbUser ? `${esc(PROV[profile.via] || '')} 계정 · 친구 코드 ${esc(myCode)}` : '이 기기에만 저장 중'}</span></div><button class="ed" id="myEdit" type="button">편집</button>`
     : `<span class="av">?</span><div style="flex:1;min-width:0"><b style="font-size:17px">둘러보는 중이에요</b><span class="sub">로그인하면 친구·대출·마켓을 쓸 수 있어요</span></div><button class="ed" id="myLogin" type="button">시작하기</button>`;
   $('myStats').innerHTML = `<a href="#library"><b>${lib.filter(owns).length}</b><span>서재</span></a><a href="#reviews"><b>${reviews.length}</b><span>독후감</span></a><a href="#friends"><b>${sbUser ? cf.friends.length : friends.length}</b><span>친구</span></a>`;

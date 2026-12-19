@@ -449,7 +449,7 @@ textarea.inp{width:100%;min-height:120px;padding:16px;font-size:13px;font-family
 .hint{font-size:12px;color:var(--mute);margin-top:8px;display:block}
 .sell-dock{position:fixed;left:var(--cx);transform:translateX(-50%);bottom:0;width:100%;max-width:var(--cw);padding:16px 24px calc(var(--sb) + 16px);background:#fff;border-top:1px solid var(--line);z-index:20}
 .fs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;row-gap:16px;padding:16px 24px calc(var(--sb) + 40px)}
-.fs-grid button{display:flex;flex-direction:column;gap:8px;min-width:0;border:0;background:transparent;padding:0;text-align:left;color:var(--ink)}
+.fs-grid>button{display:flex;flex-direction:column;gap:8px;min-width:0;border:0;background:transparent;padding:0;text-align:left;color:var(--ink)}
 .fs-grid button.off .cover{opacity:.55}
 .fs-grid .cover{width:100%}
 .ln-list{padding:16px 24px calc(var(--sb) + 40px);display:flex;flex-direction:column;gap:16px}
@@ -1347,3 +1347,12 @@ body.sp-open{overflow:hidden}
 .hello #hello{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rv-head{gap:8px}.rv-head h1{white-space:nowrap;flex:none}
 @media (max-width:380px){.rv-head{flex-wrap:wrap}.rv-acts{flex:1 1 100%;justify-content:flex-end}.pillbtn{padding:0 12px}}
+
+/* 프로필 사진 · 프로필로 가기 */
+.av,.av2,.av3{overflow:hidden;position:relative}
+.av img,.av2 img,.av3 img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.rv-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;min-width:0;flex:none}
+.rp-who .av3[data-prof],.rp-cm .av3[data-prof]{cursor:pointer}
+.av-edit{border:0;padding:0;cursor:pointer;overflow:visible}.av-edit img{border-radius:50%}
+.av-edit i{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:10px;background:var(--acc);color:#fff;font-style:normal;font-size:15px;font-weight:700;line-height:20px;text-align:center;border:2px solid var(--card)}
+.fs-rv{display:flex;flex-direction:column;margin:0 -24px}

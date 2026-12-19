@@ -201,6 +201,11 @@ function rpc(fn, a, uid){
   if (fn === 'create_group'){ const id = 'g' + seq++, code = 'KK-' + String(1000 + seq).slice(-4); DB.groups.push({ id, kind: a.p_kind, name: a.p_name, owner: uid, code, join_mode: a.p_join, book: a.p_book, created_at: new Date().toISOString() }); DB.group_members.push({ group_id: id, user_id: uid, role: 'teacher', joined_at: new Date().toISOString() }); return { data: id, error: null }; }
   if (fn === 'join_group'){ const g = DB.groups.find(x => a.p_id ? x.id === a.p_id : x.code === String(a.p_code).toUpperCase()); if (!g) return { data: null, error: { message: 'P0001: 초대 코드를 다시 확인해 주세요' } }; if (!DB.group_members.some(m => m.group_id === g.id && m.user_id === uid)) DB.group_members.push({ group_id: g.id, user_id: uid, role: 'member', joined_at: new Date().toISOString() }); return { data: g.id, error: null }; }
   if (fn === 'my_groups') return { data: DB.group_members.filter(m => m.user_id === uid).map(m => { const g = DB.groups.find(x => x.id === m.group_id); return { ...g, role: m.role, members: DB.group_members.filter(x => x.group_id === g.id).length, owner_nick: DB.profiles.find(p => p.id === g.owner)?.nick }; }), error: null };
+  if (fn === 'user_reviews'){
+    const fr = id => DB.friendships.some(f => f.status === 'accepted' && ((f.requester === id && f.addressee === uid) || (f.addressee === id && f.requester === uid)));
+    const rows = DB.reviews.filter(r => r.user_id === a.p_user && r.status === 'pub' && (r.user_id === uid || r.vis === 'all' || (r.vis === 'friends' && fr(r.user_id))));
+    return { data: rows.map(r => ({ author: r.user_id, id: r.id, data: r.data, nick: DB.profiles.find(p => p.id === r.user_id)?.nick, likes: 0, comments: 0, liked: false, at: r.created_at })), error: null };
+  }
   if (fn === 'review_feed'){
     const fr = id => DB.friendships.some(f => f.status === 'accepted' && ((f.requester === id && f.addressee === uid) || (f.addressee === id && f.requester === uid)));
     const rows = DB.reviews.filter(r => r.status === 'pub' && (a.p_kind === 'mine' ? r.user_id === uid : a.p_kind === 'friends' ? r.user_id !== uid && fr(r.user_id) : r.user_id !== uid && r.vis === 'all'));

@@ -38,4 +38,23 @@ describe('배지', () => {
     assert.equal((E.DB.blocks || []).length, 0, '차단이 안 풀렸어요');
     assert.deepEqual(E.errors, []);
   });
+  it('독후감 글쓴이를 누르면 프로필에서 쓴 독후감과(친구면) 꽂은 책을 봐요 · 내 프로필 사진을 올려요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-f', nick: '지민', friend_code: 'BOOK-200100' });
+    E.DB.friendships.push({ requester: 'u-me', addressee: 'u-f', status: 'accepted', created_at: new Date().toISOString() });
+    E.DB.books.push({ user_id: 'u-f', isbn: '9791190090018', data: { isbn: '9791190090018', title: '아몬드', authors: ['손원평'], own: true, status: 'done', addedAt: 1 } });
+    E.DB.reviews.push({ user_id: 'u-f', id: 'rf', status: 'pub', vis: 'all', created_at: new Date().toISOString(), data: { id: 'rf', title: '지민의 독후감', body: '본문입니다. 열 글자가 넘어요.', photos: [], vis: 'all', status: 'pub', at: Date.now(), book: { title: '아몬드', authors: ['손원평'] }, isbn: '9791190090018' } });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#reviews', wait: 2500 });
+    await p.waitForSelector('#rvFeed [data-prof="u-f"]', { timeout: 8000 });
+    await p.click('#rvFeed [data-prof="u-f"]'); await p.waitForSelector('#fsTabs [data-fst]', { timeout: 8000 }); await p.waitForTimeout(500);
+    assert.match(await p.locator('#fsSub').innerText(), /꽂은 책 1권 · 독후감 1편/);
+    assert.ok(await p.locator('#fsGrid [data-fsb="9791190090018"]').count() === 1, '친구 서재 책이 안 보여요');
+    await p.click('[data-fst="rv"]'); await p.waitForSelector('#fsGrid [data-open]');
+    await p.click('#fsGrid [data-open]'); await p.waitForTimeout(500);
+    assert.match(await p.locator('#rpArt h1').innerText(), /지민의 독후감/);
+    await p.evaluate(() => { location.hash = 'set'; }); await p.waitForSelector('#avEdit');
+    await p.setInputFiles('#avFile', require('path').join(__dirname, 'spine.jpg')); await p.waitForTimeout(800);
+    assert.ok((await p.evaluate(() => JSON.parse(localStorage.__ups || '[]'))).some(x => /^u-me\/av\//.test(x)), '프로필 사진을 올리지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
 });
