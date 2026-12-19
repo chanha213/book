@@ -1167,7 +1167,7 @@ async function showCands(q, ocrLines, multi){
         const b = candList[+btn.dataset.c]; closeSheet();
         const owned = findBook(b.isbn);
         if (owned) openResult(owned, true);
-        else openResult({ ...b, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') }, false);
+        else openResult({ ...b, status: 'want', progress: 0, own: !(view === 'library' && libFilter === 'wish'), shelf: store.get('lastShelf', '') }, false);
       }));
     });
   };
@@ -1192,7 +1192,7 @@ async function handle(raw){
     const { book, kerr } = await lookup(isbn);
     if (kerr) toast(kakaoHelp(kerr));
     if (!book){ pill(`ISBN ${isbn} 책을 찾지 못했어요. 아래 '직접 검색'에서 제목으로 찾아 주세요`, 'err'); busy = false; return; }
-    const nb = { ...book, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') };
+    const nb = { ...book, status: 'want', progress: 0, own: !(!cont && view === 'library' && libFilter === 'wish'), shelf: store.get('lastShelf', '') };   // 「갖고 싶은 책」 칸에서 찾으면 갖고 싶은 책으로
     if (cont){ showScanCard(nb, false); busy = false; return; }
     openResult(nb, false);
   } catch { pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); busy = false; }
@@ -1357,7 +1357,7 @@ function renderResult(){
   officialFor(b.isbn).then(list => { if (current !== b || !list.length || !$('buyTxt')) return; $('buyTxt').innerHTML = `이 책 사기 · 꽂다 공식 중고 <b>${list.length}권 ${wonN(Math.min(...list.map(l => l.price)))}부터</b>`; });
   $('shelfBtn').classList.toggle('hide', !owns(b) || isOwned);   // 서재에 있는 책은 맨 위 '꽂혀 있어요'에서 바꿔요
   const myPub = reviews.find(r => isMyRevFor(r, b) && r.status === 'pub');
-  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (reads(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : '내 서재에 꽂기';
+  $('primary').textContent = b.gone ? '다시 서재에 꽂기' : isOwned ? (reads(b) ? { want: '읽기 시작하기', reading: '오늘 읽은 쪽 기록하기', done: myPub ? '내 독후감 보기' : '한 줄 독후감 남기기' }[b.status] || '읽기 시작하기' : '샀어요 · 서재에 꽂기') : b.own === false ? '♡ 갖고 싶은 책에 담기' : '내 서재에 꽂기';
   $('resAlt').classList.toggle('hide', isOwned);
   const gap = !b.pages || !b.price || !b.publisher || !b.date;
   if (gap && !b.pgTried && (getSeoji() || (sb && (srvLook.nl || srvLook.kakao)))){   // 비어 있는 쪽수·정가·출판사·출간일을 채워요
@@ -1467,7 +1467,9 @@ $('primary').addEventListener('click', () => {
   }
   if (isOwned && !owns(current)){ delete current.borrowed; current.own = true; current.status = current.status || 'want'; touch(); renderResult(); return toast('서재에 꽂았어요'); }
   if (!isOwned){
-    current.own = true; current.addedAt = Date.now(); current.touched = Date.now();
+    if (current.own !== false) current.own = true;   // 서재의 「갖고 싶은 책」 칸에서 찾은 책은 갖고 싶은 책으로 담아요
+    if (!current.own){ delete current.borrowed; current.status = 'want'; }
+    current.addedAt = Date.now(); current.touched = Date.now();
     lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
     toast(owns(current) ? `「${current.title}」을(를) 서재에 꽂았어요` : `「${current.title}」을(를) 갖고 싶은 책에 담았어요`);
   }
@@ -1519,7 +1521,7 @@ function renderLib(){
   if (!lib.length){ $('books').innerHTML = `<div class="lib-empty"><h2>아직 꽂은 책이 없어요</h2><p>책 뒷면 바코드를 비추면 표지, 지은이, 쪽수가 저절로 채워져요.</p>
     <ol><li>책장 앞에서 바코드를 비춰요</li><li>꽂은 곳과 읽기 상태를 한 번에 골라요</li><li>친구를 부르면 서로의 책을 빌릴 수 있어요</li></ol>
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
-  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>책 정보 화면에서 「아직 없어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
+  if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>「새 책 찾기」로 찾거나, 책 화면에서 「내 책이 아니에요 → 갖고 싶어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
   if (libMode === 'shelf'){
     const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id).length;
     $('books').innerHTML = (mineSh.length ? `<div class="sp-prog"><div class="sp-prog-tx"><b>${nPh ? `책등 사진 ${nPh} / ${mineSh.length}권` : '책등을 찍으면 진짜 내 책장이 돼요'}</b><small>${nPh < mineSh.length ? '한 권씩 이어서 찍을 수 있어요' : '모든 책등을 꽂았어요'}</small><span class="sp-bar2"><i style="width:${Math.round(nPh / mineSh.length * 100)}%"></i></span></div>${nPh < mineSh.length ? '<button type="button" class="sp-go" data-spgo>이어서 찍기</button>' : ''}</div>` : '')

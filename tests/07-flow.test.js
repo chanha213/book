@@ -202,6 +202,20 @@ describe('개선한 사용자 흐름', () => {
     assert.deepEqual(E.errors, []);
   });
 
+  it('서재 「갖고 싶은 책」 칸에서 새 책 찾기로 고른 책은 갖고 싶은 책으로 담아요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [book()] } });
+    await p.click('[data-f="wish"]'); await p.waitForTimeout(200);
+    await p.click('#libAdd'); await p.waitForSelector('#qIn');
+    await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#res #toLib', { timeout: 8000 }); await p.waitForTimeout(300);
+    assert.equal(await text(p, '#primary'), '♡ 갖고 싶은 책에 담기');
+    await p.click('#primary'); await p.waitForTimeout(400);
+    const b = (await libOf(p)).find(x => x.isbn === '9788936434120');
+    assert.equal(b?.own, false, '갖고 싶은 책으로 담지 않았어요');
+    assert.match(await text(p, '#filters'), /갖고 싶은 책 1/);
+    assert.deepEqual(E.errors, []);
+  });
   it('처음 보는 책: 도서관 · 구매가 위에 있고, 갖고 싶은 책에 담았다가 샀어요로 서재에 꽂아요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [] } });
