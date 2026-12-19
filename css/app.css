@@ -290,7 +290,11 @@ textarea.inp{width:100%;min-height:120px;padding:16px;font-size:13px;font-family
 .me{width:44px;height:44px;border-radius:22px;background:rgba(42,86,198,.16);display:flex;align-items:center;justify-content:center}
 .me span{width:16px;height:16px;border-radius:8px;background:var(--acc);border:3px solid #fff}
 .leaflet-div-icon{background:none;border:0}
-.libbanner.buyb{background:#fff;border:1px solid var(--line);color:var(--ink)}.libbanner.buyb b{color:var(--acc)}
+.libbanner.buyb{background:#fff;border:1px solid #C3CDD8;color:var(--ink);min-height:64px;padding:8px 16px}
+.libbanner.buyb .bt{display:flex;flex-direction:column;gap:0}
+.libbanner.buyb .bt b{font-size:16px;font-weight:700;color:var(--ink);line-height:1.4}
+.libbanner.buyb .bt small{font-size:13px;color:var(--mute);line-height:1.5}
+.libbanner.buyb .bt small b{font-size:13px;color:var(--acc)}.libbanner.buyb b{color:var(--acc)}
 .libbanner{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;border:0;text-align:left;font-size:14px}
 .libbanner span{flex:1}
 .pillbtn{height:48px;padding:0 16px 0 16px;border-radius:24px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
