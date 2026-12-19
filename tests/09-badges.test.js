@@ -21,4 +21,21 @@ describe('배지', () => {
     assert.ok(await p.locator('#rpArt .rp-who .nbadge').count() === 1, '글 화면에 배지가 없어요');
     assert.deepEqual(E.errors, []);
   });
+  it('[핵심] 남의 독후감 · 댓글을 신고하고 글쓴이를 차단하면, 설정에서 차단을 풀 수 있어요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-x', nick: '보통', friend_code: 'BOOK-3' });
+    E.DB.reviews.push({ user_id: 'u-x', id: 'r9', status: 'pub', vis: 'all', created_at: new Date().toISOString(), data: { id: 'r9', title: '신고할 글', body: '본문입니다. 열 글자가 넘어요.', photos: [], vis: 'all', status: 'pub', at: Date.now(), book: { title: '평균의 종말', authors: ['토드 로즈'] }, isbn: '9788934972464' } });
+    E.DB.review_comments.push({ id: 77, author: 'u-x', review_id: 'r9', user_id: 'u-x', body: '광고 댓글', created_at: new Date().toISOString() });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#reviews', wait: 2500 });
+    p.on('dialog', d => d.accept());
+    await p.click('#rvFeed [data-open]'); await p.waitForSelector('[data-rpmore]');
+    await p.waitForSelector('[data-repc]', { timeout: 5000 });
+    await p.click('[data-repc]'); await p.click('[data-mod=report]'); await p.click('[data-why=spam]'); await p.waitForTimeout(500);
+    assert.equal(E.DB.reports?.[0]?.kind, 'comment', '댓글 신고가 안 됐어요');
+    assert.equal(E.DB.blocks?.[0]?.blocked, 'u-x', '신고 뒤 차단이 안 됐어요');
+    await p.evaluate(() => { location.hash = 'set'; }); await p.waitForSelector('#blkCard:not(.hide) [data-unblk]', { timeout: 5000 });
+    await p.click('[data-unblk]'); await p.waitForTimeout(400);
+    assert.equal((E.DB.blocks || []).length, 0, '차단이 안 풀렸어요');
+    assert.deepEqual(E.errors, []);
+  });
 });

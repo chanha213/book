@@ -179,6 +179,9 @@ function rpc(fn, a, uid){
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
   if (fn.startsWith('game_')) return gameRpc(fn, a, uid);
   if (fn.startsWith('grad_')) return gradRpc(fn, a, uid);
+  if (fn === 'report_content'){ (DB.reports ||= []).push({ reporter: uid, kind: a.p_kind, ref: a.p_ref, target_user: a.p_user, reason: a.p_reason, detail: a.p_detail, snapshot: a.p_snapshot, status: 'open' }); return { data: { ok: true }, error: null }; }
+  if (fn === 'block_user'){ DB.blocks = (DB.blocks || []).filter(x => !(x.blocker === uid && x.blocked === a.p_user)); if (a.p_on !== false) DB.blocks.push({ blocker: uid, blocked: a.p_user }); return { data: null, error: null }; }
+  if (fn === 'my_blocks') return { data: (DB.blocks || []).filter(x => x.blocker === uid).map(x => ({ user_id: x.blocked, nick: DB.profiles.find(p => p.id === x.blocked)?.nick })), error: null };
   if (fn === 'my_invite_token'){ (DB.tokens ||= {}); DB.tokens[uid] ||= 'aaaaaaaa-bbbb-4ccc-8ddd-' + String(seq++).padStart(12, '0'); return { data: DB.tokens[uid], error: null }; }
   if (fn === 'accept_invite_friend'){ const who = DB.profiles.find(x => x.friend_code === a.p_code); if (!who || (DB.tokens || {})[who.id] !== a.p_token) return { data: 'bad', error: null }; if (who.id === uid) return { data: 'self', error: null };
     const f = DB.friendships.find(x => (x.requester === who.id && x.addressee === uid) || (x.requester === uid && x.addressee === who.id));

@@ -1618,6 +1618,7 @@ let shelfRT = 0; addEventListener('resize', () => { if (view !== 'library' || li
 function renderSet(){
   // 책 정보 · 도서관 API 키는 운영자만 봐요. 일반 사용자에게는 서버가 대신 찾아줘요
   $('devKeys').classList.toggle('hide', !(sbUser && isOff(sbUser.id)));
+  drawBlocks().catch(() => {});
   $('profCard').innerHTML = profile
     ? `<div class="prof"><span class="av">${esc(profile.nick.slice(0, 1))}</span><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
        <div class="inrow" style="margin-top:16px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
@@ -2477,25 +2478,67 @@ function renderPost(){
   $('rpArt').innerHTML = `<button class="rp-book" id="rpBook">${spine({ ...(owned || p.book), isbn: p.isbn })}<span class="tx"><b>${esc(p.book?.title)}</b><small>${esc([authorsOf(p.book || {}), owned?.publisher || p.book?.publisher].filter(Boolean).join(' · '))}</small></span><em class="${owned ? '' : 'no'}">${owned ? '내 서재에 있음' : '내 서재에 없음'}</em></button>
     <div style="display:flex;flex-direction:column;gap:16px"><h1>${esc(p.title)}</h1>
       <div class="rp-who"><span class="av3" style="background:${bg};color:${ink}">${esc(p.writer.slice(0, 1))}</span><span class="tx"><b>${esc(p.writer)}${badgeHTML(postOwner(p))}</b><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · ${readMin(p.body)}분 읽기${p.mine && p.vis !== 'all' ? ' · ' + visLabel(p.vis) : ''}</small></span>
+      ${p.cloud && sbUser && p.owner && p.owner !== sbUser.id ? '<button type="button" class="rp-more" data-rpmore aria-label="신고 · 차단">신고</button>' : ''}
       ${p.rating ? `<span class="st" aria-label="별점 ${p.rating}점">${'★'.repeat(p.rating)}<span style="color:#C3CDD8">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div></div>
     <div class="rp-hr"></div>
     ${bodyHTML(p)}
     ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
       ${cm.map((c, i) => { const nk = c.who ? nickOf(c.who) : (profile?.nick || '나'), [cb, ci] = c.who && c.who !== sbUser?.id ? avOf(PC[c.who]?.friend_code || c.who) : ['#DDE7FA', '#1D3F8F'];
-        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}</div>`; }).join('')}
+        return `<div class="c"><span class="av3" style="background:${cb};color:${ci}">${esc(nk.slice(0, 1))}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}${c.who && sbUser && c.who !== sbUser.id ? `<button data-repc="${i}" aria-label="댓글 신고">신고</button>` : ''}</div>`; }).join('')}
       <p>${cloudC ? '댓글과 좋아요는 글쓴이와 이 글을 볼 수 있는 사람에게 보여요.' : sbUser ? '서버에 올라가기 전 글이라 댓글과 좋아요가 이 기기에만 저장돼요.' : '로그인하면 댓글과 좋아요가 글쓴이에게 전달돼요. 지금은 이 기기에만 저장돼요.'}</p></section>`;
   fillPhotos($('rpArt'));
   const liked = p.cloud ? !!p.liked : !!revLikes[p.key];
   $('rpLike').setAttribute('aria-pressed', liked); $('rpLike').querySelector('span').textContent = p.cloud ? p.likesN || 0 : liked ? 1 : 0;
   $('rpSend').classList.toggle('on', !!$('rpIn').value.trim());
 }
+/* ---------- 신고 · 차단 (사용자 글 정책) ---------- */
+const REPORT_WHY = [['spam', '광고 · 도배'], ['abuse', '욕설 · 괴롭힘 · 혐오'], ['sexual', '음란하거나 부적절한 내용'], ['privacy', '개인정보 노출'], ['fraud', '사기 · 거래 문제'], ['etc', '기타']];
+function modSheet(t){   // t: { kind: review|comment|listing|user, ref, user, nick, snap }
+  if (!sbUser) return toast('로그인하면 신고 · 차단할 수 있어요');
+  sheet(`<h3>${t.kind === 'user' ? `${esc(t.nick || '회원')}님` : t.kind === 'comment' ? '이 댓글' : t.kind === 'listing' ? '이 중고 글' : '이 독후감'}을(를) 어떻게 할까요?</h3>
+    <div class="fr-pick" style="max-height:none">
+      ${t.kind !== 'user' ? '<button type="button" data-mod="report"><span class="tx"><b>신고하기</b><br><small style="color:var(--mute)">운영자가 확인하고 규칙에 어긋나면 숨겨요</small></span></button>' : ''}
+      <button type="button" data-mod="block"><span class="tx"><b>${esc(t.nick || '이 회원')}님 차단하기</b><br><small style="color:var(--mute)">서로의 독후감 · 댓글 · 중고 글이 보이지 않아요. 설정에서 풀 수 있어요</small></span></button></div>
+    <button class="fl-link" data-x style="width:100%">취소</button>`, s => s.querySelector('.fr-pick').addEventListener('click', async e => {
+    const b = e.target.closest('[data-mod]'); if (!b) return;
+    if (b.dataset.mod === 'report') return reportSheet(t);
+    if (!confirm(`${t.nick || '이 회원'}님을 차단할까요?`)) return;
+    const { error } = await sb.rpc('block_user', { p_user: t.user, p_on: true });
+    if (error) return toast(error.message.replace(/^.*?: /, ''));
+    closeSheet(); toast(`${t.nick || '회원'}님을 차단했어요`); feed.at = 0;
+    if (view === 'rpost') location.hash = rpFrom || 'reviews'; else if (view === 'market') renderMarket();
+  }));
+}
+function reportSheet(t){
+  sheet(`<h3>신고하는 이유를 골라 주세요</h3><div class="fr-pick" style="max-height:none">${REPORT_WHY.map(([k, l]) => `<button type="button" data-why="${k}"><span class="tx"><b>${l}</b></span></button>`).join('')}</div>
+    <textarea class="inp" id="repDetail" maxlength="500" placeholder="자세한 내용 (선택)" aria-label="자세한 내용" style="font-family:inherit;font-size:15px;min-height:72px;margin-top:8px"></textarea>
+    <p class="gsub" style="margin:8px 0 0">신고한 사람은 알리지 않아요. 운영자가 24시간 안에 확인해요.</p>
+    <button class="fl-link" data-x style="width:100%">취소</button>`, s => s.querySelector('.fr-pick').addEventListener('click', async e => {
+    const b = e.target.closest('[data-why]'); if (!b) return; b.disabled = true;
+    const { error } = await sb.rpc('report_content', { p_kind: t.kind, p_ref: String(t.ref), p_user: t.user, p_reason: b.dataset.why, p_detail: s.querySelector('#repDetail').value, p_snapshot: String(t.snap || '').slice(0, 500) });
+    if (error){ b.disabled = false; return toast(error.message.replace(/^.*?: /, '')); }
+    closeSheet(); toast('신고했어요. 운영자가 확인할게요');
+    if (confirm(`${t.nick || '이 회원'}님을 차단할까요? 차단하면 서로의 글이 보이지 않아요`)){ const r = await sb.rpc('block_user', { p_user: t.user, p_on: true }); if (!r.error){ toast('차단했어요'); feed.at = 0; if (view === 'rpost') location.hash = rpFrom || 'reviews'; } }
+  }));
+}
+async function drawBlocks(){
+  const box = $('blkCard'); if (!box) return;
+  if (!sbUser){ box.classList.add('hide'); return; }
+  const { data } = await sb.rpc('my_blocks'); const list = Array.isArray(data) ? data : [];
+  box.classList.toggle('hide', !list.length);
+  $('blkList').innerHTML = list.map(x => `<div class="blk-row"><span>${esc(x.nick || '회원')}</span><button type="button" class="sbtn ghostb" data-unblk="${esc(x.user_id)}">차단 풀기</button></div>`).join('');
+}
+$('blkList')?.addEventListener('click', async e => { const b = e.target.closest('[data-unblk]'); if (!b) return; const { error } = await sb.rpc('block_user', { p_user: b.dataset.unblk, p_on: false }); if (error) return toast('풀지 못했어요'); toast('차단을 풀었어요'); feed.at = 0; drawBlocks(); });
 $('rpBack').addEventListener('click', () => { location.hash = rpFrom; });
 $('rpArt').addEventListener('click', e => {
   if (e.target.closest('#rpBook')){
     const p = postBy(rpKey); if (!p?.isbn) return;
     const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [], status: 'want', progress: 0, own: false }, !!own);
   }
+  if (e.target.closest('[data-rpmore]')){ const p = postBy(rpKey); if (p) modSheet({ kind: 'review', ref: p.id, user: p.owner, nick: p.writer, snap: `${p.title || ''} · ${plain(p.body || '')}` }); return; }
+  const rc = e.target.closest('[data-repc]');
+  if (rc){ const p = postBy(rpKey), c = postCmts[p?.key]?.list?.[+rc.dataset.repc]; if (c) modSheet({ kind: 'comment', ref: String(c.id), user: c.user_id, nick: nickOf(c.user_id), snap: c.body }); return; }
   const dc = e.target.closest('[data-delc]');
   if (dc){
     const p = postBy(rpKey);
@@ -3770,8 +3813,10 @@ async function listingSheet(l){
       : mineL ? `<div class="acts" style="flex-wrap:wrap"><button class="sbtn ghostb" data-st="${l.status === 'reserved' ? 'on' : 'reserved'}">${l.status === 'reserved' ? '판매 중으로' : '예약 중으로'}</button><button class="sbtn ghostb" data-st="sold">판매 완료</button><button class="sbtn ghostb" id="lsDel" style="color:#C0392B">삭제</button></div>`
       : `<form id="ofForm" style="display:flex;flex-direction:column;gap:8px;margin-top:16px"><textarea class="inp" id="ofMsg" maxlength="300" placeholder="판매자에게 보낼 메시지 · 연락 방법(오픈채팅 링크 등)을 함께 적어주세요" aria-label="구매 문의" style="font-family:inherit;font-size:15px;min-height:84px"></textarea>
         ${l.offer ? '<input class="inp" id="ofPrice" inputmode="numeric" placeholder="제안 가격 (선택)" aria-label="제안 가격">' : ''}<button class="sbtn${!ord && l.status === 'on' ? ' ghostb' : ''}">구매 문의 보내기</button></form>`}
-    <p style="margin:8px 0 0;font-size:12px;color:var(--mute)">안전결제를 쓰면 책을 받고 구매 확정할 때까지 대금이 보관돼요(지금은 테스트 모드). 직거래는 사람 많은 곳에서 하세요.</p>`, s => {
+    <p style="margin:8px 0 0;font-size:12px;color:var(--mute)">안전결제를 쓰면 책을 받고 구매 확정할 때까지 대금이 보관돼요(지금은 테스트 모드). 직거래는 사람 많은 곳에서 하세요.</p>
+    ${!mineL && !isShop(l) ? '<button type="button" class="fl-link" data-lsrep style="width:100%">이 글 신고 · 판매자 차단</button>' : ''}`, s => {
     s.querySelector('[data-shop]')?.addEventListener('click', shopSheet);
+    s.querySelector('[data-lsrep]')?.addEventListener('click', () => modSheet({ kind: 'listing', ref: l.id, user: l.seller, nick: nickOf(l.seller), snap: `${l.book?.title || ''} · ${l.price}원 · ${l.note || ''}` }));
     s.querySelector('#lsBuy')?.addEventListener('click', () => { coId = l.id; coState = null; closeSheet(); location.hash = 'checkout'; });
     s.querySelector('[data-ord]')?.addEventListener('click', () => orderSheet(ord, l));
     s.querySelectorAll('[data-reply]').forEach(f => f.addEventListener('submit', async ev => { ev.preventDefault(); const v = f.querySelector('input').value.trim(); if (!v) return;
@@ -6274,6 +6319,20 @@ $('gadminBody').addEventListener('click', async e => {
   toast(on ? '발송 완료로 옮겼어요' : '발송 대기로 돌렸어요'); drawGadmin();
 });
 
+/* 신고 처리: 운영자 전용 (크리에이터 관리 화면 맨 위) */
+let repAdm = { list: null, st: 'open' };
+const REP_KIND = { review: '독후감', comment: '댓글', listing: '중고 글', user: '회원' };
+async function loadReports(){ const { data, error } = await sb.rpc('reports_admin_list', { p_status: repAdm.st }); repAdm.list = error ? [] : (data || []); if (view === 'creatoradmin') drawCreatorAdmin(); }
+function repAdmHTML(){
+  const L = repAdm.list, why = Object.fromEntries(REPORT_WHY);
+  return `<h3>신고 처리 ${L ? `<small style="font-weight:400;color:var(--mute)">${repAdm.st === 'open' ? '처리 기다리는' : '처리한'} ${L.length}건</small>` : ''}</h3>
+    <div class="chips"><button type="button" data-repst="open" aria-pressed="${repAdm.st === 'open'}">기다리는 신고</button><button type="button" data-repst="hidden" aria-pressed="${repAdm.st === 'hidden'}">숨긴 것</button><button type="button" data-repst="dismissed" aria-pressed="${repAdm.st === 'dismissed'}">문제없음</button></div>
+    ${!L ? '<small>불러오는 중…</small>' : L.map(r => `<div class="gm-rep"><b>${REP_KIND[r.kind] || r.kind} · ${esc(why[r.reason] || r.reason)}${r.same > 1 ? ` · 신고 ${r.same}건` : ''}</b>
+      <small>대상 ${esc(r.target_nick || '회원')} · 신고 ${esc(r.reporter_nick || '회원')} · ${new Date(r.created_at).toLocaleString('ko-KR')}</small>
+      ${r.snapshot ? `<q>${esc(r.snapshot)}</q>` : ''}${r.detail ? `<small>신고 내용: ${esc(r.detail)}</small>` : ''}
+      <div class="acts" style="flex-wrap:wrap">${r.status === 'open' ? `<button type="button" class="sbtn" data-repd="hide" data-rid="${r.id}">${r.kind === 'comment' ? '댓글 지우기' : '숨기기'}</button><button type="button" class="sbtn ghostb" data-repd="dismiss" data-rid="${r.id}">문제없음</button>` : r.status === 'hidden' && r.kind !== 'comment' ? `<button type="button" class="sbtn ghostb" data-repd="unhide" data-rid="${r.id}">숨김 풀기</button>` : ''}</div></div>`).join('') || '<small>신고가 없어요.</small>'}`;
+}
+
 /* 크리에이터 보상 관리: 운영자 전용 */
 let creatorAdmin = { q: '', users: [], selected: null, history: [], busy: false };
 async function renderCreatorAdmin(){
@@ -6288,6 +6347,7 @@ async function renderCreatorAdmin(){
   creatorAdmin.users = data || [];
   creatorAdmin.history = hist.error ? [] : (hist.data || []);
   drawCreatorAdmin();
+  loadReports().catch(() => {});
   const [{data:settings}, {data:creators}] = await Promise.all([sb.rpc('creator_program_admin_get'), sb.rpc('creator_admin_list',{p_query:''})]);
   creatorAdmin.settings = settings || {invite_books_required:3,sponsor_points:300}; creatorAdmin.creators = creators || [];
   drawCreatorAdmin();
@@ -6296,6 +6356,7 @@ function drawCreatorAdmin(){
   const box=$('creatorAdminBody'); if(!box) return;
   const u=creatorAdmin.selected;
   box.innerHTML = `
+    <div class="gm-card" id="repAdmin">${repAdmHTML()}</div>
     <div class="gm-card">
       <h3>크리에이터 프로그램 기준</h3>
       <label class="fld"><span>초대 인정 기준 (가입자가 등록할 책 수)</span><input class="inp" id="creatorInviteBooks" type="number" min="1" max="100" value="${creatorAdmin.settings?.invite_books_required ?? 3}"></label>
@@ -6359,6 +6420,8 @@ $('creatorAdminBody').addEventListener('submit',async e=>{
   creatorAdmin.users=data||[]; drawCreatorAdmin();
 });
 $('creatorAdminBody').addEventListener('click',async e=>{
+  const rs=e.target.closest('[data-repst]'); if(rs){ repAdm.st=rs.dataset.repst; repAdm.list=null; drawCreatorAdmin(); return loadReports(); }
+  const rd=e.target.closest('[data-repd]'); if(rd){ rd.disabled=true; const {error}=await sb.rpc('report_decide',{p_id:rd.dataset.rid,p_action:rd.dataset.repd}); if(error){ rd.disabled=false; return toast('처리하지 못했어요: '+error.message); } toast(rd.dataset.repd==='hide'?'숨겼어요':rd.dataset.repd==='unhide'?'숨김을 풀었어요':'문제없음으로 닫았어요'); return loadReports(); }
   if(e.target.closest('#reviewRwSave')){ const pts=Math.round(Number($('reviewRwPoints').value)),ch=Math.round(Number($('reviewRwChars').value)); if(!(pts>=0&&pts<=100000))return toast('포인트는 0~100,000P로 입력해 주세요'); if(!(ch>=50&&ch<=5000))return toast('최소 글자 수는 50~5,000자로 입력해 주세요'); if(!confirm(`공개 독서록 보상을 책 한 권당 ${ptN(pts)} · ${ch}자 이상으로 바꿀까요?`))return; const {data,error}=await sb.rpc('review_reward_admin_set',{p_points:pts,p_min_chars:ch}); if(error)return toast('저장하지 못했어요: '+error.message); creatorAdmin.settings=data; RV_RW={points:pts,min_chars:ch}; drawCreatorAdmin(); toast(`독서록 보상을 책 한 권당 ${ptN(pts)}로 바꿨어요`); return; }
   if(e.target.closest('#creatorSaveSettings')){ const books=Number($('creatorInviteBooks').value),pts=Number($('creatorSponsorPoints').value); const {data,error}=await sb.rpc('creator_program_admin_set',{p_invite_books:books,p_sponsor_points:pts}); if(error)return toast('기준을 저장하지 못했어요: '+error.message); creatorAdmin.settings=data; toast('크리에이터 운영 기준을 저장했어요'); return; }
   const cfg=e.target.closest('[data-creator-configure]'); if(cfg){ const sel=$('creatorAdminBody').querySelector('[data-creator-type="'+cfg.dataset.creatorConfigure+'"]'); const typ=sel?.value; if(!typ)return toast('크리에이터 유형을 선택해 주세요'); if(!confirm(({small:'소형 크리에이터로 지정하고 초기 20,000P를 지급',special:'특별 크리에이터로 지정하고 초기 50,000P를 지급',general:'일반 크리에이터로 지정'})[typ]+' 하시겠어요?'))return; cfg.disabled=true; const {data,error}=await sb.rpc('creator_admin_configure',{p_user:cfg.dataset.creatorConfigure,p_type:typ}); if(error){cfg.disabled=false;return toast('유형을 적용하지 못했어요: '+error.message);} toast(data?.initial_bonus?('지정 완료 · 초기 '+Number(data.initial_bonus).toLocaleString('ko-KR')+'P 지급'):'크리에이터 유형을 적용했어요'); const {data:creators}=await sb.rpc('creator_admin_list',{p_query:$('creatorLinkQ')?.value.trim()||''}); creatorAdmin.creators=creators||[]; return drawCreatorAdmin(); }

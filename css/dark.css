@@ -984,6 +984,10 @@ html.dark .sp-h.on::after{background:rgba(26,32,41,.5)}
 html.dark .sp-out{box-shadow:0 8px 24px rgba(0,0,0,1.00)}
 html.dark .sp-auto{border:1px solid rgba(255,255,255,.35);background:transparent;color:#FFFFFF}
 html.dark .sp-stage.flash::after{background:#1A2029}
+html.dark .rp-more{border:1px solid var(--line);background:transparent;color:var(--mute)}
+html.dark .blk-row{border-top:1px solid var(--line)}
+html.dark .gm-rep{border-top:1px solid #2A3240}
+html.dark .gm-rep q{color:#C5CEDA;background:#232A35}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}
