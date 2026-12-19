@@ -32,6 +32,8 @@ if (location.hash.startsWith('#~')){
 const creatorInviteAtEntry = new URLSearchParams(location.search).get('creator');
 if (creatorInviteAtEntry) store.set('creatorInvitePending', creatorInviteAtEntry);
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
+/* 앱 설치(TWA · 홈 화면)와 오프라인 첫 화면을 위한 서비스 워커 — 자동 테스트(navigator.webdriver)에서는 안 써요 */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.webdriver) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 /* 화면 모드: auto(기기 설정대로) · light · dark — 첫 적용은 index.html <head>에서 해요 */
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(t = store.get('theme', 'auto')){
@@ -1672,8 +1674,20 @@ function logoutSheet(){ sheet(`<h3>로그아웃할까요?</h3><p style="margin:0
     s => s.querySelector('#doOut').addEventListener('click', async () => {
       if (sbUser){ try { await pushDiff(); } catch {} await sb.auth.signOut().catch(() => {}); clearCloudLocal(); }
       profile = null; store.set('profile', null); store.set('browse', false); closeSheet(); location.hash = 'login'; })); }
+async function removeMyPhotos(){   // photos/{uid}/ 아래 모든 파일 (하위 폴더 포함)
+  const uid = sbUser?.id; if (!uid) return;
+  const walk = async dir => {
+    const { data } = await sb.storage.from('photos').list(dir, { limit: 1000 }); const out = [];
+    for (const f of data || []){ const p = dir + '/' + f.name; if (f.id) out.push(p); else out.push(...await walk(p)); }
+    return out;
+  };
+  const files = await walk(uid);
+  for (let i = 0; i < files.length; i += 100) await sb.storage.from('photos').remove(files.slice(i, i + 100));
+}
 function delSheet(){ sheet(`<h3>정말 탈퇴할까요?</h3><p style="margin:0;color:var(--mute)">계정과 서버에 저장된 서재·독후감·친구 관계가 모두 지워지고 되돌릴 수 없어요.</p><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doDel" style="background:#C0392B">탈퇴</button></div>`,
-    s => s.querySelector('#doDel').addEventListener('click', async () => {
+    s => s.querySelector('#doDel').addEventListener('click', async e => {
+      e.currentTarget.disabled = true; toast('지우는 중…');
+      await removeMyPhotos().catch(() => {});   // 서버에 올린 사진(독후감 · 책등 · 중고)도 함께 지워요
       const { error } = await sb.rpc('delete_me'); if (error) return toast('탈퇴하지 못했어요: ' + error.message);
       await sb.auth.signOut().catch(() => {}); clearCloudLocal(); profile = null; store.set('profile', null); closeSheet(); toast('탈퇴했어요. 그동안 고마웠어요'); location.hash = 'login'; })); }
 function nickSheet(){ sheet(`<h3>닉네임 바꾸기</h3><form class="inrow" id="nickForm"><input class="inp" id="nick2" maxlength="10" value="${esc(profile.nick)}" aria-label="닉네임"><button class="sbtn">저장</button></form>`,

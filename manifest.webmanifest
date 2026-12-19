@@ -1,15 +1,26 @@
 {
+  "id": "/",
   "name": "꽂다 – 내 서재",
   "short_name": "꽂다",
-  "description": "책 바코드를 비추면 내 서재에 꽂혀요",
+  "description": "책 바코드를 비추면 내 서재에 꽂혀요. 읽은 쪽 기록, 독후감, 친구와 책 빌려주기, 책등 책장까지.",
   "lang": "ko",
+  "dir": "ltr",
   "start_url": "/?src=pwa#home",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#F3F6F9",
   "theme_color": "#F3F6F9",
+  "categories": ["books", "education", "lifestyle"],
   "icons": [
     { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "바코드로 책 꽂기", "short_name": "책 꽂기", "url": "/?src=shortcut#scan", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "내 서재", "short_name": "서재", "url": "/?src=shortcut#library", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "독후감 쓰기", "short_name": "독후감", "url": "/?src=shortcut#rwrite", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
   ]
 }
