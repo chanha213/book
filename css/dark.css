@@ -78,6 +78,7 @@ html.dark .prog input{accent-color:var(--acc)}
 html.dark .line-btn{border:1px solid var(--line);background:#1A2029}
 html.dark .line-btn .k{color:var(--mute)}
 html.dark .desc{color:#BEC7D4}
+html.dark .desc-more{border:0;background:none;color:var(--acc)}
 html.dark .ext a{color:var(--acc)}
 html.dark .res .src{color:var(--mute)}
 html.dark .dock{background:var(--bg);border-top:1px solid var(--line)}
@@ -187,7 +188,10 @@ html.dark .pin.on{box-shadow:0 0 0 3px #E8EDF3,0 6px 14px rgba(0,0,0,0.77)}
 html.dark .me{background:rgba(42,86,198,.16)}
 html.dark .me span{background:var(--acc);border:3px solid #1A2029}
 html.dark .leaflet-div-icon{background:none;border:0}
-html.dark .libbanner.buyb{background:#1A2029;border:1px solid var(--line);color:var(--ink)}
+html.dark .libbanner.buyb{background:#1A2029;border:1px solid #46515F;color:var(--ink)}
+html.dark .libbanner.buyb .bt b{color:var(--ink)}
+html.dark .libbanner.buyb .bt small{color:var(--mute)}
+html.dark .libbanner.buyb .bt small b{color:var(--acc)}
 html.dark .libbanner.buyb b{color:var(--acc)}
 html.dark .libbanner{background:#1E2C4C;color:#A9C2F7;border:0}
 html.dark .pillbtn{border:1px solid var(--line);background:#1A2029;color:var(--ink)}
