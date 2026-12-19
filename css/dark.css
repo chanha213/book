@@ -78,6 +78,7 @@ html.dark .prog input{accent-color:var(--acc)}
 html.dark .line-btn{border:1px solid var(--line);background:#1A2029}
 html.dark .line-btn .k{color:var(--mute)}
 html.dark .desc{color:#BEC7D4}
+html.dark .desc-more{border:0;background:none;color:var(--acc)}
 html.dark .ext a{color:var(--acc)}
 html.dark .res .src{color:var(--mute)}
 html.dark .dock{background:var(--bg);border-top:1px solid var(--line)}

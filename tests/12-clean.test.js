@@ -43,6 +43,19 @@ describe('정리판', () => {
     await p.fill('#rwTitle', '읽는 내내 무서웠다');
     assert.equal(await p.getAttribute('#rwPub', 'aria-disabled'), 'true');
   });
+  it('책 정보: 도서관 · 사기 버튼은 위 칸과 같은 선에서 시작하고, 긴 소개는 더보기로 펼쳐요', async () => {
+    const D = '긴 책 소개예요. '.repeat(30);
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [{ isbn: '9788998441074', title: '나는 소망한다 내게 금지된 것을', authors: ['양귀자'], status: 'want', pages: 367, addedAt: 1, own: true, desc: D }] } });
+    await p.locator('#books [data-isbn]').first().click(); await p.waitForTimeout(500);
+    await p.getByText('책 정보 자세히 보기').first().click(); await p.waitForTimeout(700);
+    const L = await p.$$eval('#res .facts, #res .libbanner', els => els.map(e => Math.round(e.getBoundingClientRect().left)));
+    assert.ok(L.length >= 3 && L.every(x => x === L[0]), '왼쪽 시작선이 달라요: ' + L.join(','));
+    const h1 = await p.$eval('#resDesc', e => e.getBoundingClientRect().height);
+    await p.click('#descMore'); await p.waitForTimeout(200);
+    assert.ok(await p.$eval('#resDesc', e => e.getBoundingClientRect().height) > h1, '더보기를 눌러도 펼쳐지지 않아요');
+    assert.equal(await p.textContent('#descMore'), '접기');
+    assert.deepEqual(E.errors, []);
+  });
   it('[핵심] 폰 화면의 버튼은 모두 48px 이상이에요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', local: { library: LIB } });
     for (const h of ['home', 'library', 'my', 'loans']){

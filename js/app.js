@@ -1327,7 +1327,7 @@ function renderResult(){
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
   const fact = (k, v) => `<div><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<b class="na">정보 없음</b>'}</div>`;
   const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
-  const desc = b.desc ? (b.desc.length > 220 ? b.desc.slice(0, 220) + '…' : b.desc) : '';
+  const desc = String(b.desc || '').trim(), descLong = desc.length > 140;   // 긴 소개는 5줄까지 보여 주고 '더보기'로 펼쳐요
   const q = encodeURIComponent(b.isbn);
   $('res').innerHTML = `
     ${b.gone ? `<div class="tag wishg">떠나보낸 책 · ${esc(GONE_WHY[b.gone.why] || '')} · ${mdShort(b.gone.at)}</div>`
@@ -1352,7 +1352,7 @@ function renderResult(){
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${isOwned && reads(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
-    ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+    ${desc ? `<div class="desc-box"><p class="desc${descLong ? ' clamp' : ''}" id="resDesc">${esc(desc)}</p>${descLong ? '<button type="button" class="desc-more" id="descMore" aria-expanded="false" aria-controls="resDesc">더보기</button>' : ''}</div>` : ''}
     <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
@@ -5246,6 +5246,11 @@ async function buySheet(b){
     }));
 }
 $('res').addEventListener('click', e => { if (e.target.closest('#toBuy') && current) buySheet(current); });
+$('res').addEventListener('click', e => {   // 책 소개 더보기 · 접기
+  const m = e.target.closest('#descMore'); if (!m) return;
+  const open = m.getAttribute('aria-expanded') !== 'true';
+  $('resDesc').classList.toggle('clamp', !open); m.setAttribute('aria-expanded', String(open)); m.textContent = open ? '접기' : '더보기';
+});
 $('res').addEventListener('click', e => { if (e.target.closest('#doneWhen') && current){ const b = current; doneFixSheet([b], () => { if (current === b) renderResult(); }); } });
 
 /* ---------- 시트 ---------- */
