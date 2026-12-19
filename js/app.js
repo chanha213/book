@@ -31,6 +31,9 @@ if (location.hash.startsWith('#~')){
 }
 const creatorInviteAtEntry = new URLSearchParams(location.search).get('creator');
 if (creatorInviteAtEntry) store.set('creatorInvitePending', creatorInviteAtEntry);
+const rvAtEntry = new URLSearchParams(location.search).get('rv');
+if (rvAtEntry && !store.get('profile', null)) setTimeout(() => toast('가입하거나 로그인하면 독후감 전체를 이어서 읽을 수 있어요'), 1500);   // 검색 페이지(/r/…)의 「전체 읽기」 → 로그인 뒤 그 글을 열어요
+if (rvAtEntry && /^[0-9a-f-]{36}:[\w-]{1,40}$/.test(rvAtEntry)) store.set('rvPending', rvAtEntry);
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
 /* 앱 설치(TWA · 홈 화면)와 오프라인 첫 화면을 위한 서비스 워커 — 자동 테스트(navigator.webdriver)에서는 안 써요 */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.webdriver) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -1622,6 +1625,8 @@ function renderSet(){
   // 책 정보 · 도서관 API 키는 운영자만 봐요. 일반 사용자에게는 서버가 대신 찾아줘요
   $('devKeys').classList.toggle('hide', !(sbUser && isOff(sbUser.id)));
   drawBlocks().catch(() => {});
+  $('seoCard')?.classList.toggle('hide', !sbUser);
+  if (sbUser && $('seoOk')) $('seoOk').checked = PC[sbUser.id]?.search_ok !== false;
   $('profCard').innerHTML = profile
     ? `<div class="prof"><button type="button" class="av av-edit" id="avEdit" aria-label="프로필 사진 바꾸기">${avIn(sbUser?.id, profile.nick)}${sbUser ? '<i aria-hidden="true">+</i>' : ''}</button><input type="file" id="avFile" accept="image/*" hidden><span style="flex:1"><b style="display:block;font-size:17px">${esc(profile.nick)}</b><small style="color:var(--mute)">${sbUser ? `${esc(PROV[profile.via] || '계정')} 로그인 · ${esc(syncState)}` : `${esc(PROV[profile.via] || '이 기기')}로 시작 · 이 기기에 저장 중`}</small></span></div>
        <div class="inrow" style="margin-top:16px"><button class="sbtn ghostb" id="editNick" type="button">닉네임 바꾸기</button><button class="sbtn ghostb" id="logout" type="button">로그아웃</button></div>
@@ -2554,6 +2559,11 @@ async function drawBlocks(){
   box.classList.toggle('hide', !list.length);
   $('blkList').innerHTML = list.map(x => `<div class="blk-row"><span>${esc(x.nick || '회원')}</span><button type="button" class="sbtn ghostb" data-unblk="${esc(x.user_id)}">차단 풀기</button></div>`).join('');
 }
+$('seoOk')?.addEventListener('change', async e => {
+  const on = e.target.checked, { error } = await sb.from('profiles').update({ search_ok: on }).eq('id', sbUser.id);
+  if (error){ e.target.checked = !on; return toast('바꾸지 못했어요'); }
+  PC[sbUser.id] = { ...PC[sbUser.id], search_ok: on }; toast(on ? '전체 공개 독후감의 앞부분이 검색에 보여요' : '내 독후감을 검색에서 뺄게요 · 하루 안에 반영돼요');
+});
 $('blkList')?.addEventListener('click', async e => { const b = e.target.closest('[data-unblk]'); if (!b) return; const { error } = await sb.rpc('block_user', { p_user: b.dataset.unblk, p_on: false }); if (error) return toast('풀지 못했어요'); toast('차단을 풀었어요'); feed.at = 0; drawBlocks(); });
 $('rpBack').addEventListener('click', () => { location.hash = rpFrom; });
 $('rpArt').addEventListener('click', e => {
@@ -2919,7 +2929,7 @@ async function afterCloudProfile(prof){
   if (['login', 'signup', 'save'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = store.get('gameGuest', null) ? 'game' : 'home';
     if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) installIntro(); }, 1800); } }
   else route();
-  refreshBadges(); checkPendingAdd(); tossReturn();
+  refreshBadges(); checkPendingAdd(); tossReturn(); openPendingReview().catch(() => {});
   sb.rpc('my_invite_token').then(r => { if (!r.error && r.data) inviteTok = r.data; }, () => {});   // 내 초대 링크에 넣을 비밀 토큰 (25_invite_friend.sql)
 }
 let tossDone = false;
@@ -3490,6 +3500,17 @@ async function checkPendingAdd(){
   }
 })();
 
+async function openPendingReview(){   // 검색 페이지에서 온 글 열기
+  const v = store.get('rvPending', ''); if (!v || !sbUser) return;
+  store.set('rvPending', '');
+  const [owner, id] = v.split(':');
+  const { data } = await sb.rpc('user_reviews', { p_user: owner, p_limit: 200 });
+  const r = (data || []).find(x => x.id === id && x.data);
+  if (!r) return toast('그 독후감을 찾지 못했어요 · 글쓴이가 공개 범위를 바꿨을 수 있어요');
+  const post = { ...r.data, id: r.id, key: `c:${r.author}:${r.id}`, owner: r.author, writer: r.nick || '알 수 없음', code: r.author, cloud: true, friend: cf.friends.includes(owner), likesN: r.likes, cmtsN: r.comments, liked: r.liked, at: r.data.at || Date.parse(r.at) };
+  const box = (bookRevs['u:' + owner] ||= { list: [], at: Date.now() }); box.list = [post, ...(box.list || []).filter(x => x.key !== post.key)];
+  rpKey = post.key; rpFrom = 'reviews'; location.hash = 'rpost';
+}
 async function setAvatar(file){   // 가운데를 정사각형으로 잘라 320px JPEG로 올려요. file이 null이면 지워요
   const uid = sbUser.id, old = PC[uid]?.avatar;
   let path = null;

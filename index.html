@@ -32,8 +32,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=4abf34c168">
-<link rel="stylesheet" href="css/dark.css?v=3a51ead443">
+<link rel="stylesheet" href="css/app.css?v=56015cdfe7">
+<link rel="stylesheet" href="css/dark.css?v=28bb0782fa">
 <script>/* 다크모드: 화면을 그리기 전에 정해요 (깜빡임 방지) */(function(){try{var t=JSON.parse(localStorage.getItem('theme'))||'auto';var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.querySelector('meta[name=theme-color]').content='#0F1318';}}catch(e){}})();</script>
 </head>
 <body>
@@ -344,6 +344,7 @@
   <div class="sub-top"><a class="ib" href="#my" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>알림 · 계정 설정</h1></div>
   <div class="pad" style="padding-top:0">
   <div class="card" id="profCard"></div>
+  <div class="card hide" id="seoCard"><label class="seo-row"><span><h2 style="margin:0">독후감을 검색에 보이기</h2><p style="margin:4px 0 0">전체 공개 독후감의 앞부분(300자)과 닉네임이 꽂다 독후감 모음과 네이버 · 구글 검색에 보일 수 있어요. 전문은 꽂다에서만 읽혀요.</p></span><input type="checkbox" id="seoOk" class="tgl"></label></div>
   <div class="card hide" id="blkCard"><h2>차단한 사용자</h2><p>차단한 사람과는 서로의 독후감 · 댓글 · 중고 글이 보이지 않아요.</p><div id="blkList"></div></div>
   <div class="card"><h2>화면 모드</h2><p>어두운 곳에서 읽을 땐 어둡게 바꿔 보세요.</p><div class="seg" role="radiogroup" aria-label="화면 모드" id="themeSeg"><button type="button" role="radio" aria-checked="false" data-theme="auto">기기 설정대로</button><button type="button" role="radio" aria-checked="false" data-theme="light">밝게</button><button type="button" role="radio" aria-checked="false" data-theme="dark">어둡게</button></div></div>
   <div id="devKeys" class="hide">
@@ -454,7 +455,8 @@
     <h1 class="fl-h">책 바코드를 비추면<br>내 서재에 꽂혀요</h1>
     <p class="fl-sub">가입 없이 바로 써 볼 수 있어요.<br>꽂은 책은 나중에 계정에 저장하면 돼요.</p>
   </div>
-  <div class="fl-dock"><a class="sbtn fl-go" href="#purpose">바로 시작하기</a><a class="fl-link" href="#login">이미 계정이 있어요 · <b>로그인</b></a></div>
+  <div class="fl-dock"><a class="sbtn fl-go" href="#purpose">바로 시작하기</a><a class="fl-link" href="#login">이미 계정이 있어요 · <b>로그인</b></a>
+    <p class="fl-links"><a href="/reviews/">다른 사람들의 독후감 둘러보기</a> · <a href="/about.html">꽂다 소개</a></p></div>
 </div></section>
 <section class="view" id="v-purpose"><div class="flw">
   <div class="fl-top"><a class="ib" href="#welcome" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="fl-step">1 / 2</span></div>
@@ -511,6 +513,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=2492175b41-hintfix"></script>
+<script src="js/app.js?v=e29fae663b-hintfix"></script>
 </body>
 </html>
