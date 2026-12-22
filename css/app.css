@@ -1448,3 +1448,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qs-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qs-two .sbtn{min-height:48px;white-space:nowrap}
 .tour-steps{margin:8px 0 0;padding:16px 16px 16px 40px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5;color:var(--ink);text-align:left;align-self:stretch}
 .tour-steps b{font-weight:700}
+/* 카드: 위로 올리면 책 소개 · 독후감, 표지 그 자리에서 돌리기 */
+.qs-grab{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:-12px 0 8px;padding:0;border:0;background:none;color:var(--faint);font:inherit;font-size:12px}
+.qs-grab i{width:40px;height:4px;border-radius:2px;background:var(--line)}
+.qs-grab.on span{display:none}
+.qs-cv.spin{overflow:visible}
+.b3-card{min-height:0;width:100%;height:100%;perspective:600px;touch-action:pan-y}
+.qs-more-info{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.qs-more-info h2{margin:0 0 8px;font-size:18px;font-weight:800}
+.qs-desc{margin:0 0 24px;font-size:15px;line-height:1.7;color:var(--ink);white-space:pre-line}
+.qs-more-info .brv-item{width:100%}
