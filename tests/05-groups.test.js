@@ -97,4 +97,14 @@ describe('모임·수업', () => {
     assert.match(await text(s, '.ggrad'), /반려 사유: 줄거리만 있어요/);
     assert.deepEqual(E.errors.filter(x => !/favicon/.test(x)), []);
   });
+  it('개설: 「리딩레이스」를 고르면 졸업 독서가 켜진 수업으로 만들어져요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-t', nick: '선생님', hash: '#gcreate', wait: 1500 });
+    await p.click('[data-gk="race"]'); await p.fill('#gcName', '3학년 리딩레이스');
+    await p.screenshot({ path: '/tmp/claude-0/s/729053468884/scratchpad/race.png' });
+    await p.click('#gcGo'); await p.waitForTimeout(1500);
+    const g = E.DB.groups.find(x => x.name === '3학년 리딩레이스');
+    assert.ok(g, '수업이 만들어지지 않았어요'); assert.equal(g.kind, 'class'); assert.equal(g.grad_on, true, '졸업 독서가 켜지지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
 });

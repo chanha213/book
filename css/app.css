@@ -1486,3 +1486,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qs-grab,.qs-hero{touch-action:none}
 .sheet:has(.qs-more-info) .qs-grab,.sheet:has(.qs-more-info) .qs-hero{touch-action:auto}
 .qs-grab{min-height:40px;justify-content:center}
+
+.gkinds .gk-race{grid-column:1/-1}

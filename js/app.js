@@ -5120,13 +5120,14 @@ let gcDraft = null;
 function renderGCreate(){
   const box = $('gcBody'); if (!sbUser) return gNeedLogin(box);
   gcDraft ||= { kind: 'class', name: '', join: 'code', book: lib.filter(b => b.status === 'reading')[0] || null };
-  const k = gcDraft;
+  const k = gcDraft, kk = k.kind === 'race' ? 'class' : k.kind;   // 리딩레이스 = 졸업 독서를 켠 수업
+  const opts = [...Object.entries(KINDS), ['race', { name: '리딩레이스', desc: '리딩레이스 Km · 서평으로 졸업 독서 권수를 채워요' }]];
   box.innerHTML = `<div class="gform2">
-    <label>어떤 모임인가요?</label><div class="gkinds">${Object.entries(KINDS).map(([id, K]) => `<button type="button" data-gk="${id}" aria-pressed="${k.kind === id}"><b>${K.name}</b><small>${K.desc}</small></button>`).join('')}</div>
-    <label for="gcName">이름</label><input class="inp" id="gcName" maxlength="40" placeholder="${k.kind === 'class' ? '예: 겨울방학 독서 교실' : '예: 목요 북클럽'}" value="${esc(k.name)}">
+    <label>어떤 모임인가요?</label><div class="gkinds">${opts.map(([id, K]) => `<button type="button" data-gk="${id}" aria-pressed="${k.kind === id}"${id === 'race' ? ' class="gk-race"' : ''}><b>${K.name}</b><small>${K.desc}</small></button>`).join('')}</div>
+    <label for="gcName">이름</label><input class="inp" id="gcName" maxlength="40" placeholder="${k.kind === 'race' ? '예: 3학년 2반 리딩레이스' : k.kind === 'class' ? '예: 겨울방학 독서 교실' : '예: 목요 북클럽'}" value="${esc(k.name)}">
     <label>함께 읽을 첫 책</label><button type="button" class="gbookpick" id="gcBook">${k.book ? `${gMini(k.book)}<span><b>${esc(k.book.title)}</b><small>${esc(authorsOf(k.book))}</small></span><em>변경</em>` : '<span><b>책 고르기</b><small>나중에 숙제를 낼 때 정해도 돼요</small></span><em>선택</em>'}</button>
-    <div class="grole"><b>${KINDS[k.kind].lead}</b><span>${k.kind === 'class' ? '개설하면 내가 교사가 돼요' : '개설하면 내가 모임장(교사 권한)이 돼요'}</span>
-      <ul><li>숙제 분량(쪽수)과 기한 정하기</li><li>${k.kind === 'class' ? '독서록 첨삭하고 돌려주기' : '모임원 독서록 읽고 의견 남기기'}</li><li>질문 고정하고 답변 달기</li><li>참여자 초대 · 내보내기</li></ul></div>
+    <div class="grole"><b>${KINDS[kk].lead}</b><span>${kk === 'class' ? '개설하면 내가 교사가 돼요' : '개설하면 내가 모임장(교사 권한)이 돼요'}</span>
+      <ul>${k.kind === 'race' ? '<li>학생이 낸 리딩레이스 Km · 서평 인정하고 반려하기</li><li>졸업 기준(인정 권수 · 지정도서 · 서평 글자 수) 정하기</li><li>학생별 현황 보기 · CSV로 내려받기</li>' : `<li>숙제 분량(쪽수)과 기한 정하기</li><li>${kk === 'class' ? '독서록 첨삭하고 돌려주기' : '모임원 독서록 읽고 의견 남기기'}</li><li>질문 고정하고 답변 달기</li>`}<li>참여자 초대 · 내보내기</li></ul></div>
     <label>참여 방법</label><div class="seg2">${[['code', '초대 코드로만'], ['open', '누구나 찾아서']].map(([id, l]) => `<button type="button" data-gj="${id}" aria-selected="${k.join === id}">${l}</button>`).join('')}</div>
     <button class="sbtn gfull" id="gcGo" style="margin-top:16px">개설하고 초대 코드 받기</button></div>`;
 }
@@ -5139,9 +5140,11 @@ $('gcBody').addEventListener('click', async e => {
     const name = gcDraft.name.trim(); if (!name) return $('gcName').focus(), toast('이름을 적어주세요');
     const b = gcDraft.book, book = b ? { isbn: b.isbn, title: b.title, authors: b.authors || [], cover: b.cover || '', pages: b.pages || null } : null;
     e.target.disabled = true;
-    const { data, error } = await sb.rpc('create_group', { p_kind: gcDraft.kind, p_name: name, p_join: gcDraft.join, p_book: book });
+    const race = gcDraft.kind === 'race';
+    const { data, error } = await sb.rpc('create_group', { p_kind: race ? 'class' : gcDraft.kind, p_name: name, p_join: gcDraft.join, p_book: book });
     e.target.disabled = false;
     if (error){ console.warn(error); return toast(/create_group|PGRST20/.test(error.message + error.code) ? '모임 · 수업은 곧 열려요' : '만들지 못했어요 · 잠시 뒤 다시 해 주세요'); }
+    if (race){ const r = await sb.rpc('grad_setup', { p_group: data, p_on: true }); if (r.error) toast('리딩레이스는 수업 화면에서 켜 주세요'); }
     gcDraft = null; grp.sel = data; store.set('grpSel', data); await loadGroups(true);
     location.hash = 'groups'; setTimeout(() => { const g = gCur(); if (g) gCodeSheet(g); }, 300);
   }
