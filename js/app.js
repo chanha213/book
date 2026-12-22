@@ -3146,7 +3146,9 @@ let ART = store.get('art', {});
 const artSide = a => `https://image.yes24.com/goods/${a.i}/SIDE/XL`, artBack = a => `https://image.yes24.com/goods/${a.i}/BACK/XL`;
 async function loadArt(isbns){
   const now = Date.now(), need = [...new Set(isbns)].filter(i => /^97[89]\d{10}$/.test(i) && !(ART[i] && now - ART[i].at < (ART[i].i ? 30 : 7) * 864e5));
-  if (!need.length || !sb) return false;
+  if (!need.length) return false;
+  for (let k = 0; !sb && k < 20; k++) await new Promise(r => setTimeout(r, 300));   // 서버 연결 전이면 잠깐 기다려요
+  if (!sb) return false;
   const put = r => { ART[r.isbn] = { i: r.item_id || '', ar: r.side_ar || 0, b: !!r.has_back, at: now }; };
   const { data } = await sb.from('book_art').select('isbn,item_id,side_ar,has_back').in('isbn', need.slice(0, 200));
   (data || []).forEach(put);

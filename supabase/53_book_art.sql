@@ -20,3 +20,7 @@ language sql stable security definer set search_path = vault, pg_temp as $$
 $$;
 revoke all on function public.yes24_key() from public, anon, authenticated;
 grant execute on function public.yes24_key() to service_role;
+
+-- 이 프로젝트는 새 표에 기본 권한이 없어요: 읽기는 모두, 쓰기는 service role만
+grant select on public.book_art to anon, authenticated;
+grant select, insert, update on public.book_art to service_role;
