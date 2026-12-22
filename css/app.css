@@ -1446,3 +1446,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .b3-top{background:repeating-linear-gradient(0deg,#F7F2E7 0 2px,#E6DECD 2px 3px)}
 .b3-flat{align-self:center;min-height:44px;padding:0 20px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700}
 .qs-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qs-two .sbtn{min-height:48px;white-space:nowrap}
+.tour-steps{margin:8px 0 0;padding:16px 16px 16px 40px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5;color:var(--ink);text-align:left;align-self:stretch}
+.tour-steps b{font-weight:700}

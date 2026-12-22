@@ -5916,8 +5916,12 @@ const TOUR = [
   [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 모드를 여기서 바꿔요.']
 ];
 const TOUR_IC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg>';
+// 마지막 단계: 폰 홈 화면에 꽂다 추가하기 (이미 앱으로 연 사람에게는 빼요)
+const TOUR_INSTALL = [null, '폰 홈 화면에 꽂다를 두세요', '앱처럼 바로 열리고, 반납일 · 숙제 알림을 챙기기 쉬워져요.', 'install'];
+const TOUR_PHONE = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2M12 7v6M9.5 10.5 12 13l2.5-2.5"/></svg>';
 function startTour(at = 0){
   $('tourBox')?.remove();
+  const S = isStandalone() || store.get('installed', false) ? TOUR : [...TOUR, TOUR_INSTALL];
   const done = () => { store.set('tourDone', true); $('tourBox')?.remove(); removeEventListener('resize', place); removeEventListener('keydown', key); };
   const box = document.createElement('div'); box.id = 'tourBox'; box.className = 'tour';
   box.innerHTML = '<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT" aria-describedby="tourD"></div>';
@@ -5925,18 +5929,20 @@ function startTour(at = 0){
   let i = at;
   const find = sels => (sels || []).map(s => document.querySelector(s)).find(el => { const r = el?.getBoundingClientRect(); return r && r.width > 0 && r.height > 0; });
   function place(){
-    const [sels, t, d] = TOUR[i], el = find(sels), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
-    const W = innerWidth, H = innerHeight, r = el?.getBoundingClientRect(), last = i === TOUR.length - 1;
+    const [sels, t, d, kind] = S[i], el = find(sels), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
+    const W = innerWidth, H = innerHeight, r = el?.getBoundingClientRect(), last = i === S.length - 1, inst = kind === 'install', oneTap = inst && !!installEvt, iab = inst && inAppBrowser();
     if (r){   // 밝게 뚫는 칸: 화면 밖으로 나가지 않게 4px 안쪽에서 잘라요
       const pad = 8, L = Math.max(4, r.left - pad), T = Math.max(4, r.top - pad), R = Math.min(W - 4, r.right + pad), B = Math.min(H - 4, r.bottom + pad);
       Object.assign(hole.style, { display: 'block', left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
     } else hole.style.display = 'none';
     card.classList.toggle('intro', !r);
-    card.innerHTML = `${r ? '' : `<span class="tour-ic">${TOUR_IC}</span>`}
-      <div class="tour-dots" aria-label="${TOUR.length}단계 중 ${i + 1}단계">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'past' : ''}"></i>`).join('')}</div>
-      <h2 id="tourT">${t}</h2><p id="tourD">${d}</p>
-      <div class="tour-acts">${last ? '<span></span>' : '<button type="button" class="tour-skip" data-tour="skip">건너뛰기</button>'}
-        <span class="tour-r">${i > 0 ? '<button type="button" class="tour-prev" data-tour="prev">이전</button>' : ''}<button type="button" class="tour-next" data-tour="next">${i === 0 ? '둘러보기' : last ? '시작하기' : '다음'}</button></span></div>`;
+    // 설치 단계: 브라우저가 바로 설치를 띄울 수 있으면 버튼 하나로, 아니면 이 기기에 맞는 순서를 보여 줘요
+    const how = inst && !oneTap ? `<ol class="tour-steps">${installSteps().map(x => `<li>${x}</li>`).join('')}</ol>` : '';
+    card.innerHTML = `${r ? '' : `<span class="tour-ic">${inst ? TOUR_PHONE : TOUR_IC}</span>`}
+      <div class="tour-dots" aria-label="${S.length}단계 중 ${i + 1}단계">${S.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'past' : ''}"></i>`).join('')}</div>
+      <h2 id="tourT">${t}</h2><p id="tourD">${d}</p>${how}
+      <div class="tour-acts">${inst ? '<button type="button" class="tour-skip" data-tour="skip">나중에 할게요</button>' : last ? '<span></span>' : '<button type="button" class="tour-skip" data-tour="skip">건너뛰기</button>'}
+        <span class="tour-r">${i > 0 && !inst ? '<button type="button" class="tour-prev" data-tour="prev">이전</button>' : ''}<button type="button" class="tour-next" data-tour="${oneTap ? 'install' : iab ? 'browser' : 'next'}">${i === 0 ? '둘러보기' : oneTap ? '홈 화면에 추가' : iab ? '브라우저로 열기' : inst ? '추가했어요' : last ? '시작하기' : '다음'}</button></span></div>`;
     const cw = Math.min(360, W - 32); card.style.width = cw + 'px';
     if (!r){ card.removeAttribute('data-side'); card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, (H - card.offsetHeight) / 2) + 'px'; }
     else {
@@ -5953,10 +5959,13 @@ function startTour(at = 0){
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const k = b.dataset.tour;
-    if (k === 'skip' || (k === 'next' && i === TOUR.length - 1)) return done();
+    if (k === 'install'){ done(); return installNow(); }
+    if (k === 'browser'){ done(); return openInBrowser(); }   // 카카오톡 · 인스타 안: 먼저 브라우저로 열어야 추가할 수 있어요
+    if (k === 'next' && S[i][3] === 'install'){ store.set('installed', true); done(); return toast('이제 홈 화면의 꽂다 아이콘으로 열어 보세요'); }
+    if (k === 'skip' || (k === 'next' && i === S.length - 1)) return done();
     go(k === 'prev' ? Math.max(0, i - 1) : i + 1);
   });
-  const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight' && i < TOUR.length - 1) go(i + 1); else if (e.key === 'ArrowLeft' && i > 0) go(i - 1); };
+  const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight' && i < S.length - 1) go(i + 1); else if (e.key === 'ArrowLeft' && i > 0) go(i - 1); };
   addEventListener('resize', place); addEventListener('keydown', key);
   place(); requestAnimationFrame(place);
 }
@@ -5989,16 +5998,20 @@ setTimeout(inAppBar, 800);
     wc.addEventListener('click', () => inAppBrowser() ? openInBrowser() : installNow()); } }
 // 설치 안내 바로가기 (인스타 소개 링크 등): kkotda.cloud/#install
 if (location.hash === '#install'){ history.replaceState(null, '', location.pathname + location.search + (store.get('profile', null) ? '#home' : '#welcome')); setTimeout(() => installNow(), 900); }
+// 기기별 '홈 화면에 추가' 순서 (설치 안내 시트 · 사용법 안내 마지막 단계에서 같이 써요)
+function installSteps(){
+  const ios = isIOS(), inApp = inAppBrowser();
+  return inApp ? [`오른쪽 위(또는 아래) <b>⋯ 메뉴</b>에서 <b>${ios ? 'Safari로 열기' : '다른 브라우저로 열기'}</b>를 눌러요`, ios ? '사파리에서 아래 가운데 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요' : '크롬에서 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', ios ? '<b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>' : '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>']
+    : ios ? ['아래 가운데(아이패드는 위) <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', '목록을 올려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝이에요']
+    : ['브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요', '<b>설치</b>를 누르면 끝이에요'];
+}
 async function installNow(){
   if (installEvt){
     const e = installEvt; installEvt = null; e.prompt();
     try { const c = await e.userChoice; if (c.outcome === 'accepted') store.set('installed', true); } catch {}
     if (view === 'home') drawTodo(); return;
   }
-  const ios = isIOS(), inApp = inAppBrowser();
-  const steps = inApp ? [`오른쪽 위(또는 아래) <b>⋯ 메뉴</b>에서 <b>${ios ? 'Safari로 열기' : '다른 브라우저로 열기'}</b>를 눌러요`, ios ? '사파리에서 아래 가운데 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요' : '크롬에서 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', ios ? '<b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>' : '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>']
-    : ios ? ['아래 가운데(아이패드는 위) <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', '목록을 올려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝이에요']
-    : ['브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요', '<b>설치</b>를 누르면 끝이에요'];
+  const inApp = inAppBrowser(), steps = installSteps();
   sheet(`<h3>홈 화면에 꽂다 추가하기</h3>${inApp ? '<p style="margin:0 0 8px;color:#A1263A;font-size:14px">카카오톡 · 인스타 안에서는 추가할 수 없어요. 먼저 브라우저로 열어 주세요.</p>' : ''}
     <ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>
     <div class="acts"><button class="sbtn ghostb" id="inLater">다음에 할게요</button><button class="sbtn" id="inDone">추가했어요</button></div>`, s => {
