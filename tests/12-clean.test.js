@@ -68,6 +68,8 @@ describe('정리판', () => {
     assert.match(await p.locator('.tour-card h2').innerText(), /독후감/);
     await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     assert.equal(await p.locator('#tourBox').count(), 0, 'Esc로 닫히지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
   it('화면 테마: 설정에서 고르면 바로 바뀌고, 다음에 열어도 그대로예요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#set' });
     const want = { light: ['', 'rgb(42, 86, 198)'], paper: ['t-paper', 'rgb(154, 90, 43)'], forest: ['t-forest', 'rgb(43, 122, 82)'], blossom: ['t-blossom', 'rgb(192, 58, 100)'], dark: ['dark', null], night: ['dark t-night', 'rgb(156, 90, 36)'] };
