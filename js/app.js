@@ -1727,6 +1727,7 @@ function cardMore(s, bk){
   s.addEventListener('pointermove', e => { if (s.dataset.py && s.dataset.py - e.clientY > 40){ delete s.dataset.py; more(); } });
   s.addEventListener('pointercancel', () => delete s.dataset.py); s.addEventListener('pointerup', () => delete s.dataset.py);
   s.addEventListener('wheel', e => { if (e.deltaY > 20 && s.scrollTop <= 0) more(); }, { passive: true });
+  s.addEventListener('scroll', () => { if (s.scrollTop > 24) more(); }, { passive: true });   // 카드가 길어 스크롤되는 폰: 조금만 내려도 펼쳐요
   s.querySelector('.qs-grab')?.addEventListener('click', more);
   s.addEventListener('click', e => { const r = e.target.closest('.qs-more-info [data-brv]'); if (r){ closeSheet(); openResult(findBook(bk.isbn) || bk, !!findBook(bk.isbn)); } });
 }

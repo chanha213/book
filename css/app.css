@@ -1481,3 +1481,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes bootIcon{to{transform:translate(-50%,calc(-50% - 150px)) scale(.36)}}
 @keyframes bootIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.boot-icon{animation:none;transform:translate(-50%,calc(-50% - 150px)) scale(.36)}.boot-in{animation:none;opacity:1}}
+
+/* 카드 윗부분에서 위로 밀기: 브라우저가 스크롤로 가져가지 않게 (펼친 뒤에는 보통 스크롤) */
+.qs-grab,.qs-hero{touch-action:none}
+.sheet:has(.qs-more-info) .qs-grab,.sheet:has(.qs-more-info) .qs-hero{touch-action:auto}
+.qs-grab{min-height:40px;justify-content:center}
