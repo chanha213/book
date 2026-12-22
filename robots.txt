@@ -14,4 +14,4 @@ Disallow: /supabase/
 Disallow: /scripts/
 Disallow: /guardian.html
 
-Sitemap: https://kkotda.raphaintelligence.com/sitemap.xml
+Sitemap: https://kkotda.cloud/sitemap.xml

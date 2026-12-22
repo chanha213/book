@@ -1,15 +1,15 @@
 # 꽂다 · Google Play 출시 안내서
 
 꽂다는 웹앱(PWA)이에요. Play에는 **TWA(Trusted Web Activity)**로 포장해서 올려요.
-TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없이 띄워요.
+TWA 앱은 크롬으로 `https://kkotda.cloud`을 주소창 없이 띄워요.
 그래서 웹을 고치면 앱도 바로 바뀌어요. 앱을 다시 올리는 건 아이콘·이름·권한을 바꿀 때만 필요해요.
 
 ## 0. 이미 준비된 것 (저장소에 있음)
 
 | 항목 | 위치 |
 |---|---|
-| 개인정보처리방침 | https://kkotda.raphaintelligence.com/privacy.html |
-| 계정 삭제 안내 (Play 필수 · 웹 주소) | https://kkotda.raphaintelligence.com/delete-account.html |
+| 개인정보처리방침 | https://kkotda.cloud/privacy.html |
+| 계정 삭제 안내 (Play 필수 · 웹 주소) | https://kkotda.cloud/delete-account.html |
 | 이용약관 · 환불 정책 | terms.html · refund.html |
 | 앱 안 회원 탈퇴 | 마이 → 설정 → 회원 탈퇴 (서버 정보와 올린 사진까지 지워요) |
 | 신고 · 차단 (사용자 콘텐츠 정책) | 독후감 · 댓글 · 중고 글 「신고」, 차단 · 차단 풀기, 운영자 화면 「신고 처리」 |
@@ -24,7 +24,7 @@ TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없�
 - **개인 계정으로 새로 만들면** 정식 출시 전에 **비공개 테스트를 테스터 12명 이상, 14일 동안** 해야 해요. 학교 친구 · 선생님으로 채우면 돼요.
 
 ## 2. 앱 꾸러미(AAB) 만들기 — PWABuilder (가장 쉬워요)
-1. https://www.pwabuilder.com 에 `https://kkotda.raphaintelligence.com` 를 넣고 **Package for stores → Android**를 골라요.
+1. https://www.pwabuilder.com 에 `https://kkotda.cloud` 를 넣고 **Package for stores → Android**를 골라요.
 2. 설정
    - Package ID: `com.raphaintelligence.kkotda` (한 번 정하면 못 바꿔요)
    - App name: `꽂다 – 내 서재` · Launcher name: `꽂다`
@@ -39,7 +39,7 @@ TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없�
 ## 3. 앱 연결(주소창 없애기)
 1. Play Console → 앱 → **설정 → 앱 무결성 → 앱 서명**에서 **앱 서명 키 인증서의 SHA-256 지문**을 복사해요. (Play 앱 서명을 쓰면 이 지문이 실제로 쓰여요)
 2. `.well-known/assetlinks.json`의 `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`를 그 지문으로 바꿔 배포해요. 업로드 키 지문도 함께 넣어 두면 테스트 설치 때도 주소창이 안 보여요. 지문은 `["지문1", "지문2"]`처럼 여러 개 넣을 수 있어요.
-3. https://kkotda.raphaintelligence.com/.well-known/assetlinks.json 이 열리는지 확인해요.
+3. https://kkotda.cloud/.well-known/assetlinks.json 이 열리는지 확인해요.
 4. 지문이 틀리면 앱 위쪽에 주소창이 보여요. 그게 보이면 이 단계를 다시 확인해요.
 
 ## 4. 스토어 등록정보 (복사해서 쓰세요)
@@ -81,7 +81,7 @@ TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없�
 **분류**: 앱 · 도서/참고자료 (Books & Reference)
 **태그**: 독서, 독서 기록, 서재 관리, 독후감
 **연락처 이메일**: 개인정보처리방침의 연락처와 같은 주소
-**웹사이트**: https://kkotda.raphaintelligence.com
+**웹사이트**: https://kkotda.cloud
 
 **그래픽**
 - 앱 아이콘 512×512: `img/icon-512.png`
@@ -90,7 +90,7 @@ TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없�
 
 ## 5. 앱 콘텐츠 설문 (Play Console → 정책 → 앱 콘텐츠)
 
-**개인정보처리방침**: https://kkotda.raphaintelligence.com/privacy.html
+**개인정보처리방침**: https://kkotda.cloud/privacy.html
 
 **광고**: 광고 없음
 
@@ -122,7 +122,7 @@ TWA 앱은 크롬으로 `https://kkotda.raphaintelligence.com`을 주소창 없�
 | 위치 | **아니요** (기기 안에서만 쓰고 보내지 않음) | | | |
 
 - 전송 중 암호화: **예** (HTTPS)
-- 데이터 삭제 요청: **예** → https://kkotda.raphaintelligence.com/delete-account.html
+- 데이터 삭제 요청: **예** → https://kkotda.cloud/delete-account.html
 - AI 첨삭: 수업에서 선생님이 첨삭 초안을 쓰면 독서록 본문이 Anthropic(Claude)으로 보내져요. 처리방침에 적혀 있고, "공유"가 아니라 "서비스 제공자 처리"에 해당해요.
 
 **권한**: 카메라(바코드 · 책등 찍기). TWA는 크롬 권한을 쓰므로 앱에 따로 적을 권한은 없어요.

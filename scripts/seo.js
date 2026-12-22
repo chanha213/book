@@ -6,7 +6,7 @@
 // 사용: node scripts/seo.js   (SB_URL · SB_KEY 환경 변수가 없으면 공개 키를 써요)
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), SITE = 'https://kkotda.raphaintelligence.com';
+const ROOT = path.resolve(__dirname, '..'), SITE = 'https://kkotda.cloud';
 const SB_URL = process.env.SB_URL || 'https://kxvryczwhcyxbcxifhln.supabase.co';
 const SB_KEY = process.env.SB_KEY || 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';   // 공개(anon) 키 — 앱에도 들어 있어요
 
