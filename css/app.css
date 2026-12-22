@@ -1471,13 +1471,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .theme-grid .tn{display:flex;flex-direction:column;padding:0 8px 8px;font-size:15px;font-weight:700;line-height:1.4}
 .theme-grid .tn small{font-size:12px;font-weight:400;color:var(--mute)}
 
-/* 시작 화면 */
-.boot{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .4s ease}
+/* 시작 화면: 안드로이드가 그리는 아이콘 화면(가운데 · 폭 57%)과 같은 자리에서 시작해, 아이콘이 작아지며 올라가고 명언이 나와요 */
+.boot{position:fixed;inset:0;z-index:900;background:var(--bg);transition:opacity .4s ease;overflow:hidden}
 .boot.off{opacity:0;pointer-events:none}
-.boot-in{max-width:340px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:bootIn .6s ease both}
-.boot-mark{width:56px;height:56px;border-radius:16px;background:var(--acc);display:flex;align-items:center;justify-content:center}
-.boot-q{margin:8px 0 0;font-size:18px;font-weight:700;line-height:1.6;letter-spacing:-.01em;color:var(--ink);word-break:keep-all}
+.boot-icon{position:absolute;left:50%;top:50%;width:min(57vw,260px);height:min(57vw,260px);border-radius:30%;transform:translate(-50%,-50%);animation:bootIcon .7s .25s cubic-bezier(.3,.6,.2,1) forwards}
+.boot-in{position:absolute;left:24px;right:24px;top:calc(50% - 40px);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;opacity:0;animation:bootIn .6s .6s ease forwards}
+.boot-q{margin:0;font-size:19px;font-weight:700;line-height:1.65;letter-spacing:-.01em;color:var(--ink);word-break:keep-all}
 .boot-by{margin:0;font-size:14px;color:var(--mute)}
-.boot-brand{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 32px);left:0;right:0;margin:0;text-align:center;font-size:15px;font-weight:800;color:var(--acc)}
-@keyframes bootIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.boot-in{animation:none}}
+@keyframes bootIcon{to{transform:translate(-50%,calc(-50% - 150px)) scale(.36)}}
+@keyframes bootIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.boot-icon{animation:none;transform:translate(-50%,calc(-50% - 150px)) scale(.36)}.boot-in{animation:none;opacity:1}}
