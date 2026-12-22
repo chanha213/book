@@ -35,9 +35,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=5ab155c6aa">
-<link rel="stylesheet" href="css/dark.css?v=9f86855a95">
-<script>/* 다크모드: 화면을 그리기 전에 정해요 (깜빡임 방지) */(function(){try{var t=JSON.parse(localStorage.getItem('theme'))||'auto';var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.querySelector('meta[name=theme-color]').content='#0F1318';}}catch(e){}})();</script>
+<link rel="stylesheet" href="css/app.css?v=3d62dc9801">
+<link rel="stylesheet" href="css/dark.css?v=3e519671ad">
+<link rel="stylesheet" href="css/themes.css?v=adc14d97c4">
+<script>/* 화면 테마: 화면을 그리기 전에 정해요 (깜빡임 방지) · 테마 목록은 app.js THEMES와 같아요 */(function(){try{var T={light:['#F3F6F9'],paper:['#F4EEE4'],forest:['#EFF4F0'],blossom:['#FBF4F5'],dark:['#0F1318',1],night:['#14110D',1]};var t=JSON.parse(localStorage.getItem('theme'))||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var x=T[t]||T.light,h=document.documentElement;if(x[1])h.classList.add('dark');if(t!=='light'&&t!=='dark'&&T[t])h.classList.add('t-'+t);document.querySelector('meta[name=theme-color]').content=x[0];}catch(e){}})();</script>
 </head>
 <body>
 <div class="app">
@@ -349,7 +350,15 @@
   <div class="card" id="profCard"></div>
   <div class="card hide" id="seoCard"><label class="seo-row"><span><h2 style="margin:0">독후감을 검색에 보이기</h2><p style="margin:4px 0 0">전체 공개 독후감의 앞부분(300자)과 닉네임이 꽂다 독후감 모음과 네이버 · 구글 검색에 보일 수 있어요. 전문은 꽂다에서만 읽혀요.</p></span><input type="checkbox" id="seoOk" class="tgl"></label></div>
   <div class="card hide" id="blkCard"><h2>차단한 사용자</h2><p>차단한 사람과는 서로의 독후감 · 댓글 · 중고 글이 보이지 않아요.</p><div id="blkList"></div></div>
-  <div class="card"><h2>화면 모드</h2><p>어두운 곳에서 읽을 땐 어둡게 바꿔 보세요.</p><div class="seg" role="radiogroup" aria-label="화면 모드" id="themeSeg"><button type="button" role="radio" aria-checked="false" data-theme="auto">기기 설정대로</button><button type="button" role="radio" aria-checked="false" data-theme="light">밝게</button><button type="button" role="radio" aria-checked="false" data-theme="dark">어둡게</button></div></div>
+  <div class="card"><h2>화면 테마</h2><p>읽는 분위기에 맞춰 색을 골라 보세요. 이 기기에 저장돼요.</p><div class="theme-grid" role="radiogroup" aria-label="화면 테마" id="themeSeg">
+    <button type="button" role="radio" aria-checked="false" data-theme="auto"><span class="tp" style="background:linear-gradient(90deg,#F3F6F9 50%,#0F1318 50%)"><i style="background:#FFFFFF"></i><b style="background:#2A56C6"></b></span><span class="tn">기기 설정대로<small>밝게 · 어둡게 자동</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="light"><span class="tp" style="background:#F3F6F9"><i style="background:#FFFFFF"></i><b style="background:#2A56C6"></b></span><span class="tn">기본<small>꽂다 파랑</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="paper"><span class="tp" style="background:#F4EEE4"><i style="background:#FFFCF6"></i><b style="background:#9A5A2B"></b></span><span class="tn">종이<small>눈이 편한 아이보리</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="forest"><span class="tp" style="background:#EFF4F0"><i style="background:#FFFFFF"></i><b style="background:#2B7A52"></b></span><span class="tn">숲<small>차분한 초록</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="blossom"><span class="tp" style="background:#FBF4F5"><i style="background:#FFFFFF"></i><b style="background:#C03A64"></b></span><span class="tn">벚꽃<small>따뜻한 분홍</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="dark"><span class="tp" style="background:#0F1318"><i style="background:#1A2029"></i><b style="background:#3E6AD8"></b></span><span class="tn">어둡게<small>밤에 읽을 때</small></span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme="night"><span class="tp" style="background:#14110D"><i style="background:#1E1A15"></i><b style="background:#9C5A24"></b></span><span class="tn">밤 서재<small>따뜻한 어둠</small></span></button>
+  </div></div>
   <div id="devKeys" class="hide">
   <p class="set-dev">운영자 설정 · 운영자에게만 보여요</p>
   <div class="card">
@@ -517,6 +526,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=44dfe1ef2e-hintfix"></script>
+<script src="js/app.js?v=c8a8810ffd-hintfix"></script>
 </body>
 </html>
