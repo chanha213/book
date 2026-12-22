@@ -1560,7 +1560,7 @@ function renderLib(){
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>「새 책 찾기」로 찾거나, 책 화면에서 「내 책이 아니에요 → 갖고 싶어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
   if (libMode === 'shelf'){
     const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id || ART[b.isbn]?.ar).length;
-    $('books').innerHTML = (mineSh.length ? `<div class="sp-prog"><div class="sp-prog-tx"><b>${nPh ? `책등 사진 ${nPh} / ${mineSh.length}권` : '책등을 찍으면 진짜 내 책장이 돼요'}</b><small>${nPh < mineSh.length ? '한 권씩 이어서 찍을 수 있어요' : '모든 책등을 꽂았어요'}</small><span class="sp-bar2"><i style="width:${Math.round(nPh / mineSh.length * 100)}%"></i></span></div>${nPh < mineSh.length ? '<button type="button" class="sp-go" data-spgo>이어서 찍기</button>' : ''}</div>` : '')
+    $('books').innerHTML = ''   // 책등 진행 카드는 없앴어요 (책등 찍기는 책등이 없는 책의 카드에서)
       + (() => { const sb = shelfByNow(lib); return `<div class="seg shelf-by" role="radiogroup" aria-label="책장 묶어 보기">${SHELF_BY.map(([k, l]) => `<button role="radio" aria-checked="${sb === k}" data-sby="${k}">${l}로</button>`).join('')}</div>` + shelfHTML(shown, { width: $('books').clientWidth, by: sb }); })();
     fillSpines($('books')); return;
   }
