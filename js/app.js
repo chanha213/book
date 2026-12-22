@@ -1715,7 +1715,11 @@ function cardMore(s, bk){
     requestAnimationFrame(() => s.scrollTo({ top: s.querySelector('.qs-more-info').offsetTop - 24, behavior: 'smooth' }));
   };
   s.addEventListener('touchstart', e => { y0 = s.scrollTop <= 0 && !e.target.closest('.b3') ? e.touches[0].clientY : null; }, { passive: true });
-  s.addEventListener('touchend', e => { if (y0 != null && y0 - e.changedTouches[0].clientY > 50) more(); y0 = null; }, { passive: true });
+  s.addEventListener('touchmove', e => { if (y0 != null && y0 - e.touches[0].clientY > 40){ y0 = null; more(); } }, { passive: true });   // 손을 떼기 전에 펼쳐요 (폰은 스크롤로 넘어가면 touchend가 안 올 때가 있어요)
+  s.addEventListener('touchend', e => { if (y0 != null && y0 - e.changedTouches[0].clientY > 40) more(); y0 = null; }, { passive: true });
+  s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !e.target.closest('.b3') && s.scrollTop <= 0) s.dataset.py = e.clientY; });
+  s.addEventListener('pointermove', e => { if (s.dataset.py && s.dataset.py - e.clientY > 40){ delete s.dataset.py; more(); } });
+  s.addEventListener('pointercancel', () => delete s.dataset.py); s.addEventListener('pointerup', () => delete s.dataset.py);
   s.addEventListener('wheel', e => { if (e.deltaY > 20 && s.scrollTop <= 0) more(); }, { passive: true });
   s.querySelector('.qs-grab')?.addEventListener('click', more);
   s.addEventListener('click', e => { const r = e.target.closest('.qs-more-info [data-brv]'); if (r){ closeSheet(); openResult(findBook(bk.isbn) || bk, !!findBook(bk.isbn)); } });
