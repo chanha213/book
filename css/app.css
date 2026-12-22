@@ -1374,3 +1374,13 @@ input.tgl:checked{background:var(--acc)}input.tgl:checked::after{transform:trans
 .iab-go{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0E1621;font:inherit;font-size:13px;font-weight:700}
 .iab-x{flex:none;width:40px;height:40px;border:0;background:transparent;color:#C5CEDA;font-size:22px}
 .wc-inst{margin-top:4px}.wc-inst[hidden]{display:none}
+/* 처음 한 번만 보는 사용법 안내 */
+.tour{position:fixed;inset:0;z-index:400}
+.tour::before{content:"";position:absolute;inset:0;background:rgba(14,22,33,.55)}
+.tour-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(14,22,33,.55);outline:2px solid #fff;transition:all .25s ease}
+.tour:has(.tour-hole[style*="block"])::before{display:none}
+.tour-card{position:absolute;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(14,22,33,.3);transition:top .25s ease,left .25s ease}
+.tour-card small{font-size:12px;font-weight:700;color:var(--acc)}.tour-card b{font-size:18px;font-weight:800;letter-spacing:-.01em}.tour-card p{margin:0;font-size:15px;line-height:1.6;color:var(--mute)}
+.tour-acts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.tour-skip{min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:14px}
+.tour-next{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:15px;font-weight:700}

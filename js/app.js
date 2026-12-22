@@ -2945,7 +2945,7 @@ async function afterCloudProfile(prof){
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   const saved = sessionStorage.getItem('afterSave'); sessionStorage.removeItem('afterSave');
   if (['login', 'signup', 'save'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = store.get('gameGuest', null) ? 'game' : 'home';
-    if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) installIntro(); }, 1800); } }
+    if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on') && !$('tourBox')) installIntro(); }, 1800); } }
   else route();
   refreshBadges(); checkPendingAdd(); tossReturn(); openPendingReview().catch(() => {});
   sb.rpc('my_invite_token').then(r => { if (!r.error && r.data) inviteTok = r.data; }, () => {});   // 내 초대 링크에 넣을 비밀 토큰 (25_invite_friend.sql)
@@ -5695,6 +5695,49 @@ function installIntro(){
     <button class="sbtn w" id="inGo">홈 화면에 추가하기</button><button class="fl-link" data-x style="width:100%">나중에 할게요</button>`,
     s => s.querySelector('#inGo').addEventListener('click', () => { closeSheet(); installNow(); }));
 }
+/* ---------- 처음 한 번만 보는 사용법 안내 (홈) ---------- */
+const TOUR = [
+  [null, '꽂다에 오신 걸 환영해요', '30초만 둘러볼까요? 꼭 필요한 것만 짚어 드릴게요.'],
+  ['nav.tabs .fab', '바코드로 책 꽂기', '책 뒷면 바코드를 비추면 표지 · 지은이 · 쪽수가 채워져 서재에 꽂혀요. 여러 권을 연달아 비춰도 돼요.'],
+  ['nav.tabs [data-tab="library"]', '내 서재', '꽂은 책이 모여요. 격자 · 목록 · 책장 보기로 바꿀 수 있고, 책등을 찍으면 진짜 책장처럼 보여요.'],
+  ['#todo', '오늘 챙길 일', '읽고 있는 책의 쪽 기록, 빌려준 책 반납일, 수업 숙제를 여기서 바로 챙겨요.'],
+  ['nav.tabs [data-tab="reviews"]', '독후감 · 모임 · 중고', '독후감을 쓰고 친구 글에 좋아요 · 댓글을 남겨요. 모임 · 수업과 중고 거래도 여기 있어요.'],
+  ['nav.tabs [data-tab="my"]', '마이', '친구 추가, 포인트, 프로필 사진, 화면 모드(다크 모드)는 여기서 바꿔요.']
+];
+function startTour(at = 0){
+  $('tourBox')?.remove();
+  const done = () => { store.set('tourDone', true); $('tourBox')?.remove(); removeEventListener('resize', place); };
+  const box = document.createElement('div'); box.id = 'tourBox'; box.className = 'tour';
+  box.innerHTML = '<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT"></div>';
+  document.body.appendChild(box);
+  let i = at;
+  function place(){
+    const [sel, t, d] = TOUR[i], el = sel && document.querySelector(sel), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
+    const r = el && el.getBoundingClientRect(), vis = r && r.width > 0 && r.height > 0;
+    if (vis){ const pad = 6; Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' }); }
+    else hole.style.display = 'none';
+    card.innerHTML = `<small>${i + 1} / ${TOUR.length}</small><b id="tourT">${t}</b><p>${d}</p><div class="tour-acts">${i < TOUR.length - 1 ? '<button type="button" class="tour-skip" data-tour="skip">건너뛰기</button>' : '<span></span>'}<button type="button" class="tour-next" data-tour="next">${i === 0 ? '둘러보기' : i < TOUR.length - 1 ? '다음' : '시작하기'}</button></div>`;
+    const W = innerWidth, H = innerHeight, cw = Math.min(340, W - 32);
+    card.style.width = cw + 'px';
+    if (!vis){ card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, H / 2 - 110) + 'px'; return; }
+    const ch = card.offsetHeight || 180, below = r.bottom + 16 + ch < H - 8;
+    card.style.left = Math.max(16, Math.min(W - cw - 16, r.left + r.width / 2 - cw / 2)) + 'px';
+    card.style.top = (below ? r.bottom + 16 : Math.max(16, r.top - 16 - ch)) + 'px';
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-tour]'); if (!b) return;
+    if (b.dataset.tour === 'skip' || i === TOUR.length - 1) return done();
+    i++; place();
+  });
+  addEventListener('resize', place);
+  place(); requestAnimationFrame(place);
+}
+function maybeTour(){
+  if (view !== 'home' || !profile || store.get('tourDone', false) || $('tourBox')) return;
+  setTimeout(() => { if (view === 'home' && !store.get('tourDone', false) && !$('tourBox') && !$('veil').classList.contains('on')) startTour(); }, 900);
+}
+addEventListener('hashchange', maybeTour); setTimeout(maybeTour, 300);
+
 /* 앱 안 브라우저(카카오톡 · 인스타 등)로 들어오면: 위에 「브라우저로 열기」 띠 — 설치와 구글 로그인은 브라우저에서만 돼요 */
 function openInBrowser(){
   const ua = navigator.userAgent, here = location.href;

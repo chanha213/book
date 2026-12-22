@@ -33,4 +33,16 @@ describe('홈 추천 책 줄', () => {
     assert.equal((await pos())[0].s, held, '만졌는데도 저절로 넘어갔어요');
     assert.deepEqual(E.errors, []);
   });
+  it('[핵심] 처음 홈에 오면 사용법 안내가 한 번만 나오고, 다시는 안 나와요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { tourDone: 'false' }, wait: 2000 });
+    await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });
+    for (let i = 0; i < 5; i++){ await p.click('[data-tour="next"]'); await p.waitForTimeout(150); }
+    assert.match(await p.locator('.tour-card').innerText(), /마이/);
+    await p.click('[data-tour="next"]'); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#tourBox').count(), 0, '안내가 닫히지 않았어요');
+    await p.reload(); await p.waitForTimeout(2000);
+    assert.equal(await p.locator('#tourBox').count(), 0, '안내가 다시 나왔어요');
+    assert.deepEqual(E.errors, []);
+  });
 });

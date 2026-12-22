@@ -53,7 +53,7 @@ async function setup(){
       await ctx.exposeFunction('__q', (spec, u) => mock.run(spec, u));
       await ctx.exposeFunction('__rpc', (fn, a, u) => mock.rpc(fn, a, u));
       await ctx.addInitScript(MOCK);
-      const seed = { __seeded: '1', goalPopDay: JSON.stringify(today()), ...Object.fromEntries(Object.entries(local).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])) };
+      const seed = { __seeded: '1', goalPopDay: JSON.stringify(today()), tourDone: 'true', ...Object.fromEntries(Object.entries(local).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])) };
       if (user) seed.__sess = JSON.stringify({ user: { id: user, email: user + '@test', app_metadata: { provider }, user_metadata: meta } });
       if (user && nick && !local.profile) seed.profile = JSON.stringify({ nick, via: provider });
       if (browse) seed.browse = 'true';
