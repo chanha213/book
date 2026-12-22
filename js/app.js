@@ -15,6 +15,7 @@ const SB_KEY = 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const unent = s => { s = String(s ?? ''); if (!/&[#a-z0-9]+;/i.test(s)) return s; const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };   // 책 소개의 &middot; &lsquo; 같은 기호 코드를 글자로 (textarea라 스크립트는 실행되지 않아요)
 const tossRet = (() => { const q = new URLSearchParams(location.search); const t = q.get('toss'); if (!t) return null;
   const r = { t, paymentKey: q.get('paymentKey'), orderId: q.get('orderId'), amount: +q.get('amount'), code: q.get('code'), message: q.get('message') };
   history.replaceState(null, '', location.pathname + '#home'); return r; })();
@@ -207,7 +208,7 @@ async function lookup(isbn){
   const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
   for (const h of hits) for (const [k, v] of Object.entries(h)) if (k !== 'src' && empty(book[k]) && !empty(v)) book[k] = v;
   const sj = hits.find(h => h.src === '국립중앙도서관'); if (sj?.pages) book.pages = sj.pages;
-  if (book.desc) book.desc = String(book.desc).replace(/<[^>]*>/g, '');
+  if (book.desc) book.desc = unent(String(book.desc).replace(/<[^>]*>/g, ''));
   return { book, kerr };
 }
 
@@ -1361,7 +1362,7 @@ function renderResult(){
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
   const fact = (k, v) => `<div><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<b class="na">정보 없음</b>'}</div>`;
   const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
-  const desc = String(b.desc || '').trim(), descLong = desc.length > 140;   // 긴 소개는 5줄까지 보여 주고 '더보기'로 펼쳐요
+  const desc = unent(b.desc || '').trim(), descLong = desc.length > 140;   // 긴 소개는 5줄까지 보여 주고 '더보기'로 펼쳐요
   const q = encodeURIComponent(b.isbn);
   $('res').innerHTML = `
     ${b.gone ? `<div class="tag wishg">떠나보낸 책 · ${esc(GONE_WHY[b.gone.why] || '')} · ${mdShort(b.gone.at)}</div>`
@@ -1716,7 +1717,7 @@ function cardMore(s, bk){
   const more = () => {
     if (s.querySelector('.qs-more-info')) return;
     s.querySelector('.qs-grab')?.classList.add('on');
-    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${bk.desc ? `<h2>책 소개</h2><p class="qs-desc">${esc(bk.desc)}</p>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
+    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${bk.desc ? `<h2>책 소개</h2><p class="qs-desc">${esc(unent(bk.desc))}</p>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
     requestAnimationFrame(() => s.scrollTo({ top: s.querySelector('.qs-more-info').offsetTop - 24, behavior: 'smooth' }));
   };
   s.addEventListener('touchstart', e => { y0 = s.scrollTop <= 0 && !e.target.closest('.b3') ? e.touches[0].clientY : null; }, { passive: true });
@@ -4753,7 +4754,7 @@ $('saseoRows').addEventListener('click', async e => {
   const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
   const own = b.isbn && findBook(b.isbn), cv = t.querySelector('.cover') || t; holdRow(t.closest('.pop-row'), 15000);
   if (own) return pullBook(cv, own);
-  if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
+  if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(unent(b.desc) || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   pullBook(cv, book, previewSheet);
   try { const { book: full } = await lookup(b.isbn); if (full) for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'own', 'desc', 'title', 'authors'].includes(k)) book[k] ??= v; if (!book.desc && full?.desc) book.desc = full.desc; } catch {}
