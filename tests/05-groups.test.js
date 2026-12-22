@@ -13,7 +13,7 @@ describe('모임·수업', () => {
     const E = H.env();
     const T = await E.open({ user: 'u-t', nick: '김선생', hash: '#groups', local: { library: LIB }, wait: 2000 });
     await T.click('.gempty a.sbtn'); await T.waitForTimeout(400);
-    await T.fill('#gcName', '겨울방학 독서 교실'); await T.click('#gcGo'); await T.waitForTimeout(1200);
+    await T.click('#gcBook'); await T.click('[data-gb="m0"]'); await T.waitForTimeout(300); await T.fill('#gcName', '겨울방학 독서 교실'); await T.click('#gcGo'); await T.waitForTimeout(1200);
     assert.equal(E.DB.groups.length, 1); assert.equal(E.DB.groups[0].name, '겨울방학 독서 교실');
     const code = (await T.textContent('.gcodebig')).trim();
     assert.equal(code, E.DB.groups[0].code);
