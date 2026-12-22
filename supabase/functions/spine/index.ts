@@ -44,7 +44,7 @@ async function lookup(isbn: string, debug = false){
   const it = items(d).find(x => isbnOf(x) === isbn);
   const id = it ? idOf(it) : '';
   if (!id) return { isbn, item_id: null, side_ar: null, has_back: false };
-  let [side, back] = await Promise.all([realImg(`${IMG}${id}/SIDE/XL`), realImg(`${IMG}${id}/BACK/XL`)]);
+  let [side, back, front] = await Promise.all([realImg(`${IMG}${id}/SIDE/XL`), realImg(`${IMG}${id}/BACK/XL`), realImg(`${IMG}${id}/XL`)]);
   if (side && side[0] / side[1] > .35) side = null;
   let sid = id;
   if (!side && it.title){   // 이 판에 책등이 없으면: 같은 제목 · 같은 지은이의 다른 판에서 (최대 3개)
@@ -53,10 +53,10 @@ async function lookup(isbn: string, debug = false){
     try {
       const r2 = await fetch(`https://apis.yes24.com/v1/goods/itemList?query=${encodeURIComponent(String(it.title).split(/[(:]/)[0].trim())}`, { headers: { 'X-Api-Key': KEY }, signal: AbortSignal.timeout(8000) });
       const alt = items(await r2.json().catch(() => null)).filter(x => idOf(x) && idOf(x) !== id && norm(x.title).startsWith(norm(String(it.title).split(/[(:]/)[0])) && (!au || String(x.author || '').includes(au))).slice(0, 3);
-      for (const x of alt){ const sd = await realImg(`${IMG}${idOf(x)}/SIDE/XL`); if (sd && sd[0] / sd[1] <= .35){ side = sd; sid = idOf(x); break; } }
+      for (const x of alt){ const sd = await realImg(`${IMG}${idOf(x)}/SIDE/XL`); if (sd && sd[0] / sd[1] <= .35){ side = sd; sid = idOf(x); back = await realImg(`${IMG}${sid}/BACK/XL`); break; } }   // 뒷표지도 그 판으로
     } catch { /* 다른 판 찾기는 실패해도 괜찮아요 */ }
   }
-  return { isbn, item_id: id, side_id: sid !== id ? sid : null, side_ar: side ? Math.round(side[0] / side[1] * 1000) / 1000 : null, has_back: !!back };
+  return { isbn, item_id: id, side_id: sid !== id ? sid : null, side_ar: side ? Math.round(side[0] / side[1] * 1000) / 1000 : null, has_back: !!back, front_ok: !!front };
 }
 
 Deno.serve(async (req: Request) => {

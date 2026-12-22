@@ -1434,3 +1434,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .b3-top{background:repeating-linear-gradient(0deg,#F7F2E7 0 2px,#E6DECD 2px 3px)}
 .b3-flat{align-self:center;min-height:44px;padding:0 20px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700}
 .qs-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qs-two .sbtn{min-height:48px;white-space:nowrap}
+/* 카드: 위로 올리면 책 소개 · 독후감, 표지 그 자리에서 돌리기 */
+.qs-grab{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:-12px 0 8px;padding:0;border:0;background:none;color:var(--faint);font:inherit;font-size:12px}
+.qs-grab i{width:40px;height:4px;border-radius:2px;background:var(--line)}
+.qs-grab.on span{display:none}
+.qs-cv.spin{overflow:visible}
+.b3-card{min-height:0;width:100%;height:100%;perspective:600px;touch-action:pan-y}
+.qs-more-info{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.qs-more-info h2{margin:0 0 8px;font-size:18px;font-weight:800}
+.qs-desc{margin:0 0 24px;font-size:15px;line-height:1.7;color:var(--ink);white-space:pre-line}
+.qs-more-info .brv-item{width:100%}
