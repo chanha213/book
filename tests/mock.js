@@ -269,7 +269,7 @@ const MOCK = () => {
       async signInWithPassword({ email }){ const id = 'u-' + email.split('@')[0]; const sess = { user: { id, email, app_metadata: { provider: 'email' }, user_metadata: {} } }; localStorage.setItem('__sess', JSON.stringify(sess)); cb('SIGNED_IN', sess); return { data: { session: sess }, error: null }; },
       async signOut(){ localStorage.removeItem('__sess'); cb('SIGNED_OUT', null); return {}; } },
     from: q,
-    rpc: (fn, args) => window.__rpc(fn, args || {}, uid()),
+    rpc: (fn, args) => { const p = window.__rpc(fn, args || {}, uid()); return { then: (a, b) => p.then(a, b) }; },   // 진짜 supabase-js처럼 .then만 있어요 (.catch를 바로 쓰면 오류)
     storage: { from: () => ({ upload: async (path) => { (window.__ups ||= []).push(path); localStorage.setItem('__ups', JSON.stringify(window.__ups)); return { error: null }; }, remove: async () => ({}) }) } }) };
 };
 

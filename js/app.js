@@ -1997,7 +1997,7 @@ $('copyCode').addEventListener('click', async () => {
   $('copyCode').textContent = '복사됨'; setTimeout(() => $('copyCode').textContent = '복사', 1600);
 });
 async function shareInvite(viaKakao, go = ''){   // go: 'rwrite'면 링크를 열자마자 독후감 쓰기 화면
-  if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
+  if (sbUser && !inviteTok){ const r = await Promise.resolve(sb.rpc('my_invite_token')).catch(() => ({})); if (r?.data) inviteTok = r.data; }
   const url = sbUser ? (inviteQS() ? shareLink(inviteQS(), go) : location.origin + '/' + (go ? '#' + go : '')) : go ? location.origin + '/#' + go : await inviteURL();
   const nick = profile?.nick || '독서가';
   const text = go === 'rwrite' ? `${nick}님이 꽂다에서 독후감 같이 쓰자고 초대했어요. 링크를 열면 바로 독후감 쓰기 화면이 열려요. 들어오면 ${nick}님과 친구가 되고, 전체 공개로 ${RV_RW.min_chars}자 넘게 쓰면 ${ptN(RV_RW.points)}도 받아요.`
@@ -3126,7 +3126,7 @@ async function onAuth(session){
   if (sbUser?.id === u.id) return;
   sbUser = u; gmOpen = null;
   const pendingCreator = store.get('creatorInvitePending', '');
-  if (pendingCreator){ const { data: claimed, error: claimErr } = await sb.rpc('creator_invite_claim', { p_token: pendingCreator }).catch(e => ({ error: e }));
+  if (pendingCreator){ const { data: claimed, error: claimErr } = await Promise.resolve(sb.rpc('creator_invite_claim', { p_token: pendingCreator })).catch(e => ({ error: e }));
     if (!claimErr || !/fetch|network/i.test(claimErr.message || '')){ store.set('creatorInvitePending', ''); if (claimErr || claimed === false) toast('초대 혜택을 적용하지 못했어요. 링크가 잘못됐거나, 이미 다른 링크로 가입했거나, 초대 한도가 끝났을 수 있어요.'); } }
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
   if (error){ toast('프로필을 불러오지 못했어요: ' + error.message); return; }
@@ -3158,7 +3158,7 @@ let tossDone = false;
 async function tossReturn(){   // 토스 결제창에서 돌아왔을 때: 서버가 결제를 승인해요
   if (!tossRet || tossDone || !sbUser) return; tossDone = true;
   if (tossRet.t !== 'ok'){
-    if (tossRet.orderId) await sb.rpc('abandon_order', { p_order: tossRet.orderId }).catch(() => {});
+    if (tossRet.orderId) await Promise.resolve(sb.rpc('abandon_order', { p_order: tossRet.orderId })).catch(() => {});
     toast(tossRet.code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요' : '결제하지 못했어요: ' + (tossRet.message || tossRet.code || '')); location.hash = 'market'; return;
   }
   toast('결제를 확인하는 중…');
@@ -4639,7 +4639,7 @@ $('coFoot').addEventListener('click', async e => {
     await tossW.setAmount({ currency: 'KRW', value: od.amount });   // 금액은 서버가 정한 값으로
     await tossW.requestPayment({ orderId: od.order_id, orderName: od.order_name, successUrl: back + '?toss=ok', failUrl: back + '?toss=fail', customerName: profile?.nick || undefined });
   } catch (e){   // 결제창을 닫았거나 실패하면 주문을 풀어요
-    await sb.rpc('abandon_order', { p_order: od.order_id }).catch(() => {});
+    await Promise.resolve(sb.rpc('abandon_order', { p_order: od.order_id })).catch(() => {});
     b.disabled = false; b.textContent = '다시 결제하기';
     toast(e?.code === 'USER_CANCEL' ? '결제를 취소했어요' : '결제하지 못했어요: ' + (e?.message || ''));
   }
@@ -4788,6 +4788,9 @@ async function loadGroup(gid, force){
   const cur = grp.d[gid];
   if (cur?.loading || (!force && cur && Date.now() - cur.at < 20e3)) return;
   (grp.d[gid] ||= {}).loading = true;
+  try { await loadGroupNow(g, gid); } catch (e){ console.warn('모임 불러오기', e); grp.d[gid] = { ...(cur || {}), loading: false, at: cur?.at || 0, err: true }; if (grp.sel === gid && view === 'groups') loadFail($('grpBody'), e); }
+}
+async function loadGroupNow(g, gid){
   const lead = isLead(g);
   const [as, mem, nud] = await Promise.all([
     sb.from('assignments').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(20),
@@ -4813,7 +4816,7 @@ async function loadGroup(gid, force){
     const r = await sb.from('reading_logs').select('*').eq('group_id', gid).order('submitted_at', { ascending: false });
     logs = r.data || [];
   }
-  const gr = g.kind === 'class' ? await sb.rpc('grad_status', { p_group: gid }).catch(() => ({})) : {};
+  const gr = g.kind === 'class' ? await Promise.resolve(sb.rpc('grad_status', { p_group: gid })).catch(() => ({})) : {};
   grp.d[gid] = { at: Date.now(), assigns, members, allProg: prog, allQs: qs, votes, reps, logs, nudges: nud.data || [], lead, grad: gr?.error ? null : gr?.data || null };
   gPick(grp.d[gid], (grp.asel ||= store.get('grpAsel', {}))[gid]);
   if (grp.sel === gid && ['groups', 'gq', 'gcorr', 'glog', 'gassign'].includes(view)) route();
@@ -6732,7 +6735,7 @@ $('gameBody').addEventListener('click', async e => {
   const c = e.target.closest('[data-gmclaim]'); if (c) return gmClaimSheet(c.dataset.gmclaim);
   const g = e.target.closest('[data-gmgo]'); if (g){ if (g.dataset.gmgo === 'login') store.set('browse', false); location.hash = g.dataset.gmgo; return; }
   if (e.target.closest('#gmShare') || e.target.closest('#gmBrag')){
-    if (sbUser && !inviteTok){ const r = await sb.rpc('my_invite_token').catch(() => ({})); if (r?.data) inviteTok = r.data; }
+    if (sbUser && !inviteTok){ const r = await Promise.resolve(sb.rpc('my_invite_token')).catch(() => ({})); if (r?.data) inviteTok = r.data; }
     const u = sbUser && inviteQS() ? shareLink(inviteQS(), 'game') : `${location.origin}/#game`;
     // 친구 초대와 같은 방식: 제목 + 문장 + 링크만
     const brag = e.target.closest('#gmBrag'), nick = profile?.nick || '독서가';
