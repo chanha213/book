@@ -39,7 +39,10 @@ describe('홈 추천 책 줄', () => {
     await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });
     for (let i = 0; i < 5; i++){ await p.click('[data-tour="next"]'); await p.waitForTimeout(150); }
     assert.match(await p.locator('.tour-card').innerText(), /마이/);
-    await p.click('[data-tour="next"]'); await p.waitForTimeout(200);
+    await p.click('[data-tour="next"]'); await p.waitForTimeout(150);   // 마지막: 폰 홈 화면에 추가하기 (이 기기에 맞는 순서)
+    assert.match(await p.locator('.tour-card').innerText(), /홈 화면/);
+    assert.ok(await p.locator('.tour-steps li').count() >= 3, '홈 화면에 추가하는 순서가 안 보여요');
+    await p.click('[data-tour="skip"]'); await p.waitForTimeout(200);
     assert.equal(await p.locator('#tourBox').count(), 0, '안내가 닫히지 않았어요');
     await p.reload(); await p.waitForTimeout(2000);
     assert.equal(await p.locator('#tourBox').count(), 0, '안내가 다시 나왔어요');
