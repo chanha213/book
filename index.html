@@ -35,12 +35,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=3d62dc9801">
-<link rel="stylesheet" href="css/dark.css?v=3e519671ad">
-<link rel="stylesheet" href="css/themes.css?v=adc14d97c4">
+<link rel="stylesheet" href="css/app.css?v=8f756d8b93">
+<link rel="stylesheet" href="css/dark.css?v=78ea5b9341">
+<link rel="stylesheet" href="css/themes.css?v=32df6f701b">
 <script>/* 화면 테마: 화면을 그리기 전에 정해요 (깜빡임 방지) · 테마 목록은 app.js THEMES와 같아요 */(function(){try{var T={light:['#F3F6F9'],paper:['#F4EEE4'],forest:['#EFF4F0'],blossom:['#FBF4F5'],dark:['#0F1318',1],night:['#14110D',1]};var t=JSON.parse(localStorage.getItem('theme'))||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var x=T[t]||T.light,h=document.documentElement;if(x[1])h.classList.add('dark');if(t!=='light'&&t!=='dark'&&T[t])h.classList.add('t-'+t);document.querySelector('meta[name=theme-color]').content=x[0];}catch(e){}})();</script>
 </head>
 <body>
+<!-- 시작 화면: 앱을 열 때 잠깐 (누르면 바로 닫혀요) -->
+<div id="boot" class="boot" role="presentation"><div class="boot-in">
+  <span class="boot-mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg></span>
+  <p class="boot-q">오늘의 나를 만든 것은<br>우리 마을 도서관이었다.<br>하버드 졸업장보다 소중한 것은<br>독서하는 습관이다.</p>
+  <p class="boot-by">빌 게이츠</p>
+</div><p class="boot-brand">꽂다</p></div>
 <div class="app">
 
 <!-- 00 로그인 -->
@@ -526,6 +532,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=eb2d496d50-hintfix"></script>
+<script src="js/app.js?v=05b68ab77e-hintfix"></script>
 </body>
 </html>

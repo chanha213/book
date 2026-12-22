@@ -1053,6 +1053,11 @@ html.dark .theme-grid button{border:1px solid var(--line);background:var(--card)
 html.dark .theme-grid button[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 html.dark .theme-grid .tp{box-shadow:inset 0 0 0 1px rgba(0,0,0,0.26)}
 html.dark .theme-grid .tn small{color:var(--mute)}
+html.dark .boot{background:var(--bg)}
+html.dark .boot-mark{background:var(--acc)}
+html.dark .boot-q{color:var(--ink)}
+html.dark .boot-by{color:var(--mute)}
+html.dark .boot-brand{color:var(--acc)}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}

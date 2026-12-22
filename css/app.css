@@ -1470,3 +1470,14 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .theme-grid .tp b{position:absolute;left:8px;bottom:8px;width:24px;height:8px;border-radius:4px}
 .theme-grid .tn{display:flex;flex-direction:column;padding:0 8px 8px;font-size:15px;font-weight:700;line-height:1.4}
 .theme-grid .tn small{font-size:12px;font-weight:400;color:var(--mute)}
+
+/* 시작 화면 */
+.boot{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .4s ease}
+.boot.off{opacity:0;pointer-events:none}
+.boot-in{max-width:340px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:bootIn .6s ease both}
+.boot-mark{width:56px;height:56px;border-radius:16px;background:var(--acc);display:flex;align-items:center;justify-content:center}
+.boot-q{margin:8px 0 0;font-size:18px;font-weight:700;line-height:1.6;letter-spacing:-.01em;color:var(--ink);word-break:keep-all}
+.boot-by{margin:0;font-size:14px;color:var(--mute)}
+.boot-brand{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 32px);left:0;right:0;margin:0;text-align:center;font-size:15px;font-weight:800;color:var(--acc)}
+@keyframes bootIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.boot-in{animation:none}}
