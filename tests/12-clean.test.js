@@ -47,7 +47,7 @@ describe('정리판', () => {
     const D = '긴 책 소개예요. '.repeat(30);
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [{ isbn: '9788998441074', title: '나는 소망한다 내게 금지된 것을', authors: ['양귀자'], status: 'want', pages: 367, addedAt: 1, own: true, desc: D }] } });
     await p.locator('#books [data-isbn]').first().click(); await p.waitForTimeout(500);
-    await p.getByText('책 정보 자세히 보기').first().click(); await p.waitForTimeout(700);
+    await p.getByText('책 정보 · 이 책의 독후감').first().click(); await p.waitForTimeout(700);
     const L = await p.$$eval('#res .facts, #res .libbanner', els => els.map(e => Math.round(e.getBoundingClientRect().left)));
     assert.ok(L.length >= 3 && L.every(x => x === L[0]), '왼쪽 시작선이 달라요: ' + L.join(','));
     const h1 = await p.$eval('#resDesc', e => e.getBoundingClientRect().height);

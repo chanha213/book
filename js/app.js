@@ -1602,6 +1602,30 @@ function qsStatHTML(b){
   const avg = rs.length ? (rs.reduce((a, x) => a + x, 0) / rs.length) : 0, n = others.length + (my && my.status === 'pub' ? 1 : 0);
   return `${avg ? `<span class="qs-star"><b>★ ${avg.toFixed(1)}</b><small>${rs.length}명</small></span>` : ''}<span class="qs-rv">${c?.loading && !c.list ? '독후감 불러오는 중…' : n ? `독후감 ${n}편` : '아직 독후감이 없어요'}</span>${my ? `<span class="qs-my">${my.status === 'draft' ? '내 독후감 쓰는 중' : '내 독후감 있어요'}</span>` : ''}`;
 }
+/* 표지 펼쳐 보기: 뒷표지 · 책등 · 앞표지를 한 장으로 (예스24 사진, 없으면 있는 것만) */
+async function jacketView(b, from){
+  if (!ART[b.isbn] && b.isbn) await loadArt([b.isbn]);
+  const a = ART[b.isbn] || {}, front = coverHi(b.cover || '') || (a.i ? `https://image.yes24.com/goods/${a.i}/XL` : '');
+  const parts = [a.b && ['back', artBack(a), '뒷표지'], a.ar && ['spine', artSide(a), '책등'], front && ['front', front, '앞표지']].filter(Boolean);
+  if (parts.length < 2) return toast('이 책은 뒷표지 · 책등 사진이 없어요');
+  const box = document.createElement('div'); box.id = 'jkBox'; box.className = 'jk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '표지 펼쳐 보기');
+  box.innerHTML = `<div class="jk-row">${parts.map(([k, u, lb]) => `<figure class="jk-${k}"><img src="${esc(u)}" alt="${lb}" referrerpolicy="no-referrer"></figure>`).join('')}</div><p class="jk-cap">${esc(b.title || '')} · ${parts.map(x => x[2]).join(' · ')}</p><button type="button" class="jk-x" aria-label="닫기">${'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
+  document.body.appendChild(box); history.pushState({ sheet: 1, jk: 1 }, '');
+  const close = () => { if (box.isConnected){ box.remove(); if (history.state?.jk) history.back(); } };
+  box.addEventListener('click', e => { if (e.target === box || e.target.closest('.jk-x')) close(); });
+  const row = box.querySelector('.jk-row'), ims = [...row.querySelectorAll('img')];
+  row.style.visibility = 'hidden';
+  await Promise.all(ims.map(im => im.decode().catch(() => {})));
+  const sum = ims.reduce((t, im) => t + (im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : .67), 0);
+  const H = Math.min(innerHeight * .62, 560, (Math.min(innerWidth, 900) - 32) / sum);   // 펼친 한 장이 화면 폭에 다 들어오게
+  ims.forEach(im => { im.style.height = H + 'px'; }); row.style.visibility = '';
+  const fr = box.querySelector('.jk-front'), sp = box.querySelector('.jk-spine'), bk = box.querySelector('.jk-back');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // 앞표지가 먼저 놓이고, 책등 → 뒷표지 순서로 왼쪽으로 접혀 있던 게 펼쳐져요
+  fr?.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  sp?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(-90deg)', offset: .35 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'backwards' });
+  bk?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(-90deg)', offset: .55 }, { transform: 'none' }], { duration: 820, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'backwards' });
+}
 /* 책장에서 책을 누르면: 책등을 살짝 들어 꺼낸 뒤, 돌려서 표지가 보이게 카드 자리로 옮겨요 */
 function pullBook(el, b){
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return bookSheet(b);
@@ -1630,7 +1654,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
   if (l && i.out) acts = l.return_claimed_at ? [['conf', '반납 확인', true]] : [['nudge', l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5 ? '알림 보냈어요 ✓' : '반납 알림', false, l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5], ['conf', '돌려받았어요', true]];
   else if (l) acts = l.return_claimed_at ? [['', '반납 확인 기다리는 중', false, true]] : [['ext', l.extend_weeks ? '연장 요청함 ✓' : '연장 요청', false, !!l.extend_weeks], ['ret', '돌려줬어요', true]];
   const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
-  sheet(`<div class="qs-hero"><div class="qs-cv">${cover({ ...bk, cover: coverHi(bk.cover || '') })}</div><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>
+  sheet(`<div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>
     ${l ? `<div class="qs-loan ${i.late ? 'late' : i.out ? 'out' : 'in'}"><span>${esc(i.who)}${i.due ? ' · ' + esc(i.due) : ''}</span><div>${acts.map(([k, lb, pri, dis]) => `<button data-qla="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${esc(lb)}</button>`).join('')}</div></div>` : ''}
     ${b ? `<div class="seg qs-st" role="radiogroup" aria-label="읽기 상태">${[['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']].map(([id, lb]) => `<button role="radio" aria-checked="${b.status === id}" data-qst="${id}">${lb}</button>`).join('')}</div>
     <div class="qs-acts"><button data-qa="write"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>독후감 쓰기</button><button data-qa="lend"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>빌려주기</button><button data-qa="sell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>중고로 팔기</button></div>
@@ -1640,6 +1664,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
     const la = e.target.closest('[data-qla]');
     if (la && l && !la.disabled){ const k = la.dataset.qla; if (!k) return; if (k === 'conf'){ closeSheet(); return returnSheet(l); } la.disabled = true; if (await loanAct(l, k)){ closeSheet(); renderLib(); } else la.disabled = false; return; }
     const qa = e.target.closest('[data-qa]'); if (!qa || !b) return;
+    if (qa.dataset.qa === 'jacket') return jacketView(bk, qa);
     closeSheet();
     if (qa.dataset.qa === 'info') return openResult(b, true);
     if (qa.dataset.qa === 'spine') return spineShoot(b);
@@ -5390,10 +5415,19 @@ $('res').addEventListener('click', e => {   // 책 소개 더보기 · 접기
 $('res').addEventListener('click', e => { if (e.target.closest('#doneWhen') && current){ const b = current; doneFixSheet([b], () => { if (current === b) renderResult(); }); } });
 
 /* ---------- 시트 ---------- */
-function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); init?.($('sheet')); }
-function closeSheet(){ $('veil').classList.remove('on'); }
-$('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-x]')) closeSheet(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function sheet(html, init){ $('sheet').innerHTML = html; $('veil').classList.add('on'); if (!history.state?.sheet) history.pushState({ sheet: 1 }, ''); init?.($('sheet')); }   // 뒤로 가기는 시트만 닫아요
+function closeSheet(byUser){
+  if (!$('veil').classList.contains('on')) return;
+  $('veil').classList.remove('on');
+  if (byUser && history.state?.sheet) history.back();   // 사용자가 닫으면 시트용 기록 한 칸도 되돌려요 (코드가 닫고 다른 화면으로 갈 때는 그대로)
+}
+addEventListener('popstate', () => {
+  $('jkBox')?.remove();
+  if (!history.state?.sheet){ if ($('veil').classList.contains('on')) $('veil').classList.remove('on'); }
+  else if (!$('veil').classList.contains('on')) history.back();   // 이미 닫힌 시트의 기록이면 한 칸 더 넘어가요
+});
+$('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-x]')) closeSheet(true); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(true); });
 
 /* ---------- 독서 목표 · 연속 출석 ----------
    앱을 연 날을 출석으로 세고, 7일 연속마다 '쉬는 날 책갈피'(하루 빠져도 연속 유지)를 1개 줘요(최대 2개).
