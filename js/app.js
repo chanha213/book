@@ -5965,7 +5965,7 @@ function installIntro(){
 /* 시작 화면: 2.8초쯤 보여 주고 사라져요 (누르면 바로, 자동 테스트에서는 바로) */
 { const bt = $('boot');
   if (bt){ const off = () => { if (!bt.isConnected || bt.classList.contains('off')) return; bt.classList.add('off'); setTimeout(() => bt.remove(), 450); };
-    bt.addEventListener('click', off); setTimeout(off, navigator.webdriver ? 0 : Math.max(0, 2800 - performance.now()));   // 명언을 읽을 만큼 (누르면 바로) } }
+    bt.addEventListener('click', off); setTimeout(off, navigator.webdriver ? 0 : Math.max(0, 2800 - performance.now())); } }   // 명언을 읽을 만큼 (누르면 바로)
 /* ---------- 처음 한 번만 보는 사용법 안내 (홈) ---------- */
 // [가리킬 곳(여러 개면 앞에서부터 처음 보이는 것), 제목, 설명]. 제목은 '무엇을 하면 되는지' 한 문장, 설명은 두 줄 안쪽
 const TOUR = [
