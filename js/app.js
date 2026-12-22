@@ -1579,10 +1579,11 @@ function renderLib(){
     <ol><li>책장 앞에서 바코드를 비춰요</li><li>꽂은 곳과 읽기 상태를 한 번에 골라요</li><li>친구를 부르면 서로의 책을 빌릴 수 있어요</li></ol>
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>「새 책 찾기」로 찾거나, 책 화면에서 「내 책이 아니에요 → 갖고 싶어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
+  $('v-library').classList.toggle('shelfmode', libMode === 'shelf');
   if (libMode === 'shelf'){
     const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id || ART[b.isbn]?.ar).length;
     $('books').innerHTML = ''   // 책등 진행 카드는 없앴어요 (책등 찍기는 책등이 없는 책의 카드에서)
-      + (() => { const sb = shelfByNow(lib); return `<div class="seg shelf-by" role="radiogroup" aria-label="책장 묶어 보기">${SHELF_BY.map(([k, l]) => `<button role="radio" aria-checked="${sb === k}" data-sby="${k}">${l}로</button>`).join('')}</div>` + shelfHTML(shown, { width: $('books').clientWidth, by: sb }); })();
+      + (() => { const on = store.get('shelfCls', false); return `<div class="shelf-bar"><span>${shown.length}권</span><button type="button" class="shelf-cls" data-scls aria-pressed="${on}">${on ? '분류 끄기' : '도서관 분류로 보기'}</button></div>` + shelfHTML(shown, { width: $('books').clientWidth, by: 'kdc', groups: on }); })();
     fillSpines($('books')); return;
   }
   $('books').innerHTML = libMode === 'grid'
@@ -1812,10 +1813,10 @@ $('filters').addEventListener('click', e => { const f = e.target.closest('[data-
 $('sortBtn').addEventListener('click', () => { libSort = libSort === 'recent' ? 'title' : 'recent'; renderLib(); });
 $('gridBtn').addEventListener('click', () => { libMode = 'grid'; store.set('libMode', libMode); renderLib(); });
 $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libMode', libMode); renderLib(); });
-$('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; store.set('libMode', libMode); renderLib(); });
+$('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; libGenre = ''; store.set('libMode', libMode); renderLib(); });   // 책장 보기에서는 장르 칩이 없어서 장르 거르기를 풀어요
 $('books').addEventListener('click', e => {
   if (e.target.closest('[data-spgo]')){ const todo = lib.filter(b => owns(b) && !b.spine?.id && !ART[b.isbn]?.ar && libIn(b, libFilter)); if (todo.length) spineShoot(todo[0], todo.slice(1).map(b => b.isbn)); return; }
-  const sb = e.target.closest('[data-sby]'); if (sb){ store.set('shelfBy', sb.dataset.sby); return renderLib(); }
+  if (e.target.closest('[data-scls]')){ store.set('shelfCls', !store.get('shelfCls', false)); return renderLib(); }
   const s = e.target.closest('[data-ssp]'); if (!s) return;
   const b = findBook(s.dataset.ssp); if (b) pullBook(s, b);
 });
@@ -3307,14 +3308,19 @@ function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 �
 }
 /* 책장 묶어 보기: 장르 · 꽂은 곳 · 읽기 상태 (고른 것은 기억해요. 처음엔 꽂은 곳을 넣은 책이 절반 미만이면 장르로) */
 const SHELF_BY = [['genre', '장르'], ['shelf', '꽂은 곳'], ['status', '읽기 상태']];
+/* 도서관 분류(KDC) 10개: ISBN 부가기호 셋째 자리가 KDC 대분류예요. 없으면 장르로 짐작해요 */
+const KDC10 = ['총류', '철학', '종교', '사회과학', '자연과학', '기술과학', '예술', '언어', '문학', '역사'];
+const G2K = { 총류: 0, 인문: 1, 종교: 2, '경제·경영': 3, 교육: 3, 사회: 3, 과학: 4, '기술·실용': 5, 예술: 6, 언어: 7, 시: 8, 에세이: 8, 한국문학: 8, 외국문학: 8, 여행: 9, 역사: 9 };
+const kdcOf = b => { const a = String(b.addCode || '').replace(/\D/g, ''); if (a.length === 5) return +a[2]; const g = G2K[b.genre]; return g ?? -1; };
 const shelfByNow = books => { const v = store.get('shelfBy', ''); if (v) return v; const mine = books.filter(owns); return mine.filter(b => b.shelf).length * 2 >= mine.length && mine.length ? 'shelf' : 'genre'; };
-const shelfKey = (b, by) => !owns(b) && by !== 'status' ? '갖고 싶은 책'
+const shelfKey = (b, by) => by === 'kdc' ? (kdcOf(b) >= 0 ? `${kdcOf(b)}00 ${KDC10[kdcOf(b)]}` : '분류 미정')
+  : !owns(b) && by !== 'status' ? '갖고 싶은 책'
   : by === 'genre' ? (b.genre || '기타') : by === 'status' ? ({ reading: '읽는 중', done: '다 읽음', want: '읽고 싶음' }[b.status] || '읽고 싶음') : (b.shelf || '꽂은 곳 미정');
 function shelfHTML(books, { own, groups = true, width, by = 'shelf' } = {}){
   const map = new Map();
   for (const b of books){ const k = groups ? shelfKey(b, by) : ''; if (!map.has(k)) map.set(k, []); map.get(k).push(b); }
-  const LAST = ['기타', '꽂은 곳 미정', '갖고 싶은 책'], ORDER = { '읽는 중': 0, '다 읽음': 1, '읽고 싶음': 2 };
-  const by2 = new Map([...map].sort(([a, x], [b, y]) => by === 'status' ? (ORDER[a] ?? 9) - (ORDER[b] ?? 9) : (LAST.indexOf(a) - LAST.indexOf(b)) || (by === 'genre' ? y.length - x.length : 0)));
+  const LAST = ['기타', '꽂은 곳 미정', '갖고 싶은 책', '분류 미정'], ORDER = { '읽는 중': 0, '다 읽음': 1, '읽고 싶음': 2 };
+  const by2 = new Map([...map].sort(([a, x], [b, y]) => by === 'kdc' ? (a === '분류 미정') - (b === '분류 미정') || a.localeCompare(b) : by === 'status' ? (ORDER[a] ?? 9) - (ORDER[b] ?? 9) : (LAST.indexOf(a) - LAST.indexOf(b)) || (by === 'genre' ? y.length - x.length : 0)));
   const avail = Math.max(200, (width || 342) - 34), GAP = 2;   // 카드 안쪽 16 · 16 + 선 1 · 1
   return `<div class="shelfv">${[...by2].map(([k, bs]) => {
     const rows = [[]]; let used = 0;
@@ -3833,7 +3839,7 @@ async function renderFShelf(){
     $('fsTabs').innerHTML = [['all', `서재 ${books.length || ''}`], ['rv', `독후감 ${posts.length || ''}`], ['shelf', '책장'], ['avail', '빌릴 수 있는 책']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l.trim()}</button>`).join('');
     if (fsTab === 'rv'){ $('fsGrid').innerHTML = `<div class="rv-feed fs-rv" style="grid-column:1/-1">${posts.length ? posts.map(rvItemHTML).join('') : '<div class="mk-empty">볼 수 있는 독후감이 아직 없어요</div>'}</div>`; fillPhotos($('fsGrid')); return; }
     if (!friend && !books.length){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">친구가 되면 서재와 책장을 볼 수 있어요<br><button type="button" class="sbtn" data-fsadd style="margin-top:12px">친구 신청하기</button></div>`; return; }
-    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth, by: 'genre' }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
+    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth, by: 'kdc' }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
       const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];

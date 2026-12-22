@@ -1458,7 +1458,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qs-more-info h2{margin:0 0 8px;font-size:18px;font-weight:800}
 .qs-desc{margin:0 0 24px;font-size:15px;line-height:1.7;color:var(--ink);white-space:pre-line}
 .qs-more-info .brv-item{width:100%}
-.seg.shelf-by{margin:16px 0 0}
+
 .shelf-row .ssp{filter:drop-shadow(0 2px 3px rgba(14,22,33,.12))}
 
 /* 설정 · 화면 테마 고르기 (색은 index.html의 style=""에 직접 써서 테마가 바뀌어도 그대로 보여요) */
@@ -1493,3 +1493,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .scan-add{position:relative;z-index:3;align-self:center;min-height:40px;margin:0 0 12px;padding:0 16px 0 36px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(14,22,33,.55);color:#fff;font:inherit;font-size:13px;font-weight:700}
 .scan-add::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid #fff}
 .scan-add[aria-pressed=true]::before{background:#7CC4FF;border-color:#7CC4FF}
+
+/* 책장 보기: 장르 칩 · 권수 줄 대신 한 줄 (위 공간 줄이기) */
+.shelfmode #genreChips,.shelfmode .meta{display:none}
+.shelf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 0}
+.shelf-bar>span{font-size:14px;color:var(--mute)}
+.shelf-cls{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700}
+.shelf-cls[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
