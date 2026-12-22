@@ -104,4 +104,18 @@ describe('내 서재', () => {
     assert.equal(b.shelf, '거실 책장 · 2단'); assert.equal(b.status, 'done');
     assert.deepEqual(E.errors, []);
   });
+  it('스캔: 「꽂지 않고 찾아보기만」으로 바꾸면 비춰도 서재에 넣지 않고 책 카드만 보여요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB } });
+    const inLib = isbn => p.evaluate(i => JSON.parse(localStorage.library).some(b => b.isbn === i), isbn);
+    await p.click('#scanAddT'); await p.waitForTimeout(200);
+    assert.equal(await p.getAttribute('#scanAddT', 'aria-pressed'), 'false');
+    await p.click('#isbnBtn'); await p.waitForTimeout(300);
+    await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#sheet [data-pv="wish"]', { timeout: 8000 });
+    assert.ok(!(await inLib('9788936434120')), '찾아보기만인데 서재에 들어갔어요');
+    await p.click('[data-pv="wish"]'); await p.waitForTimeout(300);
+    assert.ok(await inLib('9788936434120'), '카드에서 담기가 안 돼요');
+    assert.deepEqual(E.errors, []);
+  });
 });

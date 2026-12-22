@@ -1488,3 +1488,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qs-grab{min-height:40px;justify-content:center}
 
 .gkinds .gk-race{grid-column:1/-1}
+
+/* 스캔: 바로 꽂기 · 찾아보기만 */
+.scan-add{position:relative;z-index:3;align-self:center;min-height:40px;margin:0 0 12px;padding:0 16px 0 36px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(14,22,33,.55);color:#fff;font:inherit;font-size:13px;font-weight:700}
+.scan-add::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid #fff}
+.scan-add[aria-pressed=true]::before{background:#7CC4FF;border-color:#7CC4FF}

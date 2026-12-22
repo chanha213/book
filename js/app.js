@@ -1221,9 +1221,21 @@ async function showCands(q, ocrLines, multi){
 async function handle(raw){
   const isbn = normalize(raw);
   if (!isbn){ pill(/^\d{8,13}$/.test(String(raw).trim()) ? '책 바코드가 아니에요 · 가격표 바코드 같아요. 978이나 979로 시작하는 바코드를 비춰 주세요' : `책 바코드가 아니에요 (${raw}). 978이나 979로 시작하는 바코드를 비춰 주세요`, 'err'); return; }
+  if (view === 'scan' && !scanAdd && ($('veil').classList.contains('on') || (scanPeek.isbn === isbn && Date.now() - scanPeek.at < 6000))) return;   // 찾아보기만: 카드가 열려 있거나 방금 본 책이면 다시 안 열어요
   if (busy) return; busy = true;
   if (navigator.vibrate) navigator.vibrate(60);
   const gone = findBook(isbn)?.gone ? findBook(isbn) : null, cont = view === 'scan';
+  if (cont && !scanAdd){   // 「꽂지 않고 찾아보기」: 서재에 넣지 않고 책 카드만 보여 줘요 (카드에서 원하면 꽂기)
+    scanPeek = { isbn, at: Date.now() };
+    const mine = findBook(isbn);
+    if (mine && !mine.gone){ busy = false; pill('이미 서재에 있는 책이에요', 'ok'); return bookSheet(mine); }
+    pill(`ISBN ${isbn} · 책 정보를 찾는 중…`, 'busy');
+    try { const { book } = await lookup(isbn); busy = false;
+      if (!book) return pill(`ISBN ${isbn} 책을 찾지 못했어요. 아래 '직접 검색'에서 제목으로 찾아 주세요`, 'err');
+      pill('찾았어요 · 꽂지 않고 보여 드려요', 'ok'); scanPeek.at = Date.now();
+      return previewSheet({ ...book, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') });
+    } catch { busy = false; return pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); }
+  }
   if (gone){ delete gone.gone; gone.own = true; if (cont){ scanCard = { book: gone, owned: false, added: false }; shelveScanned(scanCard); pill('다시 꽂았어요 · 읽은 기록은 그대로예요', 'ok'); drawScanCard(); busy = false; return; } saveLib(); openResult(gone, true); toast('다시 서재에 꽂았어요'); return; }
   const owned = findBook(isbn);   // 스캔 화면에서는 카메라를 켠 채로 아래 카드에 보여줘요(연속 스캔)
   if (cont && scanCard?.book.isbn === isbn){ busy = false; return; }
@@ -1240,7 +1252,10 @@ async function handle(raw){
 }
 
 /* 연속 스캔: 비추면 바로 서재에 꽂혀요. 카메라는 계속 켜져 있고, 읽기 상태와 위치는 「꽂은 책 정리」에서 한 번에 정해요 */
-let scanCard = null, scanSess = 0, scanBatch = [];
+let scanCard = null, scanSess = 0, scanBatch = [], scanAdd = store.get('scanAdd', true), scanPeek = { isbn: '', at: 0 };
+function drawScanAdd(){ const b = $('scanAddT'); if (!b) return; b.setAttribute('aria-pressed', scanAdd); b.textContent = scanAdd ? '비추면 바로 꽂아요' : '꽂지 않고 찾아보기만'; }
+$('scanAddT')?.addEventListener('click', () => { scanAdd = !scanAdd; store.set('scanAdd', scanAdd); drawScanAdd(); toast(scanAdd ? '이제 비추면 바로 서재에 꽂혀요' : '이제 비춰도 꽂지 않아요 · 책 카드에서 원하면 꽂아요'); });
+drawScanAdd();
 function shelveScanned(c){
   const b = c.book; b.addedAt = Date.now(); b.touched = Date.now();
   lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib();
