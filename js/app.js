@@ -915,7 +915,7 @@ async function startCam(){
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){ pill('이 브라우저에서는 카메라를 쓸 수 없어요. 앨범이나 ISBN 입력을 써주세요.', 'err'); camNoSheet('none'); return; }
   pill('카메라를 켜는 중…', 'busy');
   await nativeReady;
-  if (!native && !window.ZXing){ pill('인식기를 불러오지 못했어요. 새로고침 해주세요.', 'err'); camNoSheet('fail'); return; }
+  if (!native && !window.ZXing){ pill('인식기를 불러오지 못했어요. 새로고침 해주세요.', 'err'); return; }
   try {
     stream = await openCamera();
     if (view !== 'scan'){ stream.getTracks().forEach(t => t.stop()); stream = null; return; }
@@ -927,7 +927,7 @@ async function startCam(){
     await tuneCamera(); engineLabel(); tick();
   } catch (e){
     pill(e?.name === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 브라우저 설정에서 카메라를 허용해주세요.' : '카메라를 켤 수 없어요. 앨범이나 ISBN 입력을 써주세요.', 'err');
-    camNoSheet(e?.name === 'NotAllowedError' ? 'denied' : 'fail');
+    if (e?.name === 'NotAllowedError') camNoSheet('denied');
   }
 }
 function camNoSheet(kind){   // 카메라를 못 쓸 때: 막히지 않게 바로 다른 길로
@@ -1555,7 +1555,7 @@ function renderLib(){
     <a class="sbtn fl-go" href="#scan">바코드로 첫 책 꽂기</a><button class="fl-link" type="button" id="libFindT" style="width:100%">제목이나 ISBN으로 찾을게요</button></div>`; return; }
   if (!shown.length){ $('books').innerHTML = `<div class="lib-grid"><div class="empty">${libFilter === 'wish' ? '갖고 싶은 책이 없어요<br><small>「새 책 찾기」로 찾거나, 책 화면에서 「내 책이 아니에요 → 갖고 싶어요」를 고르면 여기에 모여요</small>' : libFilter === 'gone' ? '떠나보낸 책이 없어요' : q ? `'${esc(q)}'에 맞는 책이 서재에 없어요` : '이 조건에 맞는 책이 없어요'}<br>${q ? `<button type="button" class="sbtn" id="libFindQ" style="margin-top:10px">'${esc(q)}' 새 책 찾아 꽂기</button>` : '<a href="#scan">바코드로 꽂기</a>'}</div></div>`; return; }
   if (libMode === 'shelf'){
-    const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id).length;
+    const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id || ART[b.isbn]?.ar).length;
     $('books').innerHTML = (mineSh.length ? `<div class="sp-prog"><div class="sp-prog-tx"><b>${nPh ? `책등 사진 ${nPh} / ${mineSh.length}권` : '책등을 찍으면 진짜 내 책장이 돼요'}</b><small>${nPh < mineSh.length ? '한 권씩 이어서 찍을 수 있어요' : '모든 책등을 꽂았어요'}</small><span class="sp-bar2"><i style="width:${Math.round(nPh / mineSh.length * 100)}%"></i></span></div>${nPh < mineSh.length ? '<button type="button" class="sp-go" data-spgo>이어서 찍기</button>' : ''}</div>` : '')
       + shelfHTML(shown, { width: $('books').clientWidth });
     fillSpines($('books')); return;
@@ -3121,6 +3121,9 @@ function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 �
     if (w > 90){ w = 90; hh = w / ar; } if (w < 8){ w = 8; hh = Math.min(240, w / ar); }
     return { w: Math.round(w), html: `<button class="ssp photo" data-ssp="${esc(b.isbn)}" style="height:${Math.round(hh)}px;width:${(Math.round(w * 10) / 10)}px" aria-label="${esc(b.title)}"><img data-spid="${esc(b.spine.id)}" data-own="${esc(own)}" alt=""></button>` };
   }
+  const ya = ART[b.isbn];
+  if (ya?.ar){ const w = Math.max(10, Math.min(70, H * ya.ar));   // 예스24 책등 (실제 두께 비율)
+    return { w: Math.round(w), html: `<button class="ssp photo yes" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${Math.round(w * 10) / 10}px" aria-label="${esc(b.title)}"><img src="${artSide(ya)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nophoto');this.remove()"></button>` }; }
   const [bg, ink] = palOf(b), pg = +b.pages || 0, hv = hashN(b.isbn + 'w');
   const w = pg ? Math.round(Math.max(24, Math.min(60, 18 + pg / 10))) : 30 + hv % 18;
   const au = authorsOf(b).split(/[,·]/)[0].trim().slice(0, 5);
@@ -3138,7 +3141,34 @@ function shelfHTML(books, { own, groups = true, width } = {}){
   }).join('')}</div>`;
 }
 const spineURL = (id, own) => own && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${own}/sp/${id}.jpg` : '';
+/* 예스24 책등 · 뒷표지 (supabase/53 · 함수 spine): ISBN → 상품 번호 · 책등 비율. 이 기기에 30일 기억해요 */
+let ART = store.get('art', {});
+const artSide = a => `https://image.yes24.com/goods/${a.i}/SIDE/XL`, artBack = a => `https://image.yes24.com/goods/${a.i}/BACK/XL`;
+async function loadArt(isbns){
+  const now = Date.now(), need = [...new Set(isbns)].filter(i => /^97[89]\d{10}$/.test(i) && !(ART[i] && now - ART[i].at < (ART[i].i ? 30 : 7) * 864e5));
+  if (!need.length || !sb) return false;
+  const put = r => { ART[r.isbn] = { i: r.item_id || '', ar: r.side_ar || 0, b: !!r.has_back, at: now }; };
+  const { data } = await sb.from('book_art').select('isbn,item_id,side_ar,has_back').in('isbn', need.slice(0, 200));
+  (data || []).forEach(put);
+  const left = need.filter(i => !(data || []).some(r => r.isbn === i));
+  if (sbUser) for (let k = 0; k < left.length && k < 60; k += 20){   // 처음 보는 책만 서버가 예스24에서 찾아요
+    try { const { data: d } = await sb.functions.invoke('spine?isbn=' + left.slice(k, k + 20).join(','), { method: 'GET' }); Object.values(d || {}).forEach(put); } catch {}
+  }
+  store.set('art', ART); return true;
+}
+function artSpines(root){   // 내 책등 사진이 없는 책은 예스24 책등으로 바꿔 끼워요
+  root.querySelectorAll('.ssp[data-ssp]:not(.photo)').forEach(bt => {
+    const a = ART[bt.dataset.ssp]; if (!a?.ar) return;
+    const H = parseFloat(bt.style.height) || 180, w = Math.max(10, Math.min(70, H * a.ar));
+    bt.className = 'ssp photo yes'; bt.style.background = ''; bt.style.width = Math.round(w * 10) / 10 + 'px';
+    bt.innerHTML = `<img src="${artSide(a)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+    bt.querySelector('img').onerror = () => { a.ar = 0; bt.classList.remove('photo', 'yes'); bt.classList.add('nophoto'); bt.innerHTML = ''; };
+  });
+}
 function fillSpines(root){
+  artSpines(root);
+  const isb = [...root.querySelectorAll('.ssp[data-ssp]:not(.photo)')].map(b => b.dataset.ssp);
+  if (isb.length) loadArt(isb).then(ch => { if (!ch || !root.isConnected) return; if (view === 'library' && libMode === 'shelf') renderLib(); else artSpines(root); });
   root.querySelectorAll('img[data-spid]').forEach(async im => {
     if (im.src) return;
     const u = await photoURL(im.dataset.spid) || spineURL(im.dataset.spid, im.dataset.own);
