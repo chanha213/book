@@ -1062,6 +1062,7 @@ html.dark .scan-add[aria-pressed=true]::before{background:#7CC4FF;border-color:#
 html.dark .shelf-bar>span{color:var(--mute)}
 html.dark .shelf-cls{border:1px solid var(--line);background:var(--card);color:var(--ink)}
 html.dark .shelf-cls[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#FFFFFF;color:#0E1621}
+html.dark .cover.spin3d{background:none!important;box-shadow:none!important}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}

@@ -1372,7 +1372,23 @@ function resBanners(b){
     <button class="libbanner buyb" id="toBuy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
       <span class="bt"><b>이 책 사기</b><small id="buyTxt">서점 새 책 · 꽂다 공식 중고</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
 }
-function renderResult(){
+/* 책 정보 화면 표지도: 앞 · 책등 · 뒤가 다 있으면 손으로 돌리고, 톡 누르면 크게 (카드와 같아요) */
+async function resSpin(b){
+  if (!b?.isbn) return;
+  if (!ART[b.isbn]) await loadArt([b.isbn]);
+  const a = ART[b.isbn]; if (!(a?.i && a.ar && a.b) || current !== b || view !== 'result') return;
+  const cv = $('res')?.querySelector('.cover'); if (!cv || cv.dataset.spin) return;
+  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = artFront(a);
+  try { await im.decode(); } catch { return; }
+  if (!cv.isConnected) return;
+  const rf = im.naturalWidth / im.naturalHeight || .67, H = cv.clientHeight || 280;
+  cv.dataset.spin = 1; cv.classList.add('spin3d'); cv.replaceChildren();
+  const stage = document.createElement('div'); stage.className = 'b3 b3-card'; cv.append(stage);
+  make3D(stage, [artBack(a), artSide(a), artFront(a)], rf, a.ar, rf, H, { auto: false, tilt: false, ry0: 18, onTap: () => jacketView(b) });
+  cv.insertAdjacentHTML('beforeend', '<span class="qs-open">밀어서 돌려 보기 · 누르면 크게</span>');
+}
+function renderResult(){ renderResult0(); setTimeout(() => resSpin(current).catch(() => {}), 0); }
+function renderResult0(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
   const fact = (k, v) => `<div><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<b class="na">정보 없음</b>'}</div>`;

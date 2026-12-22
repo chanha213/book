@@ -1500,3 +1500,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .shelf-bar>span{font-size:14px;color:var(--mute)}
 .shelf-cls{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700}
 .shelf-cls[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* 책 정보 화면의 돌아가는 표지 */
+.cover.spin3d{background:none!important;box-shadow:none!important;overflow:visible;position:relative}
+.cover.spin3d .qs-open{z-index:2}
