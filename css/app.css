@@ -1423,3 +1423,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .jk-row img{display:block;width:auto}
 .jk-cap{margin:0;text-align:center;color:#C9D2DC;font-size:13px}
 .jk-x{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;width:48px;height:48px;border:0;border-radius:24px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+/* 3D 책 */
+.b3{display:flex;justify-content:center;align-items:center;min-height:56vh;perspective:1200px;touch-action:none;cursor:grab;user-select:none}
+.b3[hidden],.jk-row[hidden]{display:none}
+.b3-book{position:relative;transform-style:preserve-3d}
+.b3-f{position:absolute;backface-visibility:hidden;overflow:hidden;background:#F4EFE4}
+.b3-f img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.b3-front{border-radius:0 3px 3px 0}.b3-back{border-radius:3px 0 0 3px}
+.b3-edge{background:repeating-linear-gradient(90deg,#F7F2E7 0 2px,#E6DECD 2px 3px)}
+.b3-top{background:repeating-linear-gradient(0deg,#F7F2E7 0 2px,#E6DECD 2px 3px)}
+.b3-flat{align-self:center;min-height:44px;padding:0 20px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700}

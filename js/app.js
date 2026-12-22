@@ -1619,12 +1619,49 @@ async function jacketView(b, from){
   const sum = ims.reduce((t, im) => t + (im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : .67), 0);
   const H = Math.min(innerHeight * .62, 560, (Math.min(innerWidth, 900) - 32) / sum);   // 펼친 한 장이 화면 폭에 다 들어오게
   ims.forEach(im => { im.style.height = H + 'px'; }); row.style.visibility = '';
+  if (parts.length === 3){   // 앞 · 책등 · 뒤가 다 있으면 360도로 돌려 봐요 (펼쳐 보기는 버튼으로)
+    const r = k => { const im = row.querySelector(`.jk-${k} img`); return im.naturalWidth / im.naturalHeight || .67; };
+    book3D(box, ims.map(im => im.src), r('back'), r('spine'), r('front'));
+    return;
+  }
   const fr = box.querySelector('.jk-front'), sp = box.querySelector('.jk-spine'), bk = box.querySelector('.jk-back');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   // 앞표지가 먼저 놓이고, 책등 → 뒷표지 순서로 왼쪽으로 접혀 있던 게 펼쳐져요
   fr?.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   sp?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(-90deg)', offset: .35 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'backwards' });
   bk?.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(-90deg)', offset: .55 }, { transform: 'none' }], { duration: 820, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'backwards' });
+}
+/* 3D 책: 손가락으로 좌우로 밀면 돌아가고, 가만두면 천천히 돌아요 */
+function book3D(box, [backU, spineU, frontU], rb, rs, rf){
+  const row = box.querySelector('.jk-row'); row.hidden = true;
+  const H = Math.min(innerHeight * .5, 440, (Math.min(innerWidth, 600) - 64) / Math.max(rf, rb) * .8), W = H * rf, T = Math.max(8, H * rs);
+  const face = (cls, w, h, tf, inner) => `<div class="b3-f ${cls}" style="width:${w}px;height:${h}px;left:${(W - w) / 2}px;top:${(H - h) / 2}px;transform:${tf}">${inner}</div>`;
+  const img = u => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" draggable="false">`;
+  const stage = document.createElement('div'); stage.className = 'b3';
+  stage.innerHTML = `<div class="b3-book" style="width:${W}px;height:${H}px">${
+    face('b3-front', W, H, `translateZ(${T / 2}px)`, img(frontU))}${
+    face('b3-back', W * rb / rf, H, `rotateY(180deg) translateZ(${T / 2}px)`, img(backU))}${
+    face('b3-spine', T, H, `rotateY(-90deg) translateZ(${W / 2}px)`, img(spineU))}${
+    face('b3-edge', T, H - 4, `rotateY(90deg) translateZ(${W / 2 - 2}px)`, '')}${
+    face('b3-edge b3-top', W - 4, T, `rotateX(90deg) translateZ(${H / 2 - 2}px)`, '')}${
+    face('b3-edge b3-top', W - 4, T, `rotateX(-90deg) translateZ(${H / 2 - 2}px)`, '')}</div>`;
+  row.before(stage);
+  const flat = document.createElement('button'); flat.type = 'button'; flat.className = 'b3-flat'; flat.textContent = '펼쳐서 보기';
+  box.querySelector('.jk-cap').after(flat);
+  const bookEl = stage.firstChild, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ry = 26, rx = -8, vx = 0, drag = null, idleAt = 0, raf = 0;   // 처음엔 책등이 살짝 보이게
+  const draw = () => { bookEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
+  const tick = t => {
+    if (!box.isConnected) return;
+    if (!drag){ if (Math.abs(vx) > .05){ ry += vx; vx *= .94; } else if (!still && t > idleAt) ry += .35; }
+    draw(); raf = requestAnimationFrame(tick);
+  };
+  stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ry, rx }; vx = 0; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => { if (!drag) return; const nry = drag.ry + (e.clientX - drag.x) * .6; vx = nry - ry; ry = nry; rx = Math.max(-35, Math.min(35, drag.rx - (e.clientY - drag.y) * .3)); });
+  const up = () => { if (!drag) return; drag = null; idleAt = performance.now() + 2500; };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  flat.addEventListener('click', () => { const on = !row.hidden; row.hidden = on; stage.hidden = !on; flat.textContent = on ? '펼쳐서 보기' : '돌려서 보기'; });
+  draw(); raf = requestAnimationFrame(tick);
 }
 /* 책장에서 책을 누르면: 책등을 살짝 들어 꺼낸 뒤, 돌려서 표지가 보이게 카드 자리로 옮겨요 */
 function pullBook(el, b){

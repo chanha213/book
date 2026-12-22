@@ -1034,6 +1034,10 @@ html.dark .jk{background:rgba(11,17,24,.92)}
 html.dark .jk-row figure{box-shadow:0 12px 32px rgba(0,0,0,0.88)}
 html.dark .jk-cap{color:#C9D2DC}
 html.dark .jk-x{border:0;background:rgba(255,255,255,.14);color:#FFFFFF}
+html.dark .b3-f{background:#332D20}
+html.dark .b3-edge{background:repeating-linear-gradient(90deg,#322B1D 0 2px,#3D372A 2px 3px)}
+html.dark .b3-top{background:repeating-linear-gradient(0deg,#322B1D 0 2px,#3D372A 2px 3px)}
+html.dark .b3-flat{border:1px solid rgba(255,255,255,.3);background:transparent;color:#FFFFFF}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}
