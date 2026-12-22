@@ -216,6 +216,18 @@ describe('개선한 사용자 흐름', () => {
     assert.match(await text(p, '#filters'), /갖고 싶은 책 1/);
     assert.deepEqual(E.errors, []);
   });
+  it('옛 주소에서 넘어온 이 기기 기록(#import=)을 서재에 합쳐요', async () => {
+    const E = H.env();
+    const data = { v: 1, lib: [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], own: true, status: 'done', addedAt: 5 }, book()], reviews: [], profile: { nick: '옛손님', via: 'local' } };
+    const enc = require('zlib').gzipSync(Buffer.from(JSON.stringify(data))).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const p = await E.open({ hash: '#import=' + enc, local: { library: [book()] } });
+    await p.waitForTimeout(800);
+    const L = await libOf(p);
+    assert.ok(L.some(b => b.isbn === '9788936434120'), '옮겨 온 책이 없어요');
+    assert.equal(L.filter(b => b.isbn === book().isbn).length, 1, '같은 책이 두 번 들어갔어요');
+    assert.doesNotMatch(await p.evaluate(() => location.hash), /import/, '주소창에 기록이 남았어요');
+    assert.deepEqual(E.errors, []);
+  });
   it('처음 보는 책: 도서관 · 구매가 위에 있고, 갖고 싶은 책에 담았다가 샀어요로 서재에 꽂아요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [] } });

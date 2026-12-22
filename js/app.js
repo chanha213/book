@@ -22,6 +22,9 @@ const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
+// 옛 주소(kkotda.raphaintelligence.com)에서 옮겨 온 이 기기 기록: #import=… (gzip · base64url) — 주소창에서 바로 지워요
+const importAtEntry = location.hash.startsWith('#import=') ? location.hash.slice(8) : '';
+if (importAtEntry) history.replaceState(null, '', location.pathname + location.search + '#home');
 const shareLink = (params, go = '') => location.origin + '/#~' + params + (go ? '&go=' + go : '');   // 공유용 링크 (미리보기 카드가 늘 뜨게)
 if (location.hash.startsWith('#~')){
   const h = new URLSearchParams(location.hash.slice(2)), go = h.get('go') || ''; h.delete('go');
@@ -1711,6 +1714,21 @@ $('copyBak').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(lib)); toast(`책 ${lib.length}권을 복사했어요. 메모장 등에 붙여넣어 보관하세요`); }
   catch { sheet(`<h3>백업 내용</h3><p style="margin:0 0 8px;color:var(--mute)">아래 글을 길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(JSON.stringify(lib))}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 });
+setTimeout(async () => {   // 옛 주소에서 넘어온 서재 · 독후감 합치기
+  if (!importAtEntry) return;
+  try {
+    const bin = Uint8Array.from(atob(importAtEntry.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const d = JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    let n = 0, m = 0;
+    for (const b of Array.isArray(d.lib) ? d.lib : []) if (b && typeof b.isbn === 'string' && typeof b.title === 'string' && !findBook(b.isbn)){ lib.push({ ...b, addedAt: +b.addedAt || Date.now() }); n++; }
+    if (n) saveLib();
+    for (const r of Array.isArray(d.reviews) ? d.reviews : []) if (r && r.id && !reviews.some(x => x.id === r.id)){ reviews.push(r); m++; }
+    if (m){ store.set('reviews', reviews); schedulePush(); }
+    if (!store.get('profile', null) && d.profile?.nick){ profile = d.profile; store.set('profile', profile); store.set('browse', true); }
+    toast(n || m ? `옛 주소의 기록을 옮겼어요 · 책 ${n}권${m ? ` · 독후감 ${m}편` : ''}` : '옮길 새 기록이 없었어요 · 이미 다 있어요');
+    route();
+  } catch { toast('옛 주소의 기록을 옮기지 못했어요 · 옛 주소의 설정 → 백업 복사로 옮겨 주세요'); }
+}, 0);
 $('openRestore').addEventListener('click', () => sheet(`<h3>백업 붙여넣기</h3><p style="margin:0 0 8px;color:var(--mute)">복사해 둔 백업을 붙여넣으면 지금 서재에 합쳐져요.</p>
   <textarea class="inp" id="bakIn" aria-label="백업 내용"></textarea><div class="acts"><button class="sbtn ghostb" data-x>취소</button><button class="sbtn" id="doRestore">합치기</button></div>`,
   s => s.querySelector('#doRestore').addEventListener('click', () => {
