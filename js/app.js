@@ -5530,7 +5530,7 @@ $('res').addEventListener('click', e => {   // 책 소개 더보기 · 접기
 $('res').addEventListener('click', e => { if (e.target.closest('#doneWhen') && current){ const b = current; doneFixSheet([b], () => { if (current === b) renderResult(); }); } });
 
 /* ---------- 시트 ---------- */
-function sheet(html, init){ const o = $('sheet'), n = o.cloneNode(false); o.replaceWith(n); n.innerHTML = html;   // 새 시트마다 새 요소: 이전 시트의 클릭 처리가 남지 않게
+function sheet(html, init){ const o = $('sheet'), n = o.cloneNode(false); for (const k of Object.keys(n.dataset)) delete n.dataset[k]; o.replaceWith(n); n.innerHTML = html;   // 이전 시트의 data-* 표시도 남기지 않아요   // 새 시트마다 새 요소: 이전 시트의 클릭 처리가 남지 않게
   $('veil').classList.add('on'); if (!history.state?.sheet) history.pushState({ sheet: 1 }, ''); init?.($('sheet')); }   // 뒤로 가기는 시트만 닫아요
 function closeSheet(byUser){
   if (!$('veil').classList.contains('on')) return;
