@@ -3154,7 +3154,7 @@ async function loadArt(isbns){
   if (sbUser) for (let k = 0; k < left.length && k < 60; k += 20){   // 처음 보는 책만 서버가 예스24에서 찾아요
     try { const { data: d } = await sb.functions.invoke('spine?isbn=' + left.slice(k, k + 20).join(','), { method: 'GET' }); Object.values(d || {}).forEach(put); } catch {}
   }
-  store.set('art', ART); return true;
+  store.set('art', ART); return need.some(i => ART[i]?.ar);   // 새 책등이 생겼을 때만 다시 그려요
 }
 function artSpines(root){   // 내 책등 사진이 없는 책은 예스24 책등으로 바꿔 끼워요
   root.querySelectorAll('.ssp[data-ssp]:not(.photo)').forEach(bt => {
