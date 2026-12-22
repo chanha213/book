@@ -22,13 +22,13 @@ function jpegSize(b: Uint8Array): [number, number] | null {
   }
   return null;
 }
-// "이미지 준비중" 안내 그림은 작아요 (진짜 책등은 세로 1000px 이상)
+// "이미지 준비중" 안내 그림은 420×600이에요. 책등은 세로로 길쭉하고(가로/세로 0.35 미만), 뒷표지는 세로 1000px 이상이에요
 async function realImg(url: string): Promise<[number, number] | null> {
   try {
     const r = await fetch(url, { headers: { 'User-Agent': 'kkotda-spine/1.0' }, signal: AbortSignal.timeout(8000) });
     if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) return null;
     const b = new Uint8Array(await r.arrayBuffer()), sz = jpegSize(b);
-    if (!sz || sz[1] < 600 || b.length < 6000) return null;
+    if (!sz || sz[1] < 700 || (sz[0] === 420 && sz[1] === 600)) return null;
     return sz;
   } catch { return null; }
 }
@@ -44,8 +44,19 @@ async function lookup(isbn: string, debug = false){
   const it = items(d).find(x => isbnOf(x) === isbn);
   const id = it ? idOf(it) : '';
   if (!id) return { isbn, item_id: null, side_ar: null, has_back: false };
-  const [side, back] = await Promise.all([realImg(`${IMG}${id}/SIDE/XL`), realImg(`${IMG}${id}/BACK/XL`)]);
-  return { isbn, item_id: id, side_ar: side ? Math.round(side[0] / side[1] * 1000) / 1000 : null, has_back: !!back };
+  let [side, back] = await Promise.all([realImg(`${IMG}${id}/SIDE/XL`), realImg(`${IMG}${id}/BACK/XL`)]);
+  if (side && side[0] / side[1] > .35) side = null;
+  let sid = id;
+  if (!side && it.title){   // 이 판에 책등이 없으면: 같은 제목 · 같은 지은이의 다른 판에서 (최대 3개)
+    const norm = (t: string) => String(t || '').replace(/\(.*?\)|\[.*?\]|\s|[:·,.\-]/g, '').toLowerCase();
+    const au = String(it.author || '').split(/[,/ ]/)[0];
+    try {
+      const r2 = await fetch(`https://apis.yes24.com/v1/goods/itemList?query=${encodeURIComponent(String(it.title).split(/[(:]/)[0].trim())}`, { headers: { 'X-Api-Key': KEY }, signal: AbortSignal.timeout(8000) });
+      const alt = items(await r2.json().catch(() => null)).filter(x => idOf(x) && idOf(x) !== id && norm(x.title).startsWith(norm(String(it.title).split(/[(:]/)[0])) && (!au || String(x.author || '').includes(au))).slice(0, 3);
+      for (const x of alt){ const sd = await realImg(`${IMG}${idOf(x)}/SIDE/XL`); if (sd && sd[0] / sd[1] <= .35){ side = sd; sid = idOf(x); break; } }
+    } catch { /* 다른 판 찾기는 실패해도 괜찮아요 */ }
+  }
+  return { isbn, item_id: id, side_id: sid !== id ? sid : null, side_ar: side ? Math.round(side[0] / side[1] * 1000) / 1000 : null, has_back: !!back };
 }
 
 Deno.serve(async (req: Request) => {

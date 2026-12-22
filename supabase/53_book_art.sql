@@ -24,3 +24,6 @@ grant execute on function public.yes24_key() to service_role;
 -- 이 프로젝트는 새 표에 기본 권한이 없어요: 읽기는 모두, 쓰기는 service role만
 grant select on public.book_art to anon, authenticated;
 grant select, insert, update on public.book_art to service_role;
+
+-- 그 판에 책등이 없으면 같은 제목 · 지은이의 다른 판 책등을 써요 (그 상품 번호)
+alter table public.book_art add column if not exists side_id text;
