@@ -1593,17 +1593,48 @@ $('libLoanStrip').addEventListener('click', e => {
   const b = findBook(l.isbn);
   bookSheet(b && owns(b) ? b : null, l);
 });
+/* 책 카드: 평균 별점 · 독후감 수 · 내 독후감 (다른 사람 글은 book_reviews, 로그인했을 때) */
+function qsStatHTML(b){
+  const mine = reviews.filter(r => isMyRevFor(r, b)), my = mine.find(r => r.status === 'pub') || mine[0];
+  const c = b.isbn && sbUser ? bookRevs[b.isbn] : null;
+  if (b.isbn && sbUser && (!c || (!c.loading && Date.now() - c.at > 60e3))) loadBookRevs(b.isbn).then(() => { const el = $('qsStat'); if (el) el.innerHTML = qsStatHTML(b); });
+  const others = (c?.list || []).filter(p => p.owner !== sbUser?.id), rs = [...others.map(p => +p.rating || 0), ...(my ? [+my.rating || 0] : [])].filter(Boolean);
+  const avg = rs.length ? (rs.reduce((a, x) => a + x, 0) / rs.length) : 0, n = others.length + (my && my.status === 'pub' ? 1 : 0);
+  return `${avg ? `<span class="qs-star"><b>★ ${avg.toFixed(1)}</b><small>${rs.length}명</small></span>` : ''}<span class="qs-rv">${c?.loading && !c.list ? '독후감 불러오는 중…' : n ? `독후감 ${n}편` : '아직 독후감이 없어요'}</span>${my ? `<span class="qs-my">${my.status === 'draft' ? '내 독후감 쓰는 중' : '내 독후감 있어요'}</span>` : ''}`;
+}
+/* 책장에서 책을 누르면: 책등을 살짝 들어 꺼낸 뒤, 돌려서 표지가 보이게 카드 자리로 옮겨요 */
+function pullBook(el, b){
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return bookSheet(b);
+  const r = el.getBoundingClientRect(), g = document.createElement('div');
+  g.className = 'pull'; Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const sp = el.cloneNode(true); sp.removeAttribute('data-ssp'); sp.classList.add('pull-sp'); sp.style.width = sp.style.height = '100%';
+  const fr = document.createElement('div'); fr.className = 'pull-cv'; fr.innerHTML = cover({ ...b, cover: coverHi(b.cover || '') });
+  g.append(sp, fr); document.body.appendChild(g); el.style.visibility = 'hidden';
+  const done = () => { g.remove(); el.style.visibility = ''; };
+  g.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-Math.min(28, r.height * .18)}px)` }], { duration: 200, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => {
+    bookSheet(b);
+    const t = $('sheet').querySelector('.qs-cv'); if (!t){ done(); return; }
+    const tr = t.getBoundingClientRect(); t.style.visibility = 'hidden';
+    const up = -Math.min(28, r.height * .18), ms = 460, ease = 'cubic-bezier(.3,.6,.2,1)';
+    g.getAnimations().forEach(a => a.cancel());
+    g.animate([{ left: r.left + 'px', top: r.top + up + 'px', width: r.width + 'px', height: r.height + 'px' }, { left: tr.left + 'px', top: tr.top + 'px', width: tr.width + 'px', height: tr.height + 'px' }], { duration: ms, easing: ease, fill: 'forwards' });
+    sp.animate([{ opacity: 1, transform: 'rotateY(0)' }, { opacity: 0, transform: 'rotateY(80deg)' }], { duration: ms * .5, easing: 'ease-in', fill: 'forwards' });
+    fr.animate([{ opacity: 0, transform: 'rotateY(-80deg)' }, { opacity: 0, transform: 'rotateY(-80deg)', offset: .4 }, { opacity: 1, transform: 'rotateY(0)' }], { duration: ms, easing: ease, fill: 'forwards' })
+      .finished.then(() => { t.style.visibility = ''; done(); }, done);
+  }, done);
+}
 /* 책 빠른 메뉴 (좁은 화면의 서재에서 책을 누르면) */
 function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
   const bk = b || { ...(l?.book || {}), isbn: l?.isbn }, i = l ? loanInfo(l) : null;
   let acts = [];
   if (l && i.out) acts = l.return_claimed_at ? [['conf', '반납 확인', true]] : [['nudge', l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5 ? '알림 보냈어요 ✓' : '반납 알림', false, l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5], ['conf', '돌려받았어요', true]];
   else if (l) acts = l.return_claimed_at ? [['', '반납 확인 기다리는 중', false, true]] : [['ext', l.extend_weeks ? '연장 요청함 ✓' : '연장 요청', false, !!l.extend_weeks], ['ret', '돌려줬어요', true]];
-  sheet(`<div class="qs-head">${spineHTML(bk, bk.isbn)}<div><b>${esc(bk.title || '책')}</b><small>${esc([authorsOf(bk), b?.shelf].filter(Boolean).join(' · '))}</small></div></div>
+  const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
+  sheet(`<div class="qs-hero"><div class="qs-cv">${cover({ ...bk, cover: coverHi(bk.cover || '') })}</div><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>
     ${l ? `<div class="qs-loan ${i.late ? 'late' : i.out ? 'out' : 'in'}"><span>${esc(i.who)}${i.due ? ' · ' + esc(i.due) : ''}</span><div>${acts.map(([k, lb, pri, dis]) => `<button data-qla="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${esc(lb)}</button>`).join('')}</div></div>` : ''}
     ${b ? `<div class="seg qs-st" role="radiogroup" aria-label="읽기 상태">${[['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']].map(([id, lb]) => `<button role="radio" aria-checked="${b.status === id}" data-qst="${id}">${lb}</button>`).join('')}</div>
     <div class="qs-acts"><button data-qa="write"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>독후감 쓰기</button><button data-qa="lend"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>빌려주기</button><button data-qa="sell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>중고로 팔기</button></div>
-    <button class="qs-more" data-qa="info">책 정보 자세히 보기 ›</button>${owns(b) ? `<button class="qs-more" data-qa="spine">${b.spine?.id ? '책등 다시 찍기' : '책등 찍기 · 책장 보기에 진짜 책등으로 꽂혀요'}</button>${b.spine?.id ? '<button class="qs-more" data-qa="spdel">책등 사진 지우기</button>' : ''}` : ''}${owns(b) ? '<button class="qs-more" data-qa="wish">♡ 갖고 싶은 책으로 옮기기 · 잘못 꽂았어요</button>' : ''}<button class="qs-more qs-rm" data-qa="remove">서재에서 빼기 · 팔았거나 줬어요</button>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
+    <div class="qs-list"><button data-qa="info"><span>책 정보 · 이 책의 독후감</span><i>›</i></button>${owns(b) ? `<button data-qa="spine"><span>${b.spine?.id ? '책등 다시 찍기' : '책등 찍기'}</span><i>›</i></button>${b.spine?.id ? '<button data-qa="spdel"><span>책등 사진 지우기</span><i>›</i></button>' : ''}<button data-qa="wish"><span>갖고 싶은 책으로 옮기기</span><i>›</i></button>` : ''}<button class="qs-rm" data-qa="remove"><span>서재에서 빼기</span><i>›</i></button></div>` : '<div class="acts"><a class="sbtn ghostb" href="#loans" style="flex:1;display:flex;align-items:center;justify-content:center">대출 관리로 가기</a></div>'}`, s => s.addEventListener('click', async e => {
     const st = e.target.closest('[data-qst]');
     if (st && b){ b.status = st.dataset.qst; if (b.status === 'done') b.progress = 100; b.touched = Date.now(); saveLib(); s.querySelectorAll('[data-qst]').forEach(x => x.setAttribute('aria-checked', x === st)); renderLib(); return; }
     const la = e.target.closest('[data-qla]');
@@ -1641,7 +1672,7 @@ $('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; store.set('li
 $('books').addEventListener('click', e => {
   if (e.target.closest('[data-spgo]')){ const todo = lib.filter(b => owns(b) && !b.spine?.id && libIn(b, libFilter)); if (todo.length) spineShoot(todo[0], todo.slice(1).map(b => b.isbn)); return; }
   const s = e.target.closest('[data-ssp]'); if (!s) return;
-  const b = findBook(s.dataset.ssp); if (b) bookSheet(b);
+  const b = findBook(s.dataset.ssp); if (b) pullBook(s, b);
 });
 addEventListener('hashchange', () => { if ($('spCam')) spClose(); });
 let shelfRT = 0; addEventListener('resize', () => { if (view !== 'library' || libMode !== 'shelf') return; clearTimeout(shelfRT); shelfRT = setTimeout(renderLib, 150); });
