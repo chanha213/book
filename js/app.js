@@ -1921,8 +1921,26 @@ async function decTok(tok){
 }
 /* 서버 피드: 친구 글 · 전체 공개 글 · 내 글의 좋아요·댓글 수 (10_reviews_cloud.sql) */
 let feed = store.get('feed', { friends: [], all: [], mine: {}, at: 0 }), feedLoading = null, postCmts = {};
+function loadGuestFeed(force){   // 로그인 전: 전체 공개 독후감의 앞부분만 (전문 · 좋아요 · 댓글은 로그인 뒤)
+  if (!sb && !sbUser){ if (!loadGuestFeed.w){ loadGuestFeed.w = 1; setTimeout(() => { loadGuestFeed.w = 0; if (['reviews', 'rpost'].includes(view)) view === 'reviews' ? renderReviews() : renderPost(); }, 800); } return null; }   // 서버 연결 전이면 잠시 뒤 다시
+  if (sbUser || feedLoading || (!force && Date.now() - (feed.gat || 0) < 120e3)) return feedLoading;
+  feedLoading = (async () => {
+    const { data, error } = await sb.rpc('seo_reviews', { p_limit: 60 }); if (error) return;
+    feed.guest = (data || []).map(r => ({ id: r.id, key: `g:${r.owner}:${r.id}`, owner: r.owner, writer: r.nick || '꽂다 회원', title: r.title, body: (r.excerpt || '') + '…', chars: r.chars,
+      book: r.book, isbn: r.book?.isbn, rating: r.rating, status: 'pub', vis: 'all', photos: [], preview: true, likesN: r.likes, cmtsN: 0, at: Date.parse(r.at) }));
+    feed.gat = Date.now();
+    if (view === 'reviews') renderReviews(); else if (view === 'rpost') renderPost();
+  })().catch(() => {}).finally(() => { feedLoading = null; });
+  return feedLoading;
+}
+function askLogin(what){   // 로그인이 필요한 동작을 누르면
+  sheet(`<h3>${esc(what)} 로그인이 필요해요</h3><p style="margin:0;color:var(--mute);font-size:15px;line-height:1.6">카카오 · 구글로 10초면 시작해요. 꽂아 둔 책은 그대로 계정에 옮겨져요.</p>
+    <div class="acts"><button class="sbtn ghostb" data-x>나중에 할게요</button><a class="sbtn" href="#login" id="alGo" style="display:flex;align-items:center;justify-content:center">로그인 · 가입하기</a></div>`,
+    s => s.querySelector('#alGo').addEventListener('click', () => closeSheet()));
+}
 function loadFeed(force){
-  if (!sbUser || feedLoading || (!force && Date.now() - (feed.at || 0) < 60e3)) return feedLoading;
+  if (!sbUser) return loadGuestFeed(force);
+  if (feedLoading || (!force && Date.now() - (feed.at || 0) < 60e3)) return feedLoading;
   feedLoading = (async () => {
     const [fr, al, mi] = await Promise.all(['friends', 'all', 'mine'].map(k => sb.rpc('review_feed', { p_kind: k, p_limit: k === 'mine' ? 200 : 60 })));
     if (fr.error || al.error) return;
@@ -1938,7 +1956,7 @@ const cloudFeedPosts = () => { const m = new Map(); for (const p of [...feed.fri
 function allPosts(){
   const out = reviews.map(r => ({ ...r, key: 'm:' + r.id, mine: true, writer: profile?.nick || '나', code: myCode, owner: sbUser?.id,
     ...(sbUser && feed.mine?.[r.id] && r.status === 'pub' ? { cloud: true, ...feed.mine[r.id] } : {}) }));
-  if (sbUser) out.push(...cloudFeedPosts());
+  if (sbUser) out.push(...cloudFeedPosts()); else out.push(...(feed.guest || []));
   const seen = new Set();
   for (const f of friends) for (const r of (f.reviews || [])){ const k = f.code + ':' + r.id; seen.add(k); out.push({ ...r, key: 'f:' + k, friend: true, writer: f.nick, code: f.code }); }
   for (const x of sharedRevs){ const k = x.code + ':' + x.id; if (!seen.has(k) && x.code !== myCode) out.push({ ...x, key: 's:' + k, writer: x.nick }); }
@@ -2004,8 +2022,8 @@ function renderReviews(){
 }
 document.querySelector('.rv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b){ rvTab = b.dataset.rt; renderReviews(); } });
 $('rvFeed').addEventListener('click', e => {
-  const l = e.target.closest('[data-like]'); if (l){ toggleLike(l.dataset.like); return renderReviews(); }
-  const pr = e.target.closest('[data-prof]'); if (pr) return openProfile(pr.dataset.prof);
+  const l = e.target.closest('[data-like]'); if (l){ if (postBy(l.dataset.like)?.preview) return askLogin('좋아요를 누르려면'); toggleLike(l.dataset.like); return renderReviews(); }
+  const pr = e.target.closest('[data-prof]'); if (pr) return sbUser ? openProfile(pr.dataset.prof) : askLogin('프로필을 보려면');
   const o = e.target.closest('[data-open]'); if (!o) return;
   const p = postBy(o.dataset.open); if (!p) return;
   if (p.mine && p.status === 'draft'){ draft = structuredClone(reviews.find(r => r.id === p.id)); draftDirty = false; location.hash = 'rwrite'; return; }
@@ -2531,7 +2549,8 @@ function renderPost(){
     <div class="rp-hr"></div>
     ${bodyHTML(p)}
     ${tags.length ? `<div class="rp-tags">${tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
-    <section class="rp-cm" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
+    ${p.preview ? `<div class="rp-gate"><p>앞부분만 보여요${p.chars ? ` · 전체 ${Number(p.chars).toLocaleString('ko-KR')}자` : ''}</p><button type="button" class="sbtn" data-gate>로그인하고 전체 읽기</button><small>댓글 · 좋아요도 로그인하면 남길 수 있어요</small></div>` : ''}
+    <section class="rp-cm${p.preview ? ' hide' : ''}" aria-label="댓글"><h2>댓글 ${cloudC && !pc?.list ? (p.cmtsN || 0) : cm.length}</h2>
       ${cm.map((c, i) => { const nk = c.who ? nickOf(c.who) : (profile?.nick || '나'), [cb, ci] = c.who && c.who !== sbUser?.id ? avOf(PC[c.who]?.friend_code || c.who) : ['#DDE7FA', '#1D3F8F'];
         return `<div class="c"><span class="av3"${c.who && c.who !== sbUser?.id ? ` data-prof="${esc(c.who)}" role="button" tabindex="0"` : ''} style="background:${cb};color:${ci}">${avIn(c.who || sbUser?.id, nk)}</span><div><b>${esc(nk)}${badgeHTML(c.who || sbUser?.id)} <small>${shortDate(c.at)}</small></b><span>${esc(c.t)}</span></div>${c.del ? `<button data-delc="${i}" aria-label="댓글 삭제">삭제</button>` : ''}${c.who && sbUser && c.who !== sbUser.id ? `<button data-repc="${i}" aria-label="댓글 신고">신고</button>` : ''}</div>`; }).join('')}
       <p>${cloudC ? '댓글과 좋아요는 글쓴이와 이 글을 볼 수 있는 사람에게 보여요.' : sbUser ? '서버에 올라가기 전 글이라 댓글과 좋아요가 이 기기에만 저장돼요.' : '로그인하면 댓글과 좋아요가 글쓴이에게 전달돼요. 지금은 이 기기에만 저장돼요.'}</p></section>`;
@@ -2589,7 +2608,8 @@ $('rpArt').addEventListener('click', e => {
     const p = postBy(rpKey); if (!p?.isbn) return;
     const own = findBook(p.isbn); openResult(own || { isbn: p.isbn, ...p.book, srcs: [], status: 'want', progress: 0, own: false }, !!own);
   }
-  const pf = e.target.closest('[data-prof]'); if (pf) return openProfile(pf.dataset.prof);
+  if (e.target.closest('[data-gate]')){ const p = postBy(rpKey); if (p?.owner) store.set('rvPending', `${p.owner}:${p.id}`); location.hash = 'login'; return; }
+  const pf = e.target.closest('[data-prof]'); if (pf) return sbUser ? openProfile(pf.dataset.prof) : askLogin('프로필을 보려면');
   if (e.target.closest('[data-rpmore]')){ const p = postBy(rpKey); if (p) modSheet({ kind: 'review', ref: p.id, user: p.owner, nick: p.writer, snap: `${p.title || ''} · ${plain(p.body || '')}` }); return; }
   const rc = e.target.closest('[data-repc]');
   if (rc){ const p = postBy(rpKey), c = postCmts[p?.key]?.list?.[+rc.dataset.repc]; if (c) modSheet({ kind: 'comment', ref: String(c.id), user: c.user_id, nick: nickOf(c.user_id), snap: c.body }); return; }
@@ -2624,7 +2644,7 @@ $('rpForm').addEventListener('submit', e => {
 });
 const postObjs = p => p.mine ? [feed.mine[p.id]] : [...feed.friends, ...feed.all, ...Object.values(bookRevs).flatMap(c => c.list || [])].filter(x => x.key === p.key);
 function bumpCmts(p, d){ const objs = postObjs(p); objs.forEach(o => { if (o) o.cmtsN = Math.max(0, (o.cmtsN || 0) + d); }); store.set('feed', feed); }
-$('rpLike').addEventListener('click', () => { toggleLike(rpKey); renderPost(); });
+$('rpLike').addEventListener('click', () => { if (postBy(rpKey)?.preview) return askLogin('좋아요를 누르려면'); toggleLike(rpKey); renderPost(); });
 async function sharePost(){
   const p = postBy(rpKey); if (!p) return;
   if (p.status !== 'pub' || p.vis === 'me') return toast('나만 보기 글은 공유할 수 없어요. ⋯ 에서 공개 범위를 바꿀 수 있어요');
@@ -3820,7 +3840,18 @@ async function loadMarket(){
 async function renderMarket(){
   // 가입 전에는 '판매하기 · 내 판매 · 검색'을 보이지 않아요 (보이고 나서 "가입해야 돼요"라고 하면 앞뒤가 안 맞아요)
   document.querySelectorAll('#mySales, #v-market .mk-sellbtn, #v-market .mk-filter').forEach(x => x.classList.toggle('hide', !sbUser));
-  if (!sbUser){ $('mkChips').innerHTML = ''; return needLogin($('mkList'), '중고 마켓'); }
+  if (!sbUser){
+    $('mkChips').innerHTML = '';
+    if (!sb) return needLogin($('mkList'), '중고 거래');
+    $('mkList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
+    const { data, error } = await sb.rpc('market_preview', { p_limit: 120 });
+    if (error){ loadFail($('mkList'), error); return; }
+    market = (data || []).map(x => ({ ...x, lat: null, lng: null, note: '' })); myLikes = new Set();
+    for (const x of data || []) PC[x.seller] = { ...PC[x.seller], nick: x.nick, is_official: x.official };
+    drawMarket();
+    $('mkList').insertAdjacentHTML('afterbegin', '<div class="gate-bar"><span>로그인하면 관심 등록 · 구매 문의 · 판매를 할 수 있어요</span><a href="#login">로그인</a></div>');
+    return;
+  }
   drawChips();
   $('mkList').innerHTML = '<div class="mk-empty">불러오는 중…</div>';
   try { await loadMarket(); } catch (e){ loadFail($('mkList'), e); return; }
@@ -3861,7 +3892,7 @@ function drawMarket(){
   $('mkList').innerHTML = strip + (rows.length ? rows.map(l => {
     const d = distTo(l), liked = myLikes.has(l.id);
     return `<button class="mk-item" data-li="${l.id}"><span class="th">${l.photos[0] ? `<img src="${esc(photoUrl(l.photos[0]))}" alt="" loading="lazy">` : cover({ ...l.book, isbn: l.isbn })}</span>
-      <span class="tx"><span class="tags">${isShop(l) ? `<span class="tg off">${isOff(l.seller) ? '꽂다 공식' : '꽂다 판매'}</span>` : ''}<span class="tg ${l.cond}">${COND[l.cond][0]}</span>${wish.has(l.isbn) ? '<span class="tg wish">읽고 싶은 책</span>' : ''}${l.status === 'reserved' ? '<span class="tg res">예약 중</span>' : ''}${l.seller === sbUser.id ? `<span class="tg">${l.buyback ? '꽂다에 팔기' : '내 판매'}</span>` : ''}</span>
+      <span class="tx"><span class="tags">${isShop(l) ? `<span class="tg off">${isOff(l.seller) ? '꽂다 공식' : '꽂다 판매'}</span>` : ''}<span class="tg ${l.cond}">${COND[l.cond][0]}</span>${wish.has(l.isbn) ? '<span class="tg wish">읽고 싶은 책</span>' : ''}${l.status === 'reserved' ? '<span class="tg res">예약 중</span>' : ''}${l.seller === sbUser?.id ? `<span class="tg">${l.buyback ? '꽂다에 팔기' : '내 판매'}</span>` : ''}</span>
         <b class="t">${esc(l.book.title)}</b><small>${isShop(l) ? shopWho(l) : `${esc(nickOf(l.seller))} ${pagesB(l.seller)}`}${d != null && !isShop(l) ? ' · ' + fmtKm(d) : ''}</small>
         <span class="pr"><b>${l.price.toLocaleString('ko-KR')}원</b><span>${[l.meet && '직거래', l.ship && '택배'].filter(Boolean).join(' · ')}</span>
         <span class="heart" role="button" tabindex="0" aria-label="관심 목록" aria-pressed="${liked}" data-like="${l.id}">${HEART(20)}</span></span></span></button>`;
@@ -3877,6 +3908,7 @@ $('mkChips').addEventListener('click', async e => {
 $('mkList').addEventListener('click', async e => {
   if (e.target.closest('[data-mk-off]')){ mk.official = true; drawChips(); return drawMarket(); }
   if (e.target.closest('[data-shop]')) return shopSheet();
+  if (!sbUser && e.target.closest('[data-like],[data-li]')){ e.stopPropagation(); return askLogin(e.target.closest('[data-like]') ? '관심 목록에 담으려면' : '책 상태를 보고 구매 문의를 하려면'); }
   const h = e.target.closest('[data-like]');
   if (h){ e.stopPropagation(); const id = h.dataset.like, on = myLikes.has(id);
     const { error } = on ? await sb.from('listing_likes').delete().eq('listing_id', id).eq('user_id', sbUser.id) : await sb.from('listing_likes').insert({ listing_id: id });

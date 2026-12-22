@@ -1384,3 +1384,8 @@ input.tgl:checked{background:var(--acc)}input.tgl:checked::after{transform:trans
 .tour-acts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .tour-skip{min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:14px}
 .tour-next{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:15px;font-weight:700}
+/* 로그인 전 구경 */
+.rp-gate{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;margin:8px 0;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
+.rp-gate p{margin:0;font-size:14px;color:var(--mute)}.rp-gate .sbtn{width:100%;max-width:320px}.rp-gate small{font-size:12px;color:var(--mute)}
+.gate-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;font-size:13px;font-weight:700}
+.gate-bar a{flex:none;color:#1D3F8F;text-decoration:underline}

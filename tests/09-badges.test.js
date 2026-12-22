@@ -57,4 +57,19 @@ describe('배지', () => {
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.__ups || '[]'))).some(x => /^u-me\/av\//.test(x)), '프로필 사진을 올리지 않았어요');
     assert.deepEqual(E.errors, []);
   });
+  it('로그인 전에도 공개 독후감(앞부분) · 중고 목록을 보고, 좋아요 · 문의를 누르면 로그인을 물어요', async () => {
+    const E = H.env();
+    E.DB.profiles.push({ id: 'u-x', nick: '보통', friend_code: 'BOOK-3' });
+    E.DB.reviews.push({ user_id: 'u-x', id: 'rg', status: 'pub', vis: 'all', created_at: new Date().toISOString(), data: { id: 'rg', title: '구경하는 글', body: '앞부분입니다. '.repeat(80), photos: [], vis: 'all', status: 'pub', at: Date.now(), book: { title: '데미안', authors: ['헤르만 헤세'] }, isbn: '9788937460449' } });
+    E.DB.listings.push({ id: 'L9', seller: 'u-x', isbn: '9788937460449', book: { title: '데미안', authors: ['헤르만 헤세'] }, cond: 'good', price: 5000, meet: true, ship: true, photos: [], status: 'on', created_at: new Date().toISOString(), lat: 37.5, lng: 127, note: '연락처 010' });
+    const p = await E.open({ hash: '#reviews', local: { browse: 'true', profile: JSON.stringify({ nick: '손님', via: 'local' }) }, wait: 2500 });
+    await p.waitForSelector('#rvFeed [data-open^="g:"]', { timeout: 8000 });
+    await p.click('#rvFeed [data-open^="g:"]'); await p.waitForSelector('[data-gate]');
+    assert.match(await p.locator('#rpArt').innerText(), /앞부분만 보여요/);
+    await p.click('#rpLike'); await p.waitForSelector('#alGo'); await p.keyboard.press('Escape');
+    await p.evaluate(() => { location.hash = 'market'; }); await p.waitForSelector('#mkList [data-li="L9"]', { timeout: 8000 });
+    assert.doesNotMatch(await p.locator('#mkList').innerText(), /연락처/);
+    await p.click('#mkList [data-li="L9"]'); await p.waitForSelector('#alGo');
+    assert.deepEqual(E.errors, []);
+  });
 });
