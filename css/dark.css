@@ -1004,12 +1004,18 @@ html.dark .iab{background:#E8EDF3;color:#FFFFFF;color:#0E1621}
 html.dark .iab small{color:#C5CEDA}
 html.dark .iab-go{border:0;background:#1A2029;color:#E8EDF3}
 html.dark .iab-x{border:0;background:transparent;color:#C5CEDA}
-html.dark .tour::before{background:rgba(14,22,33,.55)}
-html.dark .tour-hole{box-shadow:0 0 0 9999px rgba(0,0,0,1.00);outline:2px solid #1A2029}
-html.dark .tour-card{background:var(--card);color:var(--ink);box-shadow:0 12px 32px rgba(0,0,0,0.66)}
-html.dark .tour-card small{color:var(--acc)}
-html.dark .tour-card p{color:var(--mute)}
+html.dark .tour::before{background:rgba(14,22,33,.64)}
+html.dark .tour-hole{box-shadow:0 0 0 9999px rgba(0,0,0,1.00);outline:3px solid #1A2029}
+html.dark .tour-card{background:var(--card);color:var(--ink);box-shadow:0 16px 40px rgba(0,0,0,0.77)}
+html.dark .tour-card:focus{outline:none}
+html.dark .tour-card[data-side]::before{background:var(--card)}
+html.dark .tour-ic{background:#1E2C4C;color:#A9C2F7}
+html.dark .tour-dots i{background:#323C4B}
+html.dark .tour-dots i.past{background:#283550}
+html.dark .tour-dots i.on{background:var(--acc)}
+html.dark .tour-card p{color:#C5CEDA}
 html.dark .tour-skip{border:0;background:transparent;color:var(--mute)}
+html.dark .tour-prev{border:1px solid #46515F;background:var(--card);color:var(--ink)}
 html.dark .tour-next{border:0;background:var(--acc);color:#FFFFFF}
 html.dark .rp-gate{border:1px solid var(--line);background:var(--card)}
 html.dark .rp-gate p{color:var(--mute)}

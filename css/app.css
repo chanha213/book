@@ -1376,14 +1376,26 @@ input.tgl:checked{background:var(--acc)}input.tgl:checked::after{transform:trans
 .wc-inst{margin-top:4px}.wc-inst[hidden]{display:none}
 /* 처음 한 번만 보는 사용법 안내 */
 .tour{position:fixed;inset:0;z-index:400}
-.tour::before{content:"";position:absolute;inset:0;background:rgba(14,22,33,.55)}
-.tour-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(14,22,33,.55);outline:2px solid #fff;transition:all .25s ease}
+.tour::before{content:"";position:absolute;inset:0;background:rgba(14,22,33,.64)}
+.tour-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(14,22,33,.64);outline:3px solid #fff;outline-offset:0;transition:all .25s ease}
 .tour:has(.tour-hole[style*="block"])::before{display:none}
-.tour-card{position:absolute;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(14,22,33,.3);transition:top .25s ease,left .25s ease}
-.tour-card small{font-size:12px;font-weight:700;color:var(--acc)}.tour-card b{font-size:18px;font-weight:800;letter-spacing:-.01em}.tour-card p{margin:0;font-size:15px;line-height:1.6;color:var(--mute)}
-.tour-acts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
-.tour-skip{min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:14px}
-.tour-next{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:15px;font-weight:700}
+.tour-card{position:absolute;background:var(--card);color:var(--ink);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:8px;box-shadow:0 16px 40px rgba(14,22,33,.35);transition:top .25s ease,left .25s ease;box-sizing:border-box}
+.tour-card:focus{outline:none}
+.tour-card.intro{align-items:center;text-align:center;padding-top:32px}
+.tour-card[data-side]::before{content:"";position:absolute;left:calc(var(--ax) - 8px);width:16px;height:16px;background:var(--card);transform:rotate(45deg);border-radius:3px}
+.tour-card[data-side=below]::before{top:-8px}.tour-card[data-side=above]::before{bottom:-8px}
+.tour-ic{width:56px;height:56px;border-radius:16px;background:#DDE7FA;color:#1D3F8F;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.tour-dots{display:flex;gap:8px;align-items:center}
+.tour-dots i{width:8px;height:8px;border-radius:4px;background:#DCE3EA;transition:width .2s ease}
+.tour-dots i.past{background:#A9BEEA}.tour-dots i.on{width:24px;background:var(--acc)}
+.tour-card h2{margin:8px 0 0;font-size:20px;line-height:1.4;font-weight:800;letter-spacing:-.02em}
+.tour-card p{margin:0;font-size:16px;line-height:1.6;color:#334155}
+.tour-acts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;align-self:stretch}
+.tour-r{display:flex;gap:8px}
+.tour-skip{min-height:48px;padding:0 8px;margin-left:-8px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:15px}
+.tour-prev{min-height:48px;padding:0 16px;border:1px solid #C3CDD8;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700}
+.tour-next{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.tour-hole,.tour-card,.tour-dots i{transition:none}}
 /* 로그인 전 구경 */
 .rp-gate{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;margin:8px 0;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
 .rp-gate p{margin:0;font-size:14px;color:var(--mute)}.rp-gate .sbtn{width:100%;max-width:320px}.rp-gate small{font-size:12px;color:var(--mute)}

@@ -56,6 +56,20 @@ describe('정리판', () => {
     assert.equal(await p.textContent('#descMore'), '접기');
     assert.deepEqual(E.errors, []);
   });
+  it('사용법 안내: 단계 점 · 이전 버튼, 밝게 뚫는 칸은 화면 안에, Esc로 닫혀요', async () => {
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { tourDone: 'false', library: [{ isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'reading', pages: 232, page: 60, addedAt: 1, own: true }] }, wait: 2000 });
+    await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });
+    assert.equal(await p.locator('.tour-dots i').count(), 6);
+    assert.equal(await p.locator('[data-tour="prev"]').count(), 0, '첫 단계에는 이전 버튼이 없어요');
+    for (let i = 0; i < 5; i++){ await p.click('[data-tour="next"]'); await p.waitForTimeout(150);
+      const box = await p.$eval('.tour-hole', el => { const r = el.getBoundingClientRect(); return [r.left, r.right, innerWidth]; });
+      assert.ok(box[0] >= 0 && box[1] <= box[2], `${i + 2}단계 밝은 칸이 화면 밖으로 나가요: ${box}`); }
+    await p.click('[data-tour="prev"]'); await p.waitForTimeout(150);
+    assert.match(await p.locator('.tour-card h2').innerText(), /독후감/);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    assert.equal(await p.locator('#tourBox').count(), 0, 'Esc로 닫히지 않았어요');
+    assert.deepEqual(E.errors, []);
+  });
   it('[핵심] 폰 화면의 버튼은 모두 48px 이상이에요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', local: { library: LIB } });
     for (const h of ['home', 'library', 'my', 'loans']){
