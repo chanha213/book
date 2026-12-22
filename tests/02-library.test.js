@@ -40,7 +40,7 @@ describe('내 서재', () => {
 
   it('책장 보기: 책등으로 꽂히고, 앨범 사진에서 책등을 자동으로 잘라 바꿔요', async () => {
     const E = H.env();
-    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB } });
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: LIB, shelfBy: JSON.stringify('shelf') } });
     await p.click('#shelfBtn');
     assert.equal(await p.locator('.shelf-row .ssp').count(), 3, '책등이 세 권 보여야 해요');
     assert.match(await text(p, '.shelfv'), /거실 책장 · 2단/);

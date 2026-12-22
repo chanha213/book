@@ -1561,7 +1561,7 @@ function renderLib(){
   if (libMode === 'shelf'){
     const mineSh = shown.filter(owns), nPh = mineSh.filter(b => b.spine?.id || ART[b.isbn]?.ar).length;
     $('books').innerHTML = (mineSh.length ? `<div class="sp-prog"><div class="sp-prog-tx"><b>${nPh ? `책등 사진 ${nPh} / ${mineSh.length}권` : '책등을 찍으면 진짜 내 책장이 돼요'}</b><small>${nPh < mineSh.length ? '한 권씩 이어서 찍을 수 있어요' : '모든 책등을 꽂았어요'}</small><span class="sp-bar2"><i style="width:${Math.round(nPh / mineSh.length * 100)}%"></i></span></div>${nPh < mineSh.length ? '<button type="button" class="sp-go" data-spgo>이어서 찍기</button>' : ''}</div>` : '')
-      + shelfHTML(shown, { width: $('books').clientWidth });
+      + (() => { const sb = shelfByNow(lib); return `<div class="seg shelf-by" role="radiogroup" aria-label="책장 묶어 보기">${SHELF_BY.map(([k, l]) => `<button role="radio" aria-checked="${sb === k}" data-sby="${k}">${l}로</button>`).join('')}</div>` + shelfHTML(shown, { width: $('books').clientWidth, by: sb }); })();
     fillSpines($('books')); return;
   }
   $('books').innerHTML = libMode === 'grid'
@@ -1789,6 +1789,7 @@ $('listBtn').addEventListener('click', () => { libMode = 'list'; store.set('libM
 $('shelfBtn').addEventListener('click', () => { libMode = 'shelf'; store.set('libMode', libMode); renderLib(); });
 $('books').addEventListener('click', e => {
   if (e.target.closest('[data-spgo]')){ const todo = lib.filter(b => owns(b) && !b.spine?.id && libIn(b, libFilter)); if (todo.length) spineShoot(todo[0], todo.slice(1).map(b => b.isbn)); return; }
+  const sb = e.target.closest('[data-sby]'); if (sb){ store.set('shelfBy', sb.dataset.sby); return renderLib(); }
   const s = e.target.closest('[data-ssp]'); if (!s) return;
   const b = findBook(s.dataset.ssp); if (b) pullBook(s, b);
 });
@@ -3278,11 +3279,18 @@ function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 �
   const au = authorsOf(b).split(/[,·]/)[0].trim().slice(0, 5);
   return { w, html: `<button class="ssp${hv % 3 ? '' : ' band'}${w < 30 ? ' thin' : ''}" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;background:${bg};color:${ink}" aria-label="${lb}"><span class="ssp-t">${esc(b.title)}</span>${w >= 36 && au ? `<span class="ssp-a">${esc(au)}</span>` : ''}</button>` };
 }
-function shelfHTML(books, { own, groups = true, width } = {}){
-  const by = new Map();
-  for (const b of books){ const k = groups ? ((owns(b) && b.shelf) || (owns(b) ? '꽂은 곳 미정' : '갖고 싶은 책')) : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
+/* 책장 묶어 보기: 장르 · 꽂은 곳 · 읽기 상태 (고른 것은 기억해요. 처음엔 꽂은 곳을 넣은 책이 절반 미만이면 장르로) */
+const SHELF_BY = [['genre', '장르'], ['shelf', '꽂은 곳'], ['status', '읽기 상태']];
+const shelfByNow = books => { const v = store.get('shelfBy', ''); if (v) return v; const mine = books.filter(owns); return mine.filter(b => b.shelf).length * 2 >= mine.length && mine.length ? 'shelf' : 'genre'; };
+const shelfKey = (b, by) => !owns(b) && by !== 'status' ? '갖고 싶은 책'
+  : by === 'genre' ? (b.genre || '기타') : by === 'status' ? ({ reading: '읽는 중', done: '다 읽음', want: '읽고 싶음' }[b.status] || '읽고 싶음') : (b.shelf || '꽂은 곳 미정');
+function shelfHTML(books, { own, groups = true, width, by = 'shelf' } = {}){
+  const map = new Map();
+  for (const b of books){ const k = groups ? shelfKey(b, by) : ''; if (!map.has(k)) map.set(k, []); map.get(k).push(b); }
+  const LAST = ['기타', '꽂은 곳 미정', '갖고 싶은 책'], ORDER = { '읽는 중': 0, '다 읽음': 1, '읽고 싶음': 2 };
+  const by2 = new Map([...map].sort(([a, x], [b, y]) => by === 'status' ? (ORDER[a] ?? 9) - (ORDER[b] ?? 9) : (LAST.indexOf(a) - LAST.indexOf(b)) || (by === 'genre' ? y.length - x.length : 0)));
   const avail = Math.max(200, (width || 342) - 34), GAP = 2;   // 카드 안쪽 16 · 16 + 선 1 · 1
-  return `<div class="shelfv">${[...by].map(([k, bs]) => {
+  return `<div class="shelfv">${[...by2].map(([k, bs]) => {
     const rows = [[]]; let used = 0;
     for (const b of bs){ const sp = shelfSpine(b, own); if (rows.at(-1).length && used + sp.w > avail){ rows.push([]); used = 0; } rows.at(-1).push(sp.html); used += sp.w + GAP; }
     const ph = bs.filter(b => b.spine?.id).length;
@@ -3799,7 +3807,7 @@ async function renderFShelf(){
     $('fsTabs').innerHTML = [['all', `서재 ${books.length || ''}`], ['rv', `독후감 ${posts.length || ''}`], ['shelf', '책장'], ['avail', '빌릴 수 있는 책']].map(([k, l]) => `<button aria-pressed="${fsTab === k}" data-fst="${k}">${l.trim()}</button>`).join('');
     if (fsTab === 'rv'){ $('fsGrid').innerHTML = `<div class="rv-feed fs-rv" style="grid-column:1/-1">${posts.length ? posts.map(rvItemHTML).join('') : '<div class="mk-empty">볼 수 있는 독후감이 아직 없어요</div>'}</div>`; fillPhotos($('fsGrid')); return; }
     if (!friend && !books.length){ $('fsGrid').innerHTML = `<div class="mk-empty" style="grid-column:1/-1">친구가 되면 서재와 책장을 볼 수 있어요<br><button type="button" class="sbtn" data-fsadd style="margin-top:12px">친구 신청하기</button></div>`; return; }
-    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
+    if (fsTab === 'shelf'){ $('fsGrid').innerHTML = `<div style="grid-column:1/-1">${books.length ? shelfHTML(books, { own: id, width: $('fsGrid').clientWidth, by: 'genre' }) : '<div class="mk-empty">아직 꽂은 책이 없어요</div>'}</div>`; fillSpines($('fsGrid')); return; }
     const shown = books.filter(b => fsTab === 'all' || !lent.has(b.isbn));
     $('fsGrid').innerHTML = shown.length ? shown.map(b => {
       const st = lent.has(b.isbn) ? ['대출 중', 'tg out'] : asked.has(b.isbn) ? ['요청함', 'tg wish'] : ['대출 가능', 'tg best'];

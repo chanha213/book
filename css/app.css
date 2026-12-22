@@ -1304,7 +1304,7 @@ nav.tabs .nav-x{display:none}
 .shelfv{display:flex;flex-direction:column;gap:16px;margin-top:16px}
 .shelf-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 8px}
 .shelf-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}.shelf-hd h3{margin:0;font-size:16px;font-weight:700;color:var(--ink)}.shelf-hd span{font-size:13px;color:var(--mute)}
-.shelf-row{display:flex;align-items:flex-end;gap:3px;min-height:216px;padding:0 4px;border-bottom:8px solid #E2D3BF;border-radius:0 0 2px 2px;margin-bottom:16px}
+.shelf-row{display:flex;align-items:flex-end;gap:3px;min-height:216px;padding:0 4px;border-bottom:1px solid var(--line);margin-bottom:16px}   /* 받침 대신 얇은 바닥선 */
 .shelf-row:last-child{margin-bottom:8px}
 .ssp{flex:none;position:relative;padding:0;border:0;border-radius:2px 2px 0 0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:inset 2px 0 0 rgba(255,255,255,.16),inset -2px 0 0 rgba(0,0,0,.14),0 2px 6px rgba(14,22,33,.14);transition:transform .18s ease}
 .ssp:hover,.ssp:focus-visible{transform:translateY(-8px)}.ssp:active{transform:translateY(-4px)}
@@ -1458,3 +1458,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qs-more-info h2{margin:0 0 8px;font-size:18px;font-weight:800}
 .qs-desc{margin:0 0 24px;font-size:15px;line-height:1.7;color:var(--ink);white-space:pre-line}
 .qs-more-info .brv-item{width:100%}
+.seg.shelf-by{margin:16px 0 0}
+.shelf-row .ssp{filter:drop-shadow(0 2px 3px rgba(14,22,33,.12))}
