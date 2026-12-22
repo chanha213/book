@@ -40,12 +40,16 @@ if (rvAtEntry && /^[0-9a-f-]{36}:[\w-]{1,40}$/.test(rvAtEntry)) store.set('rvPen
 const getKey = () => store.get('kakaoKey', '') || KAKAO_KEY;
 /* 앱 설치(TWA · 홈 화면)와 오프라인 첫 화면을 위한 서비스 워커 — 자동 테스트(navigator.webdriver)에서는 안 써요 */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.webdriver) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-/* 화면 모드: auto(기기 설정대로) · light · dark — 첫 적용은 index.html <head>에서 해요 */
+/* 화면 테마: auto(기기 설정대로) · 기본 · 종이 · 숲 · 벚꽃 · 어둡게 · 밤 서재 — 첫 적용은 index.html <head>에서 해요
+   색은 scripts/dark.js(어둡게) · scripts/themes.js(나머지)가 app.css에서 만들어요. bg는 화면 바탕(주소창 색) */
+const THEMES = { light: { bg: '#F3F6F9' }, paper: { bg: '#F4EEE4' }, forest: { bg: '#EFF4F0' }, blossom: { bg: '#FBF4F5' }, dark: { bg: '#0F1318', dark: true }, night: { bg: '#14110D', dark: true } };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const themeNow = (t = store.get('theme', 'auto')) => t === 'auto' || !THEMES[t] ? (darkMQ.matches ? 'dark' : 'light') : t;
 function applyTheme(t = store.get('theme', 'auto')){
-  const d = t === 'dark' || (t === 'auto' && darkMQ.matches);
-  document.documentElement.classList.toggle('dark', d);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0F1318' : '#F3F6F9');
+  const r = themeNow(t), T = THEMES[r], h = document.documentElement;
+  h.classList.toggle('dark', !!T.dark);
+  for (const k in THEMES) h.classList.toggle('t-' + k, k === r && k !== 'light' && k !== 'dark');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', T.bg);
   document.querySelectorAll('#themeSeg [data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === t)));
 }
 darkMQ.addEventListener?.('change', () => applyTheme());
@@ -257,7 +261,8 @@ function route(){
   if (ph) $('splitPhT').textContent = SPLIT_PH[h];
   document.body.classList.toggle('noNav', ['scan', 'login', 'signup', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save'].includes(h));
   document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'].includes(h));
-  document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9';
+  { const r = themeNow();   // 주소창 색: 스캔은 늘 어둡게, 나머지는 테마 바탕색 (기본 테마에서만 화면별 색)
+    document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : r !== 'light' ? THEMES[r].bg : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9'; }
   const th = split ? splitLeft : h, tab = th === 'friends' ? 'my' : th === 'market' ? 'reviews' : ['groups', 'gq', 'glog', 'gcorr', 'gassign', 'gcreate'].includes(th) ? (midQ.matches ? 'groups' : 'reviews') : th;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
   ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin, creatoradmin: renderCreatorAdmin })[h]();
@@ -5964,7 +5969,7 @@ const TOUR = [
   [['#todo .td', '#todo'], '오늘 할 일은 여기 떠요', '읽는 책의 쪽 기록, 빌려준 책 반납일, 숙제를 이 카드에서 바로 해요.'],
   [['nav.tabs [data-tab="library"]'], '꽂은 책은 서재에 모여요', '격자 · 목록 · 책장으로 볼 수 있어요.'],
   [['nav.tabs [data-tab="reviews"]'], '독후감 · 모임 · 중고 거래', '독후감을 쓰고, 모임에 들어가고, 다 읽은 책을 팔아요.'],
-  [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 모드를 여기서 바꿔요.']
+  [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 테마(종이 · 숲 · 밤 서재 등)를 여기서 바꿔요.']
 ];
 const TOUR_IC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg>';
 // 마지막 단계: 폰 홈 화면에 꽂다 추가하기 (이미 앱으로 연 사람에게는 빼요)

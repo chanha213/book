@@ -68,6 +68,17 @@ describe('정리판', () => {
     assert.match(await p.locator('.tour-card h2').innerText(), /독후감/);
     await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     assert.equal(await p.locator('#tourBox').count(), 0, 'Esc로 닫히지 않았어요');
+  it('화면 테마: 설정에서 고르면 바로 바뀌고, 다음에 열어도 그대로예요', async () => {
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#set' });
+    const want = { light: ['', 'rgb(42, 86, 198)'], paper: ['t-paper', 'rgb(154, 90, 43)'], forest: ['t-forest', 'rgb(43, 122, 82)'], blossom: ['t-blossom', 'rgb(192, 58, 100)'], dark: ['dark', null], night: ['dark t-night', 'rgb(156, 90, 36)'] };
+    for (const [t, [cls, acc]] of Object.entries(want)){
+      await p.click(`#themeSeg [data-theme="${t}"]`); await p.waitForTimeout(100);
+      assert.equal(await p.evaluate(() => document.documentElement.className.trim()), cls, t + ' 테마 class');
+      assert.equal(await p.getAttribute(`#themeSeg [data-theme="${t}"]`, 'aria-checked'), 'true');
+      if (acc) assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--acc').trim().toLowerCase()), '#' + acc.match(/\d+/g).map(n => (+n).toString(16).padStart(2, '0')).join(''), t + ' 강조색');
+    }
+    await p.reload(); await p.waitForTimeout(800);
+    assert.equal(await p.evaluate(() => document.documentElement.className.trim()), 'dark t-night', '다시 열어도 밤 서재');
     assert.deepEqual(E.errors, []);
   });
   it('[핵심] 폰 화면의 버튼은 모두 48px 이상이에요', async () => {
