@@ -5906,40 +5906,58 @@ function installIntro(){
     s => s.querySelector('#inGo').addEventListener('click', () => { closeSheet(); installNow(); }));
 }
 /* ---------- 처음 한 번만 보는 사용법 안내 (홈) ---------- */
+// [가리킬 곳(여러 개면 앞에서부터 처음 보이는 것), 제목, 설명]. 제목은 '무엇을 하면 되는지' 한 문장, 설명은 두 줄 안쪽
 const TOUR = [
-  [null, '꽂다에 오신 걸 환영해요', '30초만 둘러볼까요? 꼭 필요한 것만 짚어 드릴게요.'],
-  ['nav.tabs .fab', '바코드로 책 꽂기', '책 뒷면 바코드를 비추면 표지 · 지은이 · 쪽수가 채워져 서재에 꽂혀요. 여러 권을 연달아 비춰도 돼요.'],
-  ['nav.tabs [data-tab="library"]', '내 서재', '꽂은 책이 모여요. 격자 · 목록 · 책장 보기로 바꿀 수 있고, 책등을 찍으면 진짜 책장처럼 보여요.'],
-  ['#todo', '오늘 챙길 일', '읽고 있는 책의 쪽 기록, 빌려준 책 반납일, 수업 숙제를 여기서 바로 챙겨요.'],
-  ['nav.tabs [data-tab="reviews"]', '독후감 · 모임 · 중고', '독후감을 쓰고 친구 글에 좋아요 · 댓글을 남겨요. 모임 · 수업과 중고 거래도 여기 있어요.'],
-  ['nav.tabs [data-tab="my"]', '마이', '친구 추가, 포인트, 프로필 사진, 화면 모드(다크 모드)는 여기서 바꿔요.']
+  [null, '꽂다에 오신 걸 환영해요', '바코드로 책을 꽂고, 읽은 만큼 기록하는 앱이에요. 꼭 알아야 할 곳만 짚어 드릴게요.'],
+  [['nav.tabs .fab'], '여기를 눌러 책을 꽂아요', '책 뒷면 바코드를 비추면 표지 · 지은이 · 쪽수가 채워져요. 여러 권을 연달아 비춰도 돼요.'],
+  [['#todo .td', '#todo'], '오늘 할 일은 여기 떠요', '읽는 책의 쪽 기록, 빌려준 책 반납일, 숙제를 이 카드에서 바로 해요.'],
+  [['nav.tabs [data-tab="library"]'], '꽂은 책은 서재에 모여요', '격자 · 목록 · 책장으로 볼 수 있어요.'],
+  [['nav.tabs [data-tab="reviews"]'], '독후감 · 모임 · 중고 거래', '독후감을 쓰고, 모임에 들어가고, 다 읽은 책을 팔아요.'],
+  [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 모드를 여기서 바꿔요.']
 ];
+const TOUR_IC = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8"/></svg>';
 function startTour(at = 0){
   $('tourBox')?.remove();
-  const done = () => { store.set('tourDone', true); $('tourBox')?.remove(); removeEventListener('resize', place); };
+  const done = () => { store.set('tourDone', true); $('tourBox')?.remove(); removeEventListener('resize', place); removeEventListener('keydown', key); };
   const box = document.createElement('div'); box.id = 'tourBox'; box.className = 'tour';
-  box.innerHTML = '<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT"></div>';
+  box.innerHTML = '<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT" aria-describedby="tourD"></div>';
   document.body.appendChild(box);
   let i = at;
+  const find = sels => (sels || []).map(s => document.querySelector(s)).find(el => { const r = el?.getBoundingClientRect(); return r && r.width > 0 && r.height > 0; });
   function place(){
-    const [sel, t, d] = TOUR[i], el = sel && document.querySelector(sel), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
-    const r = el && el.getBoundingClientRect(), vis = r && r.width > 0 && r.height > 0;
-    if (vis){ const pad = 6; Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' }); }
-    else hole.style.display = 'none';
-    card.innerHTML = `<small>${i + 1} / ${TOUR.length}</small><b id="tourT">${t}</b><p>${d}</p><div class="tour-acts">${i < TOUR.length - 1 ? '<button type="button" class="tour-skip" data-tour="skip">건너뛰기</button>' : '<span></span>'}<button type="button" class="tour-next" data-tour="next">${i === 0 ? '둘러보기' : i < TOUR.length - 1 ? '다음' : '시작하기'}</button></div>`;
-    const W = innerWidth, H = innerHeight, cw = Math.min(340, W - 32);
-    card.style.width = cw + 'px';
-    if (!vis){ card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, H / 2 - 110) + 'px'; return; }
-    const ch = card.offsetHeight || 180, below = r.bottom + 16 + ch < H - 8;
-    card.style.left = Math.max(16, Math.min(W - cw - 16, r.left + r.width / 2 - cw / 2)) + 'px';
-    card.style.top = (below ? r.bottom + 16 : Math.max(16, r.top - 16 - ch)) + 'px';
+    const [sels, t, d] = TOUR[i], el = find(sels), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
+    const W = innerWidth, H = innerHeight, r = el?.getBoundingClientRect(), last = i === TOUR.length - 1;
+    if (r){   // 밝게 뚫는 칸: 화면 밖으로 나가지 않게 4px 안쪽에서 잘라요
+      const pad = 8, L = Math.max(4, r.left - pad), T = Math.max(4, r.top - pad), R = Math.min(W - 4, r.right + pad), B = Math.min(H - 4, r.bottom + pad);
+      Object.assign(hole.style, { display: 'block', left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
+    } else hole.style.display = 'none';
+    card.classList.toggle('intro', !r);
+    card.innerHTML = `${r ? '' : `<span class="tour-ic">${TOUR_IC}</span>`}
+      <div class="tour-dots" aria-label="${TOUR.length}단계 중 ${i + 1}단계">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'past' : ''}"></i>`).join('')}</div>
+      <h2 id="tourT">${t}</h2><p id="tourD">${d}</p>
+      <div class="tour-acts">${last ? '<span></span>' : '<button type="button" class="tour-skip" data-tour="skip">건너뛰기</button>'}
+        <span class="tour-r">${i > 0 ? '<button type="button" class="tour-prev" data-tour="prev">이전</button>' : ''}<button type="button" class="tour-next" data-tour="next">${i === 0 ? '둘러보기' : last ? '시작하기' : '다음'}</button></span></div>`;
+    const cw = Math.min(360, W - 32); card.style.width = cw + 'px';
+    if (!r){ card.removeAttribute('data-side'); card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, (H - card.offsetHeight) / 2) + 'px'; }
+    else {
+      const ch = card.offsetHeight, gap = 16, below = r.bottom + gap + ch < H - 8;
+      const left = Math.max(16, Math.min(W - cw - 16, r.left + r.width / 2 - cw / 2));
+      card.style.left = left + 'px';
+      card.style.top = (below ? Math.min(H - ch - 8, r.bottom + gap) : Math.max(8, r.top - gap - ch)) + 'px';
+      card.dataset.side = below ? 'below' : 'above';   // 카드 꼬리가 가리키는 곳을 향해요
+      card.style.setProperty('--ax', Math.max(24, Math.min(cw - 24, r.left + r.width / 2 - left)) + 'px');
+    }
+    card.tabIndex = -1; card.focus({ preventScroll: true });   // 화면 읽기 프로그램이 새 단계를 읽도록 (버튼에 테두리는 생기지 않게)
   }
+  const go = n => { i = n; place(); };
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
-    if (b.dataset.tour === 'skip' || i === TOUR.length - 1) return done();
-    i++; place();
+    const k = b.dataset.tour;
+    if (k === 'skip' || (k === 'next' && i === TOUR.length - 1)) return done();
+    go(k === 'prev' ? Math.max(0, i - 1) : i + 1);
   });
-  addEventListener('resize', place);
+  const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight' && i < TOUR.length - 1) go(i + 1); else if (e.key === 'ArrowLeft' && i > 0) go(i - 1); };
+  addEventListener('resize', place); addEventListener('keydown', key);
   place(); requestAnimationFrame(place);
 }
 function maybeTour(){
