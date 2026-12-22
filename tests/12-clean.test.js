@@ -29,7 +29,7 @@ describe('정리판', () => {
     assert.doesNotMatch(t, /\(는\)|서버|\.sql/);
     assert.equal(await p.locator('#lnTabs').isVisible(), false, '가입 전에는 빈 탭 막대가 없어야 해요');
     await p.evaluate(() => { location.hash = 'market'; }); await p.waitForTimeout(300);
-    assert.match(await p.locator('#mkList').innerText(), /중고 마켓은 가입하면/);
+    assert.match(await p.locator('#mkList').innerText(), /로그인하면 관심 등록/);
     assert.equal(await p.locator('#v-market .mk-sellbtn').isVisible(), false, '가입 전에는 판매하기를 보이지 않아요');
   });
   it('API 키 설정은 운영자에게만 보여요', async () => {

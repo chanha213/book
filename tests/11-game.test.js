@@ -143,7 +143,7 @@ describe('책 제목 맞히기', () => {
     E.DB.game.hasReview = true; E.DB.game.chances.forEach(c => { c.used = true; });
     await p.evaluate(() => { location.hash = 'home'; }); await p.waitForTimeout(300); await p.evaluate(() => { location.hash = 'game'; }); await p.waitForTimeout(1500);
     assert.match(await text(p, '.gm-stages li.on'), /3단계/);
-    assert.match(await text(p, '.gm-chip'), /독서록 1번/);
+    assert.match(await text(p, '.gm-chip'), /독후감 1번/);
     assert.equal(await p.getAttribute('[data-gmtier="easy"]', 'aria-disabled'), 'true', '1 · 2단계 도전이 없는데 쉬움이 열려 있어요');
     assert.equal(await p.locator('[data-gmtier="review"]').count(), 0, '독서록이 난이도 목록에 보여요');
     await p.click('#gmRvOpen'); await p.waitForSelector('#gmRvGo'); assert.match(await text(p, '#sheet'), /응모할 수 있어요/);

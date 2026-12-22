@@ -1389,3 +1389,7 @@ input.tgl:checked{background:var(--acc)}input.tgl:checked::after{transform:trans
 .rp-gate p{margin:0;font-size:14px;color:var(--mute)}.rp-gate .sbtn{width:100%;max-width:320px}.rp-gate small{font-size:12px;color:var(--mute)}
 .gate-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#DDE7FA;color:#1D3F8F;font-size:13px;font-weight:700}
 .gate-bar a{flex:none;color:#1D3F8F;text-decoration:underline}
+/* 한국어 줄바꿈: 단어 중간에서 한 글자만 넘어가지 않게 (긴 영문 · 주소는 넘치지 않게 끊어요) */
+body{word-break:keep-all;overflow-wrap:break-word}
+/* 가로 칩 줄: 오른쪽에 더 있으면 끝을 흐리게 */
+.chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
