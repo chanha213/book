@@ -1593,6 +1593,26 @@ $('libLoanStrip').addEventListener('click', e => {
   const b = findBook(l.isbn);
   bookSheet(b && owns(b) ? b : null, l);
 });
+function qsHero(bk, b){   // 책 카드 머리: 큰 표지(누르면 펼쳐 보기 · 3D) + 책 정보 + 별점 · 독후감
+  const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
+  if (bk.isbn && !ART[bk.isbn]) loadArt([bk.isbn]).then(ch => { const c = $('sheet').querySelector('.qs-cv'); if (ch && c && !c.querySelector('.qs-open')) c.insertAdjacentHTML('beforeend', '<span class="qs-open">펼쳐 보기</span>'); });
+  return `<div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
+}
+/* 서재에 없는 책 카드 (홈의 추천 · 인기 책): 갖고 싶은 책에 담기 · 내 책이면 꽂기 · 자세히 */
+function previewSheet(book){
+  sheet(`${qsHero(book)}
+    <div class="qs-two"><button type="button" class="sbtn ghostb" data-pv="wish">♡ 갖고 싶은 책</button><button type="button" class="sbtn" data-pv="own">내 책이에요 · 꽂기</button></div>
+    <div class="qs-list"><button data-pv="info"><span>책 정보 · 이 책의 독후감</span><i>›</i></button></div>`, s => s.addEventListener('click', e => {
+    const q = e.target.closest('[data-qa="jacket"]'); if (q) return jacketView(book, q);
+    const v = e.target.closest('[data-pv]'); if (!v) return;
+    if (v.dataset.pv === 'wish'){
+      const b = { ...book, own: false, status: 'want', progress: 0, addedAt: Date.now(), touched: Date.now() }; delete b.borrowed;
+      lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib(); closeSheet(true);
+      toast(`『${b.title}』${josa(b.title, '을', '를')} 갖고 싶은 책에 담았어요`); if (view === 'home') renderHome(); return;
+    }
+    closeSheet(); openResult({ ...book, own: v.dataset.pv === 'own' ? true : book.own }, false);
+  }));
+}
 /* 책 카드: 평균 별점 · 독후감 수 · 내 독후감 (다른 사람 글은 book_reviews, 로그인했을 때) */
 function qsStatHTML(b){
   const mine = reviews.filter(r => isMyRevFor(r, b)), my = mine.find(r => r.status === 'pub') || mine[0];
@@ -1664,8 +1684,8 @@ function book3D(box, [backU, spineU, frontU], rb, rs, rf){
   draw(); raf = requestAnimationFrame(tick);
 }
 /* 책장에서 책을 누르면: 책등을 살짝 들어 꺼낸 뒤, 돌려서 표지가 보이게 카드 자리로 옮겨요 */
-function pullBook(el, b){
-  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return bookSheet(b);
+function pullBook(el, b, open = bookSheet){
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return open(b);
   const r = el.getBoundingClientRect(), g = document.createElement('div');
   g.className = 'pull'; Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   const sp = el.cloneNode(true); sp.removeAttribute('data-ssp'); sp.classList.add('pull-sp'); sp.style.width = sp.style.height = '100%';
@@ -1673,7 +1693,7 @@ function pullBook(el, b){
   g.append(sp, fr); document.body.appendChild(g); el.style.visibility = 'hidden';
   const done = () => { g.remove(); el.style.visibility = ''; };
   g.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-Math.min(28, r.height * .18)}px)` }], { duration: 200, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => {
-    bookSheet(b);
+    open(b);
     const t = $('sheet').querySelector('.qs-cv'); if (!t){ done(); return; }
     const tr = t.getBoundingClientRect(); t.style.visibility = 'hidden';
     const up = -Math.min(28, r.height * .18), ms = 460, ease = 'cubic-bezier(.3,.6,.2,1)';
@@ -1690,8 +1710,7 @@ function bookSheet(b, l = b ? loanOfIsbn(b.isbn) : null){
   let acts = [];
   if (l && i.out) acts = l.return_claimed_at ? [['conf', '반납 확인', true]] : [['nudge', l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5 ? '알림 보냈어요 ✓' : '반납 알림', false, l.nudged_at && Date.now() - new Date(l.nudged_at) < 864e5], ['conf', '돌려받았어요', true]];
   else if (l) acts = l.return_claimed_at ? [['', '반납 확인 기다리는 중', false, true]] : [['ext', l.extend_weeks ? '연장 요청함 ✓' : '연장 요청', false, !!l.extend_weeks], ['ret', '돌려줬어요', true]];
-  const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
-  sheet(`<div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>
+  sheet(`${qsHero(bk, b)}
     ${l ? `<div class="qs-loan ${i.late ? 'late' : i.out ? 'out' : 'in'}"><span>${esc(i.who)}${i.due ? ' · ' + esc(i.due) : ''}</span><div>${acts.map(([k, lb, pri, dis]) => `<button data-qla="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${esc(lb)}</button>`).join('')}</div></div>` : ''}
     ${b ? `<div class="seg qs-st" role="radiogroup" aria-label="읽기 상태">${[['reading', '읽는 중'], ['done', '다 읽음'], ['want', '읽고 싶음']].map(([id, lb]) => `<button role="radio" aria-checked="${b.status === id}" data-qst="${id}">${lb}</button>`).join('')}</div>
     <div class="qs-acts"><button data-qa="write"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>독후감 쓰기</button><button data-qa="lend"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>빌려주기</button><button data-qa="sell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>중고로 팔기</button></div>
@@ -4625,10 +4644,11 @@ $('popChips').addEventListener('click', e => { const b = e.target.closest('[data
 $('popRow').addEventListener('click', async e => {
   const t = e.target.closest('[data-pop]'); if (!t) return;
   const b = pop.lists[popCat]?.[+t.dataset.pop]; if (!b) return;
-  const own = findBook(b.isbn); if (own) return openResult(own, true);
+  const own = findBook(b.isbn), cv = t.querySelector('.cover') || t; holdRow(t.closest('.pop-row'), 15000);
+  if (own) return pullBook(cv, own);
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, srcs: ['도서관 정보나루'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
-  openResult(book, false);
-  try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf'].includes(k)) book[k] = v; renderResult(); } } catch {}
+  pullBook(cv, book, previewSheet);
+  try { const { book: full } = await lookup(b.isbn); if (full) for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'own'].includes(k)) book[k] ??= v; } catch {}
 });
 
 /* ---------- 사서 추천 (국립중앙도서관 · 07_saseo.sql이 서버에서 매일 받아와요) ---------- */
@@ -4676,11 +4696,12 @@ setInterval(() => {
 $('saseoRows').addEventListener('click', async e => {
   const t = e.target.closest('[data-sas]'); if (!t) return;
   const [ck, ci] = t.dataset.sas.split(':'), b = saseo.lists[ck]?.[+ci]; if (!b) return;
-  const own = b.isbn && findBook(b.isbn); if (own) return openResult(own, true);
+  const own = b.isbn && findBook(b.isbn), cv = t.querySelector('.cover') || t; holdRow(t.closest('.pop-row'), 15000);
+  if (own) return pullBook(cv, own);
   if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(b.desc || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
   const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
-  openResult(book, false);
-  try { const { book: full } = await lookup(b.isbn); if (full && current === book){ for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'desc', 'title', 'authors'].includes(k)) book[k] = v; if (!book.desc && full.desc) book.desc = full.desc; renderResult(); } } catch {}
+  pullBook(cv, book, previewSheet);
+  try { const { book: full } = await lookup(b.isbn); if (full) for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'own', 'desc', 'title', 'authors'].includes(k)) book[k] ??= v; if (!book.desc && full?.desc) book.desc = full.desc; } catch {}
 });
 
 /* ---------- 모임 · 수업 (13_groups.sql) ----------
