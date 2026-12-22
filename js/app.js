@@ -3125,7 +3125,7 @@ function shelfSpine(b, own = sbUser?.id || ''){   // { w, html } — 너비를 �
   if (ya?.ar){ const w = Math.max(10, Math.min(70, H * ya.ar));   // 예스24 책등 (실제 두께 비율)
     return { w: Math.round(w), html: `<button class="ssp photo yes" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${Math.round(w * 10) / 10}px" aria-label="${esc(b.title)}"><img src="${artSide(ya)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nophoto');this.remove()"></button>` }; }
   const [bg, ink] = palOf(b), pg = +b.pages || 0, hv = hashN(b.isbn + 'w');
-  const w = pg ? Math.round(Math.max(18, Math.min(44, H * (.035 + pg / 6000)))) : 22 + hv % 10;   // 진짜 책등(가로/세로 0.04~0.12)에 가깝게
+  const w = pg ? Math.round(Math.max(18, Math.min(44, H * (.035 + pg / 6000)))) : 16 + hv % 6;   // 쪽수를 모르면 얇은 책 쪽으로 (시집 · 그림책이 두꺼워 보이지 않게)   // 진짜 책등(가로/세로 0.04~0.12)에 가깝게
   const au = authorsOf(b).split(/[,·]/)[0].trim().slice(0, 5);
   return { w, html: `<button class="ssp${hv % 3 ? '' : ' band'}${w < 30 ? ' thin' : ''}" data-ssp="${esc(b.isbn)}" style="height:${H}px;width:${w}px;background:${bg};color:${ink}" aria-label="${lb}"><span class="ssp-t">${esc(b.title)}</span>${w >= 36 && au ? `<span class="ssp-a">${esc(au)}</span>` : ''}</button>` };
 }
