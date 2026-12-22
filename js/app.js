@@ -5695,6 +5695,29 @@ function installIntro(){
     <button class="sbtn w" id="inGo">홈 화면에 추가하기</button><button class="fl-link" data-x style="width:100%">나중에 할게요</button>`,
     s => s.querySelector('#inGo').addEventListener('click', () => { closeSheet(); installNow(); }));
 }
+/* 앱 안 브라우저(카카오톡 · 인스타 등)로 들어오면: 위에 「브라우저로 열기」 띠 — 설치와 구글 로그인은 브라우저에서만 돼요 */
+function openInBrowser(){
+  const ua = navigator.userAgent, here = location.href;
+  if (/KAKAOTALK/i.test(ua)){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here); return; }
+  if (/Android/i.test(ua)){ location.href = 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; return; }
+  sheet(`<h3>Safari에서 열어 주세요</h3><ol class="steps"><li>오른쪽 위(또는 아래) <b>⋯ 메뉴</b>를 눌러요</li><li><b>Safari로 열기</b> 또는 <b>기본 브라우저로 열기</b>를 눌러요</li><li>메뉴가 없으면 아래 <b>주소 복사</b> 뒤 Safari에 붙여넣어요</li></ol><button class="sbtn" id="cpHere" style="width:100%">주소 복사</button>`,
+    s2 => s2.querySelector('#cpHere').addEventListener('click', async () => { try { await navigator.clipboard.writeText(here); toast('주소를 복사했어요 · Safari에 붙여넣어 주세요'); } catch { prompt('이 주소를 복사해 주세요', here); } }));
+}
+function inAppBar(){
+  if (!inAppBrowser() || sessionStorage.getItem('iabX') || $('iabBar')) return;
+  const name = /KAKAOTALK/i.test(navigator.userAgent) ? '카카오톡' : /Instagram/i.test(navigator.userAgent) ? '인스타그램' : /NAVER/i.test(navigator.userAgent) ? '네이버 앱' : '앱';
+  const bar = document.createElement('div'); bar.id = 'iabBar'; bar.className = 'iab';
+  bar.innerHTML = `<span><b>${name} 안에서 열렸어요</b><small>브라우저에서 열면 홈 화면 추가 · 로그인이 잘 돼요</small></span><button type="button" class="iab-go">브라우저로 열기</button><button type="button" class="iab-x" aria-label="닫기">×</button>`;
+  bar.querySelector('.iab-go').addEventListener('click', openInBrowser);
+  bar.querySelector('.iab-x').addEventListener('click', () => { sessionStorage.setItem('iabX', '1'); bar.remove(); });
+  document.body.appendChild(bar);
+}
+setTimeout(inAppBar, 800);
+{ const wc = $('wcInstall');   // 시작 화면: 처음 온 사람에게도 설치 길을 보여 줘요
+  if (wc){ const upd = () => { wc.hidden = !(canInstall() || inAppBrowser()); }; upd(); addEventListener('beforeinstallprompt', () => setTimeout(upd, 0));
+    wc.addEventListener('click', () => inAppBrowser() ? openInBrowser() : installNow()); } }
+// 설치 안내 바로가기 (인스타 소개 링크 등): kkotda.cloud/#install
+if (location.hash === '#install'){ history.replaceState(null, '', location.pathname + location.search + (store.get('profile', null) ? '#home' : '#welcome')); setTimeout(() => installNow(), 900); }
 async function installNow(){
   if (installEvt){
     const e = installEvt; installEvt = null; e.prompt();

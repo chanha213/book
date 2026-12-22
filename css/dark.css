@@ -1000,6 +1000,10 @@ html.dark .fl-links a{color:var(--mute)}
 html.dark input.tgl{background:#46515F}
 html.dark input.tgl::after{background:#1A2029;box-shadow:0 1px 3px rgba(0,0,0,0.55)}
 html.dark input.tgl:checked{background:var(--acc)}
+html.dark .iab{background:#E8EDF3;color:#FFFFFF;color:#0E1621}
+html.dark .iab small{color:#C5CEDA}
+html.dark .iab-go{border:0;background:#1A2029;color:#E8EDF3}
+html.dark .iab-x{border:0;background:transparent;color:#C5CEDA}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}

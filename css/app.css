@@ -1368,3 +1368,9 @@ body.sp-open{overflow:hidden}
 input.tgl{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:#C3CDD8;position:relative;cursor:pointer;transition:background .15s;margin:0}
 input.tgl::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(14,22,33,.25);transition:transform .15s}
 input.tgl:checked{background:var(--acc)}input.tgl:checked::after{transform:translateX(20px)}
+/* 앱 안 브라우저(카카오톡 · 인스타) 안내 띠 */
+.iab{position:fixed;left:0;right:0;top:0;z-index:250;display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 12px 8px 16px;background:#0E1621;color:#fff}
+.iab span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.iab b{font-size:14px}.iab small{font-size:12px;color:#C5CEDA}
+.iab-go{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0E1621;font:inherit;font-size:13px;font-weight:700}
+.iab-x{flex:none;width:40px;height:40px;border:0;background:transparent;color:#C5CEDA;font-size:22px}
+.wc-inst{margin-top:4px}.wc-inst[hidden]{display:none}
