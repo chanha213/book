@@ -4874,7 +4874,7 @@ function drawGroups(){
   if (!d || Date.now() - d.at > 20e3) loadGroup(g.id);
   if (!d?.at){ box.innerHTML = chips + '<div class="mk-empty">불러오는 중…</div>'; return; }
   const main = isLead(g) ? teacherHTML(g, d) : studentHTML(g, d), gh = gradHTML(g, d);
-  const at = d.grad?.on ? main.search(/<div class="g(card2|ban)/) : -1;   // 졸업 독서를 켠 수업은 수업 제목 바로 아래에 진도판
+  const at = gh ? main.search(/<div class="g(card2|ban)/) : -1;   // 리딩레이스 · 졸업 독서 카드는 켜기 전에도 수업 제목 바로 아래에 (맨 아래에 있으면 못 찾아요)
   box.innerHTML = chips + (at >= 0 ? main.slice(0, at) + gh + main.slice(at) : main + gh);
 }
 /* ---------- 졸업 독서 (학교): 인정 20권 · 지정도서 10권 이상 · 자유도서 50% 이하 · 서평 1,000자 · 리딩레이스 Km(1Km = 1권) ---------- */
@@ -4888,19 +4888,19 @@ function gradItemRow(i, teacher){
 }
 function gradHTML(g, d){
   const G = d?.grad; if (g.kind !== 'class' || !G) return '';
-  if (!G.on) return G.teacher ? `<div class="gcard2 ggrad"><div class="ghw"><b>졸업 독서</b></div>
+  if (!G.on) return G.teacher ? `<div class="gcard2 ggrad"><div class="ghw"><b>리딩레이스 · 졸업 독서</b></div>
     <p class="gsub" style="margin:0 0 12px">학생이 서평(1,000자 이상)이나 리딩레이스 Km를 내고, 선생님이 인정하면 졸업 독서 권수가 쌓여요. 기본 기준: 인정 20권 · 지정도서 10권 이상 · 자유도서 50% 이하</p>
-    <button class="sbtn gfull" data-gg="on">졸업 독서 켜기</button></div>` : '';
+    <button class="sbtn gfull" data-gg="on">리딩레이스 · 졸업 독서 켜기</button></div>` : '';
   if (G.teacher){
     const S = [...(G.students || [])].sort((a, b) => (b.wait - a.wait) || (a.recognized - b.recognized));
     const waitAll = (G.items || []).filter(i => i.status === 'wait').length, passed = S.filter(x => x.passed).length;
-    return `<div class="gcard2 ggrad"><div class="ghw"><b>졸업 독서 현황</b><span class="gsub" style="margin:0">통과 ${passed}/${S.length}명 · 확인 대기 ${waitAll}개</span></div>
+    return `<div class="gcard2 ggrad"><div class="ghw"><b>리딩레이스 · 졸업 독서 현황</b><span class="gsub" style="margin:0">통과 ${passed}/${S.length}명 · 확인 대기 ${waitAll}개</span></div>
       <div class="gg-tacts"><button type="button" class="chip2 gray" data-gg="books">지정도서</button><button type="button" class="chip2 gray" data-gg="setup">기준 · 켜고 끄기</button><button type="button" class="chip2 gray" data-gg="csv">현황 내려받기(CSV)</button></div>
       ${S.map(x => { const pct = Math.min(100, Math.round(x.recognized / G.need * 100));
         return `<button type="button" class="trow gg-row" data-ggu="${esc(x.user_id)}">${avatarHTML(x.user_id, 36)}<div class="m"><b>${esc(x.nick || nickOf(x.user_id))}</b><small>지정 ${x.designated}/${G.designated_min} · 자유 ${x.free_counted}${x.free > x.free_counted ? `(${x.free})` : ''} · Km ${x.km}${x.wait ? ` · <em>확인 대기 ${x.wait}</em>` : ''}</small><span class="bar"><i style="width:${pct}%;background:${x.passed ? '#1F7A4D' : 'var(--acc)'}"></i></span></div><span class="gg-n${x.passed ? ' ok' : ''}">${x.recognized}/${G.need}</span></button>`; }).join('') || '<p class="gsub">아직 학생이 없어요.</p>'}</div>`;
   }
   const m = G.mine, pct = Math.min(100, Math.round(m.recognized / G.need * 100)), items = G.items || [];
-  return `<div class="gcard2 ggrad"><div class="ghw"><b>졸업 독서</b><span class="gg-st ${m.passed ? 'ok' : 'wait'}">${m.passed ? '졸업 기준을 채웠어요' : '진행 중'}</span></div>
+  return `<div class="gcard2 ggrad"><div class="ghw"><b>리딩레이스 · 졸업 독서</b><span class="gg-st ${m.passed ? 'ok' : 'wait'}">${m.passed ? '졸업 기준을 채웠어요' : '진행 중'}</span></div>
     <div class="gg-big"><b>${m.recognized}</b><span>/ ${G.need}권 인정</span></div><span class="bar gg-bar"><i style="width:${pct}%"></i></span>
     <div class="gg-rules"><div class="${m.designated >= G.designated_min ? 'ok' : ''}"><b>지정도서</b><span>${m.designated} / ${G.designated_min}권 이상</span></div>
       <div class="${m.free > m.free_counted ? 'warn' : ''}"><b>자유도서</b><span>${m.free_counted}권 인정${m.free > m.free_counted ? ` (낸 ${m.free}권 중)` : ''} · 50% 이하</span></div>
