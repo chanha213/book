@@ -14,6 +14,9 @@ const SB_URL = 'https://kxvryczwhcyxbcxifhln.supabase.co';
 const SB_KEY = 'sb_publishable_-7WdffAiOTX44UWRw7QZ-Q_yJEwLCW9';
 
 const $ = id => document.getElementById(id);
+/* 공유: 링크를 url 칸에 따로 넣으면 안드로이드 크롬이 자기 공유 화면(Gmail · LinkedIn …)을 띄워요.
+   링크를 글 안에 넣으면 폰 기본 공유 화면(카카오톡 대화방이 맨 위)이 떠요 */
+const shareIt = d => { if (!d.url || d.files) return navigator.share(d); const t = d.text || ''; return navigator.share({ title: d.title, text: t.includes(d.url) ? t : (t ? t + '\n' : '') + d.url }); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const unent = s => { s = String(s ?? ''); if (!/&[#a-z0-9]+;/i.test(s)) return s; const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };   // 책 소개의 &middot; &lsquo; 같은 기호 코드를 글자로 (textarea라 스크립트는 실행되지 않아요)
 const tossRet = (() => { const q = new URLSearchParams(location.search); const t = q.get('toss'); if (!t) return null;
@@ -412,7 +415,7 @@ function gwEditSheet(){
     }));
 }
 $('gwBody').addEventListener('click', async e => {
-  if (e.target.closest('#gwShare')){ const msg = $('gwBody').dataset.msg || ''; if (navigator.share){ try { await navigator.share({ title: '꽂다 보호자 동의 요청', text: msg }); } catch {} } else navigator.clipboard?.writeText(msg).then(() => toast('링크를 복사했어요. 보호자에게 붙여 넣어 보내 주세요'), () => toast(msg)); return; }
+  if (e.target.closest('#gwShare')){ const msg = $('gwBody').dataset.msg || ''; if (navigator.share){ try { await shareIt({ title: '꽂다 보호자 동의 요청', text: msg }); } catch {} } else navigator.clipboard?.writeText(msg).then(() => toast('링크를 복사했어요. 보호자에게 붙여 넣어 보내 주세요'), () => toast(msg)); return; }
   if (e.target.closest('#gwCheck')) return gwCheck(false);
   if (e.target.closest('#gwEdit')) return gwEditSheet();
   if (e.target.closest('#gwOut')){ clearInterval(gwPoll); gPend = null; try { await sb.auth.signOut(); } catch {} clearCloudLocal(); profile = null; store.set('profile', null); store.set('browse', false); location.hash = 'login'; }
@@ -788,7 +791,7 @@ async function wrapSheet(kind){
       const copied = await copyLink(true), u = cardLink();
       const text = (shareOpt.kind === 'month' ? `${shareOpt.M + 1}월엔 ${d?.n ?? 0}권 읽었어요 📚 #꽂다` : `올해 ${d?.n ?? 0}권 읽었어요 📚 #꽂다 #독서결산`) + '\n' + u;
       if (copied) toast('링크를 복사했어요 · 인스타 스토리에서 스티커 → 링크에 붙여넣어 주세요');
-      if (navigator.canShare?.({ files: [file] })){ try { await navigator.share({ files: [file], text }); } catch {} } else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
+      if (navigator.canShare?.({ files: [file] })){ try { await shareIt({ files: [file], text }); } catch {} } else { save(); toast('이 기기는 바로 공유가 안 돼요. 저장한 이미지를 올려 주세요'); }
     });
   });
 }
@@ -2062,7 +2065,7 @@ async function shareInvite(viaKakao, go = ''){   // go: 'rwrite'면 링크를 �
   const nick = profile?.nick || '독서가';
   const text = go === 'rwrite' ? `${nick}님이 꽂다에서 독후감 같이 쓰자고 초대했어요. 링크를 열면 바로 독후감 쓰기 화면이 열려요. 들어오면 ${nick}님과 친구가 되고, 전체 공개로 ${RV_RW.min_chars}자 넘게 쓰면 ${ptN(RV_RW.points)}도 받아요.`
     : `${nick}님이 꽂다에 초대했어요. 링크를 열고 들어오면 바로 친구가 돼서 서로의 서재를 볼 수 있어요.`;
-  if (viaKakao && navigator.share){ try { await navigator.share({ title: go === 'rwrite' ? '꽂다 독후감 같이 쓰기' : '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
+  if (viaKakao && navigator.share){ try { await shareIt({ title: go === 'rwrite' ? '꽂다 독후감 같이 쓰기' : '꽂다 친구 초대', text, url }); return; } catch (e){ if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(viaKakao ? '링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내주세요' : '초대 링크를 복사했어요'); }
   catch { sheet(`<h3>초대 링크</h3><p style="margin:0 0 8px;color:var(--mute)">길게 눌러 전체 복사하세요.</p><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 }
@@ -2895,7 +2898,7 @@ async function sharePost(){
   if (p.vis === 'friends') return toast(p.mine ? '친구만 공개 글은 친구 초대 링크로만 전해져요' : '친구에게만 공개된 글이라 공유할 수 없어요');
   const tok = await encTok({ v: 1, n: p.writer, c: p.code || '', r: packReviews([p]) });
   const url = shareLink('r=' + tok);
-  if (navigator.share){ try { await navigator.share({ title: p.title, text: `『${p.book?.title}』 독후감 · ${p.title}`, url }); return; } catch (er){ if (er.name === 'AbortError') return; } }
+  if (navigator.share){ try { await shareIt({ title: p.title, text: `『${p.book?.title}』 독후감 · ${p.title}`, url }); return; } catch (er){ if (er.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('글 링크를 복사했어요' + (p.photos?.length ? ' (사진은 빼고 전해져요)' : '')); }
   catch { sheet(`<h3>글 링크</h3><textarea class="inp" readonly>${esc(url)}</textarea><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`); }
 }
@@ -5150,7 +5153,7 @@ function gCodeSheet(g){
     <div class="acts"><button class="sbtn ghostb" id="gcCopy">코드 복사</button><button class="sbtn" id="gcShare">공유하기</button></div>`, s => {
     s.querySelector('#gcCopy').addEventListener('click', () => navigator.clipboard?.writeText(g.code).then(() => toast('복사했어요'), () => toast(g.code)));
     s.querySelector('#gcShare').addEventListener('click', async () => { const text = `꽂다 「${g.name}」에 초대해요! 초대 코드: ${g.code}`;
-      if (navigator.share){ try { await navigator.share({ title: g.name, text, url }); return; } catch {} } navigator.clipboard?.writeText(text + ' ' + url).then(() => toast('초대 문구를 복사했어요')); });
+      if (navigator.share){ try { await shareIt({ title: g.name, text, url }); return; } catch {} } navigator.clipboard?.writeText(text + ' ' + url).then(() => toast('초대 문구를 복사했어요')); });
   });
 }
 $('grpBody').addEventListener('click', async e => {
@@ -6812,7 +6815,7 @@ $('gameBody').addEventListener('click', async e => {
     // 친구 초대와 같은 방식: 제목 + 문장 + 링크만
     const brag = e.target.closest('#gmBrag'), nick = profile?.nick || '독서가';
     const text = brag ? `${nick}님이 책 제목 맞히기에서 5문제 중 ${gm.fin?.correct ?? 0}개를 맞혔어요. 책 표지에서 가려진 한 단어, 맞혀 볼래요?` : `${nick}님이 꽂다 책 제목 맞히기에 초대했어요. 책 표지에서 가려진 한 단어를 맞히면 간식을 받아요.`;
-    if (navigator.share){ try { await navigator.share({ title: '꽂다 책 제목 맞히기', text, url: u }); return; } catch (er){ if (er.name === 'AbortError') return; } }
+    if (navigator.share){ try { await shareIt({ title: '꽂다 책 제목 맞히기', text, url: u }); return; } catch (er){ if (er.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(`${text}\n${u}`); toast('링크를 복사했어요. 카카오톡 대화방에 붙여넣어 보내 주세요'); } catch { sheetLink(u); }
     return;
   }
