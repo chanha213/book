@@ -1056,13 +1056,28 @@ html.dark .theme-grid .tn small{color:var(--mute)}
 html.dark .boot{background:var(--bg)}
 html.dark .boot-q{color:var(--ink)}
 html.dark .boot-by{color:var(--mute)}
-html.dark .scan-add{border:1px solid rgba(255,255,255,.35);background:rgba(14,22,33,.55);color:#FFFFFF}
-html.dark .scan-add::before{border:2px solid #1A2029}
-html.dark .scan-add[aria-pressed=true]::before{background:#7CC4FF;border-color:#7CC4FF;color:#0E1621}
 html.dark .shelf-bar>span{color:var(--mute)}
 html.dark .shelf-cls{border:1px solid var(--line);background:var(--card);color:var(--ink)}
 html.dark .shelf-cls[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#FFFFFF;color:#0E1621}
 html.dark .cover.spin3d{background:none!important;box-shadow:none!important}
+html.dark .sc-hint.l{color:#B2E9CF}
+html.dark .sc-hint.r{color:#E05D71}
+html.dark .sc-swipe.to-l{box-shadow:inset 0 0 0 2px #1F6B47}
+html.dark .sc-swipe.to-r{box-shadow:inset 0 0 0 2px #C5263E}
+html.dark .sc-wish{border:1px solid #452027;background:#1A2029;color:#E05D71}
+html.dark .sc-add{border:0;background:var(--acc);color:#FFFFFF}
+html.dark .sc-ok.wish{color:#E05D71}
+html.dark .swtip{background:rgba(14,22,33,.6)}
+html.dark .swtip-card{background:var(--card);color:var(--ink)}
+html.dark .swtip-new{background:#1E2C4C;color:#A9C2F7}
+html.dark .swtip-card p{color:var(--mute)}
+html.dark .swtip-card p b{color:var(--ink)}
+html.dark .swtip-demo{background:var(--soft)}
+html.dark .swtip-demo .l{color:#B2E9CF}
+html.dark .swtip-demo .r{color:#E05D71}
+html.dark .swtip-book{background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,0.33)}
+html.dark .swtip-book em{background:var(--acc)}
+html.dark .swtip-book span{background:var(--line)}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}

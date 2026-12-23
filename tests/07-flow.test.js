@@ -28,8 +28,10 @@ describe('개선한 사용자 흐름', () => {
     await p.click('#camNo'); await p.waitForTimeout(900);
     assert.equal(await hash(p), '#scan');
     await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#scanCard [data-sc=add]', { timeout: 8000 }); await p.click('#scanCard [data-sc=add]');   // 찍은 책은 「서재에 꽂기」로 골라요
     await p.waitForSelector('#scanCard [data-sc=undo]', { timeout: 8000 });
     await p.click('[data-sc=isbn]'); await p.waitForTimeout(300); await p.fill('#qIn', '9788937460449'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#scanCard [data-sc=add]', { timeout: 8000 }); await p.click('#scanCard [data-sc=add]');
     await p.waitForFunction(() => document.querySelector('.sc-go')?.textContent.includes('2권'), null, { timeout: 8000 });
     await p.click('.sc-go'); await p.waitForTimeout(400);
     assert.match(await text(p, '#shH'), /2권을 서재에 꽂았어요/);

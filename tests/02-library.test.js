@@ -76,17 +76,21 @@ describe('내 서재', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('[핵심] 스캔: 비추면 바로 꽂히고, 빼기로 되돌리고, 꽂은 책을 한 번에 정리해요', async () => {
+  it('[핵심] 스캔: 찍으면 카드가 뜨고, 왼쪽(서재에 꽂기)으로 밀어 꽂고, 되돌리고, 꽂은 책을 한 번에 정리해요', async () => {
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB } });
     const inLib = isbn => p.evaluate(i => JSON.parse(localStorage.library).some(b => b.isbn === i), isbn);
     await p.click('#isbnBtn'); await p.waitForTimeout(300);
     await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
-    await p.waitForSelector('#scanCard [data-sc=undo]', { timeout: 8000 });
-    assert.match(await text(p, '#scanCard'), /꽂았어요.*소년이 온다/);
-    assert.ok(await inLib('9788936434120'), '누르지 않아도 서재에 들어가야 해요');
+    await p.waitForSelector('#scanCard [data-sc=add]', { timeout: 8000 });
+    assert.match(await text(p, '#scanCard'), /어디에 둘까요.*소년이 온다/);
+    assert.ok(!(await inLib('9788936434120')), '고르기 전에는 서재에 넣지 않아요');
+    // 카드를 왼쪽으로 밀면 서재에 꽂혀요
+    const bx = await p.locator('#scanCard .sc-swipe').boundingBox();
+    await p.mouse.move(bx.x + bx.width - 40, bx.y + bx.height / 2); await p.mouse.down(); await p.mouse.move(bx.x + bx.width - 200, bx.y + bx.height / 2, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
+    assert.ok(await inLib('9788936434120'), '왼쪽으로 밀었는데 서재에 안 들어갔어요');
     await p.click('[data-sc=undo]'); await p.waitForTimeout(300);
-    assert.ok(!(await inLib('9788936434120')), '빼기가 안 돼요');
+    assert.ok(!(await inLib('9788936434120')), '되돌리기가 안 돼요');
     await p.click('[data-sc=add]'); await p.waitForTimeout(300);
     assert.ok(await inLib('9788936434120'));
     // 이미 있는 책은 다시 꽂지 않아요
@@ -104,18 +108,20 @@ describe('내 서재', () => {
     assert.equal(b.shelf, '거실 책장 · 2단'); assert.equal(b.status, 'done');
     assert.deepEqual(E.errors, []);
   });
-  it('스캔: 「꽂지 않고 찾아보기만」으로 바꾸면 비춰도 서재에 넣지 않고 책 카드만 보여요', async () => {
+  it('스캔: 오른쪽(갖고 싶은 책)으로 고르면 갖고 싶은 책으로 담기고, 업데이트 안내는 한 번만 나와요', async () => {
     const E = H.env();
-    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB } });
-    const inLib = isbn => p.evaluate(i => JSON.parse(localStorage.library).some(b => b.isbn === i), isbn);
-    await p.click('#scanAddT'); await p.waitForTimeout(200);
-    assert.equal(await p.getAttribute('#scanAddT', 'aria-pressed'), 'false');
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#scan', local: { library: LIB, tipSwipe: 'false' } });
+    await p.waitForSelector('#swTip', { timeout: 4000 });
+    await p.click('#swTipGo'); await p.waitForTimeout(200);
+    assert.equal(await p.locator('#swTip').count(), 0);
     await p.click('#isbnBtn'); await p.waitForTimeout(300);
     await p.fill('#qIn', '9788936434120'); await p.press('#qIn', 'Enter');
-    await p.waitForSelector('#sheet [data-pv="wish"]', { timeout: 8000 });
-    assert.ok(!(await inLib('9788936434120')), '찾아보기만인데 서재에 들어갔어요');
-    await p.click('[data-pv="wish"]'); await p.waitForTimeout(300);
-    assert.ok(await inLib('9788936434120'), '카드에서 담기가 안 돼요');
+    await p.waitForSelector('#scanCard [data-sc=wish]', { timeout: 8000 });
+    await p.click('[data-sc=wish]'); await p.waitForTimeout(300);
+    const b = await p.evaluate(() => JSON.parse(localStorage.library).find(b => b.isbn === '9788936434120'));
+    assert.ok(b && b.own === false && b.status === 'want', '갖고 싶은 책으로 담기지 않았어요');
+    await p.reload(); await p.waitForTimeout(1500);
+    assert.equal(await p.locator('#swTip').count(), 0, '안내가 다시 나왔어요');
     assert.deepEqual(E.errors, []);
   });
 });

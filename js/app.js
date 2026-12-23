@@ -1221,21 +1221,9 @@ async function showCands(q, ocrLines, multi){
 async function handle(raw){
   const isbn = normalize(raw);
   if (!isbn){ pill(/^\d{8,13}$/.test(String(raw).trim()) ? '책 바코드가 아니에요 · 가격표 바코드 같아요. 978이나 979로 시작하는 바코드를 비춰 주세요' : `책 바코드가 아니에요 (${raw}). 978이나 979로 시작하는 바코드를 비춰 주세요`, 'err'); return; }
-  if (view === 'scan' && !scanAdd && ($('veil').classList.contains('on') || (scanPeek.isbn === isbn && Date.now() - scanPeek.at < 6000))) return;   // 찾아보기만: 카드가 열려 있거나 방금 본 책이면 다시 안 열어요
   if (busy) return; busy = true;
   if (navigator.vibrate) navigator.vibrate(60);
   const gone = findBook(isbn)?.gone ? findBook(isbn) : null, cont = view === 'scan';
-  if (cont && !scanAdd){   // 「꽂지 않고 찾아보기」: 서재에 넣지 않고 책 카드만 보여 줘요 (카드에서 원하면 꽂기)
-    scanPeek = { isbn, at: Date.now() };
-    const mine = findBook(isbn);
-    if (mine && !mine.gone){ busy = false; pill('이미 서재에 있는 책이에요', 'ok'); return bookSheet(mine); }
-    pill(`ISBN ${isbn} · 책 정보를 찾는 중…`, 'busy');
-    try { const { book } = await lookup(isbn); busy = false;
-      if (!book) return pill(`ISBN ${isbn} 책을 찾지 못했어요. 아래 '직접 검색'에서 제목으로 찾아 주세요`, 'err');
-      pill('찾았어요 · 꽂지 않고 보여 드려요', 'ok'); scanPeek.at = Date.now();
-      return previewSheet({ ...book, status: 'want', progress: 0, own: true, shelf: store.get('lastShelf', '') });
-    } catch { busy = false; return pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); }
-  }
   if (gone){ delete gone.gone; gone.own = true; if (cont){ scanCard = { book: gone, owned: false, added: false }; shelveScanned(scanCard); pill('다시 꽂았어요 · 읽은 기록은 그대로예요', 'ok'); drawScanCard(); busy = false; return; } saveLib(); openResult(gone, true); toast('다시 서재에 꽂았어요'); return; }
   const owned = findBook(isbn);   // 스캔 화면에서는 카메라를 켠 채로 아래 카드에 보여줘요(연속 스캔)
   if (cont && scanCard?.book.isbn === isbn){ busy = false; return; }
@@ -1251,11 +1239,8 @@ async function handle(raw){
   } catch { pill('검색 중 오류가 났어요. 인터넷 연결을 확인해주세요.', 'err'); busy = false; }
 }
 
-/* 연속 스캔: 비추면 바로 서재에 꽂혀요. 카메라는 계속 켜져 있고, 읽기 상태와 위치는 「꽂은 책 정리」에서 한 번에 정해요 */
-let scanCard = null, scanSess = 0, scanBatch = [], scanAdd = store.get('scanAdd', true), scanPeek = { isbn: '', at: 0 };
-function drawScanAdd(){ const b = $('scanAddT'); if (!b) return; b.setAttribute('aria-pressed', scanAdd); b.textContent = scanAdd ? '비추면 바로 꽂아요' : '꽂지 않고 찾아보기만'; }
-$('scanAddT')?.addEventListener('click', () => { scanAdd = !scanAdd; store.set('scanAdd', scanAdd); drawScanAdd(); toast(scanAdd ? '이제 비추면 바로 서재에 꽂혀요' : '이제 비춰도 꽂지 않아요 · 책 카드에서 원하면 꽂아요'); });
-drawScanAdd();
+/* 연속 스캔: 비추면 아래에 책 카드가 떠요. 왼쪽으로 밀면 서재에, 오른쪽으로 밀면 갖고 싶은 책에 (버튼으로도). 읽기 상태와 위치는 「꽂은 책 정리」에서 한 번에 */
+let scanCard = null, scanSess = 0, scanBatch = [];
 function shelveScanned(c){
   const b = c.book; b.addedAt = Date.now(); b.touched = Date.now();
   lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib();
@@ -1263,9 +1248,15 @@ function shelveScanned(c){
   if (navigator.vibrate) navigator.vibrate(30);
 }
 function showScanCard(book, owned){
-  scanCard = { book, owned, added: false };
-  if (!owned) shelveScanned(scanCard);
-  pill(owned ? '이미 서재에 있는 책이에요' : '꽂았어요 · 다음 책도 이어서 비춰 주세요', 'ok');
+  scanCard = { book, owned, added: false, wish: false, pending: !owned };
+  pill(owned ? '이미 서재에 있는 책이에요' : '찾았어요 · 왼쪽으로 밀면 서재, 오른쪽은 갖고 싶은 책', 'ok');
+  drawScanCard();
+}
+function scanDecide(dir){   // 'lib' 서재에 꽂기 (왼쪽으로 밀기) · 'wish' 갖고 싶은 책 (오른쪽으로 밀기)
+  const c = scanCard; if (!c?.pending) return;
+  c.pending = false;
+  if (dir === 'lib'){ c.book.own = true; shelveScanned(c); pill('서재에 꽂았어요 · 다음 책도 이어서 비춰 주세요', 'ok'); }
+  else { const b = c.book; b.own = false; b.status = 'want'; delete b.borrowed; b.addedAt = Date.now(); b.touched = Date.now(); lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib(); c.wish = true; if (navigator.vibrate) navigator.vibrate(30); pill('갖고 싶은 책에 담았어요 · 다음 책도 이어서 비춰 주세요', 'ok'); }
   drawScanCard();
 }
 function drawScanCard(){
@@ -1274,11 +1265,12 @@ function drawScanCard(){
   const go = n ? `<a class="sc-go" href="#shelved">${n}권 정리하기 ›</a>` : '<a class="sc-done" href="#library">서재 보기 ›</a>';
   if (!c){ box.innerHTML = `<div class="sc-top"><span class="sc-n">이번에 <b>${scanSess}권</b> 꽂았어요</span><button class="sc-isbn" data-sc="isbn">ISBN 입력</button></div>${go}`; return; }
   const b = c.book;
-  const head = c.owned ? '<span class="sc-h"><i class="ok"></i>이미 서재에 있는 책이에요</span>' : c.added ? '<span class="sc-ok">✓ 꽂았어요</span>' : '<span class="sc-h">뺐어요</span>';
-  const act = c.owned ? '<button class="sc-undo" data-sc="info">자세히</button>' : c.added ? '<button class="sc-undo" data-sc="undo">빼기</button>' : '<button class="sc-undo" data-sc="add">다시 꽂기</button>';
+  const head = c.owned ? '<span class="sc-h"><i class="ok"></i>이미 서재에 있는 책이에요</span>' : c.pending ? '<span class="sc-h">이 책을 어디에 둘까요?</span>' : c.added ? '<span class="sc-ok">✓ 서재에 꽂았어요</span>' : c.wish ? '<span class="sc-ok wish">♡ 갖고 싶은 책에 담았어요</span>' : '<span class="sc-h">뺐어요</span>';
+  const act = c.owned ? '<button class="sc-undo" data-sc="info">자세히</button>' : c.pending ? '' : (c.added || c.wish) ? '<button class="sc-undo" data-sc="undo">되돌리기</button>' : '<button class="sc-undo" data-sc="again">다시 고르기</button>';
   box.innerHTML = `<div class="sc-top">${head}<span class="sc-n">이번에 <b>${scanSess}권</b></span><button class="sc-isbn" data-sc="isbn">ISBN 입력</button><button class="sc-x" data-sc="close" aria-label="카드 닫기">✕</button></div>
-    <div class="sc-book">${spineHTML(b, b.isbn)}<div><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</small></div>${act}</div>
-    <p class="sc-tip">읽기 상태와 위치는 다음 화면에서 한 번에 정해요</p>${go}`;
+    <div class="sc-book${c.pending ? ' sc-swipe' : ''}">${c.pending ? '<span class="sc-hint l" aria-hidden="true">✓ 서재에 꽂기</span><span class="sc-hint r" aria-hidden="true">갖고 싶은 책 ♡</span>' : ''}${spineHTML(b, b.isbn)}<div><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</small></div>${act}</div>
+    ${c.pending ? '<div class="sc-two"><button type="button" class="sc-add" data-sc="add">← 서재에 꽂기</button><button type="button" class="sc-wish" data-sc="wish">갖고 싶은 책 →</button></div><p class="sc-tip">카드를 왼쪽 · 오른쪽으로 밀어도 돼요</p>' : '<p class="sc-tip">읽기 상태와 위치는 다음 화면에서 한 번에 정해요</p>'}${go}`;
+  if (c.pending) scanSwipe(box.querySelector('.sc-swipe'));
 }
 $('scanCard').addEventListener('click', e => {
   const a = e.target.closest('[data-sc]'); if (!a) return;
@@ -1287,11 +1279,36 @@ $('scanCard').addEventListener('click', e => {
   if (k === 'close'){ scanCard = null; drawScanCard(); pill('바코드를 찾는 중… 15~20cm 떨어져서 비춰주세요'); return; }
   if (!c) return;
   if (k === 'info') return openResult(c.book, true);
-  if (k === 'undo'){ lib = lib.filter(x => x.isbn !== c.book.isbn); saveLib(); c.added = false; scanSess = Math.max(0, scanSess - 1); scanBatch = scanBatch.filter(x => x !== c.book.isbn); toast('서재에서 뺐어요'); }
-  if (k === 'add') shelveScanned(c);
+  if (k === 'undo'){ lib = lib.filter(x => x.isbn !== c.book.isbn); saveLib(); if (c.added){ scanSess = Math.max(0, scanSess - 1); scanBatch = scanBatch.filter(x => x !== c.book.isbn); } c.added = c.wish = false; c.pending = true; toast('되돌렸어요 · 다시 골라 주세요'); }
+  if (k === 'again') c.pending = true;
+  if (k === 'add') return scanDecide('lib');
+  if (k === 'wish') return scanDecide('wish');
   drawScanCard();
 });
 $('scanCard').addEventListener('click', e => { if (e.target.closest('.sc-done')) libFilter = 'all'; });
+function scanSwipe(el){   // 카드 밀기: 왼쪽 = 서재, 오른쪽 = 갖고 싶은 책
+  if (!el) return; let x0 = null, dx = 0;
+  const set = v => { el.style.transform = v ? `translateX(${v}px) rotate(${v / 30}deg)` : ''; el.classList.toggle('to-r', v > 30); el.classList.toggle('to-l', v < -30); };
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+  el.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; set(dx); });
+  const end = () => { if (x0 == null) return; x0 = null; el.style.transition = '';
+    if (Math.abs(dx) > 80){ const dir = dx < 0 ? 'lib' : 'wish'; el.style.transform = `translateX(${dx > 0 ? 120 : -120}%) rotate(${dx > 0 ? 8 : -8}deg)`; el.style.opacity = '0'; setTimeout(() => scanDecide(dir), 180); }
+    else set(0); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+/* 업데이트 안내 (한 번만): 스캔한 책을 밀어서 정리해요 */
+function swipeTip(){
+  if (store.get('tipSwipe', false) || $('swTip')) return;
+  const box = document.createElement('div'); box.id = 'swTip'; box.className = 'swtip'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'swTipT');
+  box.innerHTML = `<div class="swtip-card"><span class="swtip-new">업데이트</span><b id="swTipT">이제 찍은 책을 밀어서 정리해요</b>
+    <div class="swtip-demo" aria-hidden="true"><span class="l">✓ 서재에 꽂기</span><i class="swtip-book"><em></em><span></span></i><span class="r">갖고 싶은 책 ♡</span></div>
+    <p>바코드를 찍어도 바로 꽂지 않아요.<br><b>왼쪽</b>으로 밀면 <b>내 서재</b>에, <b>오른쪽</b>으로 밀면 <b>갖고 싶은 책</b>에 담겨요.<br>안 읽은 책 · 서점에서 본 책도 편하게 찍어 보세요.</p>
+    <button type="button" class="sbtn" id="swTipGo" style="width:100%">알겠어요</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('#swTipGo').addEventListener('click', () => { store.set('tipSwipe', true); box.remove(); });
+}
+addEventListener('hashchange', () => { if (view === 'scan') setTimeout(swipeTip, 400); });
+setTimeout(() => { if (view === 'scan') swipeTip(); }, 800);
 
 /* ---------- 03 결과 ---------- */
 function openResult(book, owned){ current = book; isOwned = owned; if (view === 'result') renderResult(); else if (location.hash === '#result') route(); else location.hash = 'result'; }

@@ -1489,10 +1489,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 .gkinds .gk-race{grid-column:1/-1}
 
-/* 스캔: 바로 꽂기 · 찾아보기만 */
-.scan-add{position:relative;z-index:3;align-self:center;min-height:40px;margin:0 0 12px;padding:0 16px 0 36px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(14,22,33,.55);color:#fff;font:inherit;font-size:13px;font-weight:700}
-.scan-add::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid #fff}
-.scan-add[aria-pressed=true]::before{background:#7CC4FF;border-color:#7CC4FF}
+
 
 /* 책장 보기: 장르 칩 · 권수 줄 대신 한 줄 (위 공간 줄이기) */
 .shelfmode #genreChips,.shelfmode .meta{display:none}
@@ -1504,3 +1501,27 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 책 정보 화면의 돌아가는 표지 */
 .cover.spin3d{background:none!important;box-shadow:none!important;overflow:visible;position:relative}
 .cover.spin3d .qs-open{z-index:2}
+
+/* 스캔 카드: 밀어서 정리 (왼쪽 서재 · 오른쪽 갖고 싶은 책) */
+.sc-swipe{position:relative;touch-action:pan-y;transition:transform .2s ease,opacity .2s ease;cursor:grab;user-select:none}
+.sc-hint{display:none}
+.sc-hint.l{left:0;color:#1F6B47}.sc-hint.r{right:0;color:#B42339}
+.sc-swipe.to-l .sc-hint.l,.sc-swipe.to-r .sc-hint.r{opacity:1}
+.sc-swipe.to-l{box-shadow:inset 0 0 0 2px #1F6B47;border-radius:12px}.sc-swipe.to-r{box-shadow:inset 0 0 0 2px #B42339;border-radius:12px}
+.sc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.sc-two button{min-height:48px;border-radius:12px;font:inherit;font-size:14px;font-weight:700}
+.sc-wish{border:1px solid #F3C2CB;background:#fff;color:#B42339}
+.sc-add{border:0;background:var(--acc);color:#fff}
+.sc-ok.wish{color:#B42339}
+/* 업데이트 안내 */
+.swtip{position:fixed;inset:0;z-index:450;background:rgba(14,22,33,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+.swtip-card{width:100%;max-width:360px;background:var(--card);color:var(--ink);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.swtip-new{align-self:center;padding:0 8px;line-height:24px;border-radius:8px;background:#DDE7FA;color:#1D3F8F;font-size:12px;font-weight:700}
+.swtip-card>b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.swtip-card p{margin:0;font-size:14px;line-height:1.7;color:var(--mute)}.swtip-card p b{color:var(--ink)}
+.swtip-demo{position:relative;height:110px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;border-radius:14px;background:var(--soft);overflow:hidden}
+.swtip-demo>span{font-size:12px;font-weight:800}.swtip-demo .l{color:#1F6B47}.swtip-demo .r{color:#B42339}
+.swtip-book{position:absolute;left:50%;top:50%;width:84px;height:50px;margin:-25px 0 0 -42px;border-radius:12px;background:var(--card);box-shadow:0 4px 12px rgba(14,22,33,.15);display:flex;align-items:center;gap:8px;padding:0 10px;animation:swDemo 3.2s ease-in-out infinite}
+.swtip-book em{width:22px;height:34px;border-radius:2px 4px 4px 2px;background:var(--acc)}.swtip-book span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+@keyframes swDemo{0%,12%{transform:none}30%,40%{transform:translateX(-46px) rotate(-5deg)}52%,62%{transform:none}80%,90%{transform:translateX(46px) rotate(5deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.swtip-book{animation:none}}
