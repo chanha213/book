@@ -1078,6 +1078,11 @@ html.dark .swtip-demo .r{color:#E05D71}
 html.dark .swtip-book{background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,0.33)}
 html.dark .swtip-book em{background:var(--acc)}
 html.dark .swtip-book span{background:var(--line)}
+html.dark .scan-cover{background:#0B1118}
+html.dark .scv-in .cover{box-shadow:inset 3px 0 0 rgba(0,0,0,0.35),0 16px 40px rgba(0,0,0,1.00)}
+html.dark .scv-in.to-l{box-shadow:0 0 0 3px #48BF89}
+html.dark .scv-in.to-r{box-shadow:0 0 0 3px #E3677A}
+html.dark .scv-t{color:#E8EDF3}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}

@@ -1261,7 +1261,7 @@ function scanDecide(dir){   // 'lib' 서재에 꽂기 (왼쪽으로 밀기) · '
 }
 function drawScanCard(){
   const box = $('scanCard'), c = scanCard, n = scanBatch.length;
-  box.classList.toggle('hide', !c && !n); $('v-scan').classList.toggle('carded', !!c || !!n); if (!c && !n) return;
+  box.classList.toggle('hide', !c && !n); $('v-scan').classList.toggle('carded', !!c || !!n); if (!c?.pending) scanBig(null); if (!c && !n) return;
   const go = n ? `<a class="sc-go" href="#shelved">${n}권 정리하기 ›</a>` : '<a class="sc-done" href="#library">서재 보기 ›</a>';
   if (!c){ box.innerHTML = `<div class="sc-top"><span class="sc-n">이번에 <b>${scanSess}권</b> 꽂았어요</span><button class="sc-isbn" data-sc="isbn">ISBN 입력</button></div>${go}`; return; }
   const b = c.book;
@@ -1271,6 +1271,15 @@ function drawScanCard(){
     <div class="sc-book${c.pending ? ' sc-swipe' : ''}">${c.pending ? '<span class="sc-hint l" aria-hidden="true">✓ 서재에 꽂기</span><span class="sc-hint r" aria-hidden="true">갖고 싶은 책 ♡</span>' : ''}${spineHTML(b, b.isbn)}<div><b>${esc(b.title)}</b><small>${esc([authorsOf(b), b.publisher, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · '))}</small></div>${act}</div>
     ${c.pending ? '<div class="sc-two"><button type="button" class="sc-add" data-sc="add">← 서재에 꽂기</button><button type="button" class="sc-wish" data-sc="wish">갖고 싶은 책 →</button></div><p class="sc-tip">카드를 왼쪽 · 오른쪽으로 밀어도 돼요</p>' : '<p class="sc-tip">읽기 상태와 위치는 다음 화면에서 한 번에 정해요</p>'}${go}`;
   if (c.pending) scanSwipe(box.querySelector('.sc-swipe'));
+  scanBig(c);
+}
+function scanBig(c){   // 찍은 책을 고르는 동안: 카메라 대신 표지를 크게 (표지도 밀어서 고를 수 있어요)
+  let sc = $('scanCover');
+  if (!sc){ sc = document.createElement('div'); sc.id = 'scanCover'; sc.className = 'scan-cover'; $('v-scan').appendChild(sc); }
+  if (!c?.pending){ sc.classList.remove('on'); sc.innerHTML = ''; return; }
+  const b = c.book;
+  sc.innerHTML = `<div class="scv-in sc-swipe">${cover({ ...b, cover: coverHi(b.cover || '') })}</div><p class="scv-t">${esc(b.title)}</p>`;
+  sc.classList.add('on'); scanSwipe(sc.querySelector('.scv-in'));
 }
 $('scanCard').addEventListener('click', e => {
   const a = e.target.closest('[data-sc]'); if (!a) return;
