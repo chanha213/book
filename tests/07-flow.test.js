@@ -294,4 +294,10 @@ describe('개선한 사용자 흐름', () => {
     assert.match(await text(K, '#sheet'), /카카오톡 · 인스타 안에서는 추가할 수 없어요/);
     assert.deepEqual(E.errors, []);
   });
+  it('[핵심] 카카오 · 구글에서 돌아오면(?code=) 시작 화면에 머물지 않고 한 번에 홈으로 가요', async () => {
+    const E = H.env();
+    const p = await E.open({ user: 'u-me', nick: '책벌레', provider: 'kakao', hash: '#welcome', query: '?code=abc', local: { profile: 'null' }, wait: 3000 });
+    assert.equal(await hash(p), '#home', '로그인하고 돌아왔는데 홈으로 가지 않았어요 (두 번 눌러야 했던 문제)');
+    assert.deepEqual(E.errors, []);
+  });
 });

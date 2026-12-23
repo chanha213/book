@@ -3098,11 +3098,12 @@ $('nlForm').addEventListener('submit', async e => {
 
 /* ---------- 클라우드: Supabase 로그인 · 동기화 ----------
    로그인하면 서재와 독후감(사진 제외)을 계정에 저장해 여러 기기에서 같이 써요. */
+let authReturn = false;
 const SBJS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
 async function sbInit(){
   if (!SB_URL || !SB_KEY) return;
   const fromAuth = /[?&](code|error_description)=/.test(location.search) || /access_token=|error_description=/.test(location.hash);
-  if (fromAuth) toast('로그인하는 중…');
+  if (fromAuth){ toast('로그인하는 중…'); authReturn = true; }   // 카카오 · 구글 · 네이버에서 돌아왔어요: 로그인이 끝나면 홈으로
   try { if (!window.supabase) await loadJs(SBJS); } catch { toast('로그인 서버에 연결하지 못했어요'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
   loadSrvLook().catch(() => {});
@@ -3208,7 +3209,8 @@ async function afterCloudProfile(prof){
   loadGoalCloud().catch(() => {});
   try { await pullMerge(); } catch (e){ syncState = '동기화 실패 · ' + (e.message || e); toast('서버와 동기화하지 못했어요'); }
   const saved = sessionStorage.getItem('afterSave'); sessionStorage.removeItem('afterSave');
-  if (['login', 'signup', 'save'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = store.get('gameGuest', null) ? 'game' : 'home';
+  const back = authReturn; authReturn = false;
+  if (back || ['login', 'signup', 'save', 'welcome', 'purpose', 'camintro'].includes(view)){ toast(saved ? '서재를 저장했어요 · 이제 홈에서 오늘 챙길 일을 알려 드릴게요' : `${profile.nick}님, 반가워요!`); location.hash = store.get('gameGuest', null) ? 'game' : 'home';
     if (canInstall() && !store.get('installAsked', false)){ store.set('installAsked', true); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on') && !$('tourBox')) installIntro(); }, 1800); } }
   else route();
   refreshBadges(); checkPendingAdd(); tossReturn(); openPendingReview().catch(() => {});
