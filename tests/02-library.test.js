@@ -124,4 +124,23 @@ describe('내 서재', () => {
     assert.equal(await p.locator('#swTip').count(), 0, '안내가 다시 나왔어요');
     assert.deepEqual(E.errors, []);
   });
+  it('갖고 싶은 책을 샀으면: 책 카드 「샀어요 · 서재로 옮기기」, 스캔하면 왼쪽(서재에 꽂기)으로 옮겨요', async () => {
+    const E = H.env();
+    const W = [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], status: 'want', own: false, addedAt: 1 }, { isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'want', own: false, addedAt: 2 }];
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: W, libMode: JSON.stringify('shelf') } });
+    const own = isbn => p.evaluate(i => JSON.parse(localStorage.library).find(b => b.isbn === i)?.own, isbn);
+    await p.click('[data-f="wish"]'); await p.waitForTimeout(300);
+    await p.click('[data-ssp="9788936434120"]'); await p.waitForSelector('[data-qa="own"]');
+    await p.click('[data-qa="own"]'); await p.waitForTimeout(300);
+    assert.equal(await own('9788936434120'), true, '카드에서 서재로 옮겨지지 않았어요');
+    await p.evaluate(() => { location.hash = 'scan'; }); await p.waitForTimeout(800);
+    await p.click('#isbnBtn'); await p.waitForTimeout(300); await p.fill('#qIn', '9788937460449'); await p.press('#qIn', 'Enter');
+    await p.waitForSelector('#scanCard [data-sc=add]', { timeout: 8000 });
+    assert.match(await text(p, '#scanCard'), /갖고 싶은 책에 있어요/);
+    await p.click('#scanCard [data-sc=add]'); await p.waitForTimeout(300);
+    assert.equal(await own('9788937460449'), true, '스캔으로 서재에 옮겨지지 않았어요');
+    await p.click('[data-sc=undo]'); await p.waitForTimeout(300);
+    assert.equal(await own('9788937460449'), false, '되돌리면 다시 갖고 싶은 책이어야 해요');
+    assert.deepEqual(E.errors, []);
+  });
 });
