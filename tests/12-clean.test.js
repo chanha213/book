@@ -56,6 +56,39 @@ describe('정리판', () => {
     assert.equal(await p.textContent('#descMore'), '접기');
     assert.deepEqual(E.errors, []);
   });
+  it('책 카드의 소개: 첫 문장은 크게, 끝이 잘린 문장은 빼고 이어서 읽을 곳을 알려 줘요', async () => {
+    const D = '실수할까 두려워 메일 한 통도 망설이고, 혹시 실패할까 봐 눈앞의 기회를 놓친다. 완벽을 기다리다 시작을 미루고, 작은 실수에도 스스로를 몰아세운다. 이것이 요즘 많은 이들이 빠져 있는 ‘완벽주의’의 모습이다. 그러나 같은 일을 겪고 같은 실수를 하더라도, 왜 어떤 사람은 무너지고 어떤 사람은 도약할까. 《미스테이크 밀리어네어》의 저자 킴 퍼럴은 그 차이가 실수 자체가 아니라, 실수를 대하는 태도에 있다고 말한다. 우리는 흔히 실수를 오점으로 여기지만';
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [{ isbn: '9788998441074', title: '미스테이크 밀리어네어', authors: ['킴 퍼럴'], status: 'want', pages: 300, addedAt: 1, own: true, desc: D, link: 'https://search.daum.net/book' }] } });
+    await p.locator('#books [data-isbn]').first().click(); await p.waitForTimeout(500);
+    await p.click('.qs-grab'); await p.waitForTimeout(700);
+    assert.equal(await p.textContent('.qs-desc .desc-lead'), '실수할까 두려워 메일 한 통도 망설이고, 혹시 실패할까 봐 눈앞의 기회를 놓친다.');
+    const rest = await p.textContent('.qs-desc .desc-rest');
+    assert.ok(rest.endsWith('태도에 있다고 말한다.'), '잘린 문장이 남아 있어요: ' + rest.slice(-20));
+    assert.equal(await p.getAttribute('.qs-desc .desc-src', 'href'), 'https://search.daum.net/book');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    assert.deepEqual(E.errors, []);
+  });
+  it('사서 추천 글: 추천 문장을 크게 보여 주고, 추천 글이 없는 책에는 안 보여요', async () => {
+    const REC = '시간을 재고 길을 찾는 일상. 수학은 어떻게 오늘의 세계를 만들었을까? 저자는 수학과 문명이 함께 걸어온 길을 살펴본다. 수학과 사회의 관계를 새롭게 바라보고 싶은 독자에게 추천한다.';
+    const book = (isbn, title, x) => ({ isbn, title, authors: ['송용진'], status: 'want', pages: 300, addedAt: 1, own: true, desc: '카카오에서 받은 소개예요. 짧아요.', srcs: ['카카오'], ...x });
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: {
+      saseoCache2: { lists: { 4: [{ isbn: '9788998441074', title: '문명의 뼈대', authors: [], desc: REC }] }, at: 1, checked: Date.now() },
+      library: [book('9788998441074', '문명의 뼈대'), book('9788937460449', '데미안'), book('9788936434120', '저장한 책', { desc: REC, srcs: ['국립중앙도서관 사서 추천'] })] } });
+    const open = async isbn => { await p.locator(`#books [data-isbn="${isbn}"]`).first().click(); await p.waitForTimeout(500); await p.click('.qs-grab'); await p.waitForTimeout(700); };
+    const next = async () => { await p.keyboard.press('Escape'); await p.reload(); await p.waitForTimeout(1500); };
+    await open('9788998441074');
+    assert.equal(await p.textContent('.rec-box .desc-lead'), '수학과 사회의 관계를 새롭게 바라보고 싶은 독자에게 추천한다.');
+    assert.equal(await p.locator('.qs-desc').count(), 1, '추천 글이 있어도 책 소개는 그대로 보여요');
+    if (process.env.SHOT2) await p.screenshot({ path: process.env.SHOT2 });
+    await p.click('.rec-box summary');
+    assert.ok(await p.locator('.rec-box .desc-rest').isVisible());
+    await next(); await open('9788937460449');
+    assert.equal(await p.locator('.rec-box').count(), 0);
+    await next(); await open('9788936434120');
+    assert.equal(await p.locator('.rec-box').count(), 1);
+    assert.equal(await p.locator('.qs-desc').count(), 0, '추천 글이 책 소개로 한 번 더 보이면 안 돼요');
+    assert.deepEqual(E.errors, []);
+  });
   it('사용법 안내: 단계 점 · 이전 버튼, 밝게 뚫는 칸은 화면 안에, Esc로 닫혀요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { tourDone: 'false', library: [{ isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'reading', pages: 232, page: 60, addedAt: 1, own: true }] }, wait: 2000 });
     await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });
