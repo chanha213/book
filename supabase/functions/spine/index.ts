@@ -66,6 +66,12 @@ Deno.serve(async (req: Request) => {
   const list = [...new Set((q.get('isbn') || '').split(',').map(s => s.replace(/\D/g, '')).filter(s => /^97[89]\d{10}$/.test(s)))].slice(0, 20);
   if (!list.length) return json({ error: 'isbn' }, 400);
   if (q.get('debug') === '1') return json(await lookup(list[0], true));
+  if (q.get('debug') === '2'){   // 상세 응답에 어떤 칸이 있는지만 (작가 정보가 있는지 확인용)
+    const r = await fetch(`https://apis.yes24.com/v1/goods/itemDetail?searchType=ISBN13&query=${list[0]}&detail=Y`, { headers: { 'X-Api-Key': KEY }, signal: AbortSignal.timeout(8000) });
+    const d = await r.json().catch(() => null), it = d?.data?.items?.[0] || d?.data?.item || d?.data || d;
+    const peek = (o: any, depth = 0): any => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).slice(0, 60).map(([k, v]) => [k, depth < 2 && v && typeof v === 'object' ? peek(v, depth + 1) : typeof v === 'string' ? v.slice(0, 160) : v])) : o;
+    return json({ status: r.status, top: d && Object.keys(d), item: peek(it) });
+  }
   const { data: have } = await db.from('book_art').select('*').in('isbn', list);
   const now = Date.now(), out: Record<string, unknown> = {}, todo: string[] = [];
   for (const isbn of list){

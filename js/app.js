@@ -4005,7 +4005,13 @@ async function renderAuthor(){
   const books = async () => { me.books = await authorBooks(me.name).catch(() => null); if (!me.books){ me.books = []; me.err = true; } };
   const seen = me.back?.current?.title;
   await Promise.all([page().catch(() => {}).then(() => { if (au === me && view === 'author') drawAuthor(); }), books().then(() => { if (au === me && view === 'author') drawAuthor(); })]);
-  if (!auWiki.has(me.name)) try { auWiki.set(me.name, await wikiAuthor(me.name, [...new Set([seen, ...me.books.map(b => b.title)].map(auTitle).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
+  if (!auWiki.has(me.name)){   // 서버(author 함수)가 위키백과 · 위키데이터에서 찾아 저장해 둔 걸 받아요. 서버가 안 되면 이 기기에서 직접 찾아요
+    const titles = [...new Set([seen, ...me.books.map(b => b.title)].map(auTitle).filter(Boolean))].slice(0, 30);
+    let got;
+    try { const r = await fetch(`${SB_URL}/functions/v1/author?name=${encodeURIComponent(me.name)}&titles=${encodeURIComponent(titles.join('|'))}`, T()); const j = r.ok ? await r.json() : null; if (j && !j.error) got = j.data || null; } catch {}
+    if (got === undefined) try { got = await wikiAuthor(me.name, titles); } catch {}   // 연결이 안 되면 소개 없이 보여요
+    if (got !== undefined) auWiki.set(me.name, got);
+  }
   me.wiki = auWiki.get(me.name) || null;
   if (au === me && view === 'author') drawAuthor();
 }
@@ -4020,7 +4026,7 @@ function drawAuthor(){
     <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
       ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
       ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
-      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>` : ''}
+      ${wikiOn || (!I && facts && w?.src === 'wikidata') ? `<p class="rec-by">${w.src === 'wikidata' ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키데이터</a>(CC0)` : `${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}`}에서 가져왔어요</p>` : ''}
       ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
     ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
     ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}
