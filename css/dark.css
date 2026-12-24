@@ -82,6 +82,8 @@ html.dark .desc-box h2,html.dark .qs-more-info .desc-box h2{color:var(--mute)}
 html.dark .desc-lead{color:var(--ink)}
 html.dark .desc-rest{color:#BEC7D4}
 html.dark .desc-src{color:var(--acc)}
+html.dark .rec-by{color:var(--mute)}
+html.dark .rec-box summary{color:var(--acc)}
 html.dark .desc-more{border:0;background:none;color:var(--acc)}
 html.dark .ext a{color:var(--acc)}
 html.dark .res .src{color:var(--mute)}

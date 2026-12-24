@@ -84,6 +84,8 @@ html.t-paper .desc-box h2,html.t-paper .qs-more-info .desc-box h2{color:var(--mu
 html.t-paper .desc-lead{color:var(--ink)}
 html.t-paper .desc-rest{color:#5B4F41}
 html.t-paper .desc-src{color:var(--acc)}
+html.t-paper .rec-by{color:var(--mute)}
+html.t-paper .rec-box summary{color:var(--acc)}
 html.t-paper .desc-more{border:0;background:none;color:var(--acc)}
 html.t-paper .ext a{color:var(--acc)}
 html.t-paper .res .src{color:var(--mute)}
@@ -1185,6 +1187,8 @@ html.t-forest .desc-box h2,html.t-forest .qs-more-info .desc-box h2{color:var(--
 html.t-forest .desc-lead{color:var(--ink)}
 html.t-forest .desc-rest{color:#44584B}
 html.t-forest .desc-src{color:var(--acc)}
+html.t-forest .rec-by{color:var(--mute)}
+html.t-forest .rec-box summary{color:var(--acc)}
 html.t-forest .desc-more{border:0;background:none;color:var(--acc)}
 html.t-forest .ext a{color:var(--acc)}
 html.t-forest .res .src{color:var(--mute)}
@@ -2286,6 +2290,8 @@ html.t-blossom .desc-box h2,html.t-blossom .qs-more-info .desc-box h2{color:var(
 html.t-blossom .desc-lead{color:var(--ink)}
 html.t-blossom .desc-rest{color:#5A4248}
 html.t-blossom .desc-src{color:var(--acc)}
+html.t-blossom .rec-by{color:var(--mute)}
+html.t-blossom .rec-box summary{color:var(--acc)}
 html.t-blossom .desc-more{border:0;background:none;color:var(--acc)}
 html.t-blossom .ext a{color:var(--acc)}
 html.t-blossom .res .src{color:var(--mute)}
@@ -3388,6 +3394,8 @@ html.dark.t-night .desc-box h2,html.dark.t-night .qs-more-info .desc-box h2{colo
 html.dark.t-night .desc-lead{color:var(--ink)}
 html.dark.t-night .desc-rest{color:#D1CAC1}
 html.dark.t-night .desc-src{color:var(--acc)}
+html.dark.t-night .rec-by{color:var(--mute)}
+html.dark.t-night .rec-box summary{color:var(--acc)}
 html.dark.t-night .desc-more{border:0;background:none;color:var(--acc)}
 html.dark.t-night .ext a{color:var(--acc)}
 html.dark.t-night .res .src{color:var(--mute)}

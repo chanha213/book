@@ -1352,6 +1352,18 @@ function descHTML(b){
   const { lead, rest, cut } = descParts(b.desc);
   return `${lead ? `<p class="desc-lead">${esc(lead)}</p>` : ''}${rest ? `<p class="desc-rest">${esc(rest)}</p>` : ''}${cut && b.link ? `<a class="desc-src" href="${esc(b.link)}" target="_blank" rel="noopener">소개 이어서 읽기</a>` : ''}`;
 }
+/* 사서 추천 글 (국립중앙도서관): "…에게 추천한다" 문장을 크게 뽑고, 전체 글은 펼쳐 읽어요. 추천 글이 없는 책은 아무것도 안 보여요 */
+const SASEO_SRC = '국립중앙도서관 사서 추천';
+const recIsDesc = b => (b.srcs || []).includes(SASEO_SRC) && !!b.desc;   // 사서 추천에서 꽂은 책은 소개 자리에 추천 글이 들어 있어요
+function recHTML(b){
+  const raw = recIsDesc(b) ? b.desc : b.isbn && Object.values(saseo.lists || {}).flat().find(x => x.isbn === b.isbn)?.desc;
+  const t = unent(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return '';
+  const all = t.replace(/([가-힣'"’”』》)\]][.!?…]+['"’”』》)\]]*) +/g, '$1\u0001').split('\u0001').filter(Boolean);
+  if (all.length > 1 && !/([.!?…]['"’”』》)\]]*|다)$/.test(all[all.length - 1])) all.pop();   // 끝이 잘린 문장은 빼요
+  const pick = [...all].reverse().find(x => x.length <= 120 && /추천|권한다|권하고|권합니다/.test(x)) || all[0];
+  const paras = all.reduce((a, x, i) => { if (i % 2) a[a.length - 1] += ' ' + x; else a.push(x); return a; }, []);
+  return `<section class="desc-box rec-box"><h2>사서 추천 글</h2><p class="desc-lead">${esc(pick)}</p><p class="rec-by">국립중앙도서관 사서</p>${all.length > 1 ? `<details><summary>추천 글 모두 읽기</summary><p class="desc-rest">${esc(paras.join('\n\n'))}</p></details>` : ''}</section>`;
+}
 function bookRevsHTML(b){
   if (!b?.isbn) return '';
   if (!sbUser) return `<h2>이 책의 독후감</h2><p class="brv-empty">로그인하면 이 책을 읽은 사람들의 독후감을 볼 수 있어요.</p>`;
@@ -1465,7 +1477,8 @@ function renderResult0(){
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${isOwned && reads(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
-    ${desc ? `<div class="desc-box"><h2>책 소개</h2><div class="desc${descLong ? ' clamp' : ''}" id="resDesc">${descHTML(b)}</div>${descLong ? '<button type="button" class="desc-more" id="descMore" aria-expanded="false" aria-controls="resDesc">더보기</button>' : ''}</div>` : ''}
+    ${recHTML(b)}
+    ${desc && !recIsDesc(b) ? `<div class="desc-box"><h2>책 소개</h2><div class="desc${descLong ? ' clamp' : ''}" id="resDesc">${descHTML(b)}</div>${descLong ? '<button type="button" class="desc-more" id="descMore" aria-expanded="false" aria-controls="resDesc">더보기</button>' : ''}</div>` : ''}
     <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
@@ -1801,7 +1814,7 @@ function cardMore(s, bk){
   const more = () => {
     if (s.querySelector('.qs-more-info')) return;
     s.querySelector('.qs-grab')?.classList.add('on');
-    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${bk.desc ? `<div class="desc-box qs-desc"><h2>책 소개</h2><div class="desc">${descHTML(bk)}</div></div>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
+    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${recHTML(bk)}${bk.desc && !recIsDesc(bk) ? `<div class="desc-box qs-desc"><h2>책 소개</h2><div class="desc">${descHTML(bk)}</div></div>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
     requestAnimationFrame(() => s.scrollTo({ top: s.querySelector('.qs-more-info').offsetTop - 24, behavior: 'smooth' }));
   };
   s.addEventListener('touchstart', e => { y0 = s.scrollTop <= 0 && !e.target.closest('.b3') ? e.touches[0].clientY : null; }, { passive: true });
@@ -4857,7 +4870,7 @@ $('saseoRows').addEventListener('click', async e => {
   const own = b.isbn && findBook(b.isbn), cv = t.querySelector('.cover') || t; holdRow(t.closest('.pop-row'), 15000);
   if (own) return pullBook(cv, own);
   if (!b.isbn) return sheet(`<h3>${esc(b.title)}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">${esc([b.authors.join(', '), b.publisher].filter(Boolean).join(' · '))}</p><p style="margin:0;font-size:14px;line-height:1.7">${esc(unent(b.desc) || '사서 추천 도서예요.')}</p><div class="acts"><button class="sbtn ghostb" data-x>닫기</button></div>`);
-  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: ['국립중앙도서관 사서 추천'], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
+  const book = { isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, date: b.date, cover: b.cover, desc: b.desc, pages: b.pages || undefined, srcs: [SASEO_SRC], status: 'want', progress: 0, own: false, shelf: store.get('lastShelf', '') };
   pullBook(cv, book, previewSheet);
   try { const { book: full } = await lookup(b.isbn); if (full) for (const [k, v] of Object.entries(full)) if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['status', 'progress', 'shelf', 'own', 'desc', 'title', 'authors'].includes(k)) book[k] ??= v; if (!book.desc && full?.desc) book.desc = full.desc; } catch {}
 });

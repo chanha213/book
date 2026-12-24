@@ -68,6 +68,27 @@ describe('정리판', () => {
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
     assert.deepEqual(E.errors, []);
   });
+  it('사서 추천 글: 추천 문장을 크게 보여 주고, 추천 글이 없는 책에는 안 보여요', async () => {
+    const REC = '시간을 재고 길을 찾는 일상. 수학은 어떻게 오늘의 세계를 만들었을까? 저자는 수학과 문명이 함께 걸어온 길을 살펴본다. 수학과 사회의 관계를 새롭게 바라보고 싶은 독자에게 추천한다.';
+    const book = (isbn, title, x) => ({ isbn, title, authors: ['송용진'], status: 'want', pages: 300, addedAt: 1, own: true, desc: '카카오에서 받은 소개예요. 짧아요.', srcs: ['카카오'], ...x });
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: {
+      saseoCache2: { lists: { 4: [{ isbn: '9788998441074', title: '문명의 뼈대', authors: [], desc: REC }] }, at: 1, checked: Date.now() },
+      library: [book('9788998441074', '문명의 뼈대'), book('9788937460449', '데미안'), book('9788936434120', '저장한 책', { desc: REC, srcs: ['국립중앙도서관 사서 추천'] })] } });
+    const open = async isbn => { await p.locator(`#books [data-isbn="${isbn}"]`).first().click(); await p.waitForTimeout(500); await p.click('.qs-grab'); await p.waitForTimeout(700); };
+    const next = async () => { await p.keyboard.press('Escape'); await p.reload(); await p.waitForTimeout(1500); };
+    await open('9788998441074');
+    assert.equal(await p.textContent('.rec-box .desc-lead'), '수학과 사회의 관계를 새롭게 바라보고 싶은 독자에게 추천한다.');
+    assert.equal(await p.locator('.qs-desc').count(), 1, '추천 글이 있어도 책 소개는 그대로 보여요');
+    if (process.env.SHOT2) await p.screenshot({ path: process.env.SHOT2 });
+    await p.click('.rec-box summary');
+    assert.ok(await p.locator('.rec-box .desc-rest').isVisible());
+    await next(); await open('9788937460449');
+    assert.equal(await p.locator('.rec-box').count(), 0);
+    await next(); await open('9788936434120');
+    assert.equal(await p.locator('.rec-box').count(), 1);
+    assert.equal(await p.locator('.qs-desc').count(), 0, '추천 글이 책 소개로 한 번 더 보이면 안 돼요');
+    assert.deepEqual(E.errors, []);
+  });
   it('사용법 안내: 단계 점 · 이전 버튼, 밝게 뚫는 칸은 화면 안에, Esc로 닫혀요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { tourDone: 'false', library: [{ isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'reading', pages: 232, page: 60, addedAt: 1, own: true }] }, wait: 2000 });
     await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });
