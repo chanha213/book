@@ -64,6 +64,15 @@ html.dark .plain{border:0;background:none}
 html.dark .tag.new{background:#1E2C4C;color:#A9C2F7}
 html.dark .tag.own{background:#403018;color:#F6D3A6}
 html.dark .res .cover{box-shadow:0 14px 28px rgba(0,0,0,0.48)}
+html.dark .by-au button,html.dark .qs-au button{border:0;background:none;color:var(--acc)}
+html.dark .au-head p{color:var(--mute)}
+html.dark .au-post{border-bottom:1px solid var(--line)}
+html.dark .au-by button{border:0;background:none}
+html.dark .au-by small{color:var(--mute)}
+html.dark .au-hid{color:#E696A3}
+html.dark .au-reps .au-post{border:0}
+html.dark .au-claim{color:var(--mute)}
+html.dark .au-claim b{color:var(--acc)}
 html.dark .res .by{color:var(--mute)}
 html.dark .facts{background:var(--card);border:1px solid var(--line)}
 html.dark .facts div+div{border-left:1px solid var(--soft)}
