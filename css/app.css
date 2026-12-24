@@ -1544,3 +1544,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .sp-adj{position:relative}
 .sp-mini{position:absolute;right:12px;top:12px;bottom:12px;width:44px;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:8px;background:rgba(11,17,24,.7);pointer-events:none}
 .sp-mini canvas{max-width:100%;max-height:100%;border-radius:2px}
+
+/* 표지 위 안내(밀어서 돌려 보기 · 펼쳐 보기)는 보이기만: 터치는 아래 표지로 통과해서 그 위에서도 돌리고 누를 수 있어요 */
+.qs-open{pointer-events:none}
