@@ -1088,6 +1088,7 @@ html.dark .scv-in.to-l{box-shadow:0 0 0 3px #48BF89}
 html.dark .scv-in.to-r{box-shadow:0 0 0 3px #E3677A}
 html.dark .scv-t{color:#E8EDF3}
 html.dark .codecard .fl-link{color:#FFFFFF}
+html.dark .sp-mini{background:rgba(11,17,24,.7)}
 html.dark [style*="background:#A9C4CF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#39484E!important}
 html.dark [style*="background:#C0392B"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#D03E2F!important}
 html.dark [style*="background:#C9D3DF"]:not(img):not(.ssp):not(.cover):not(.sp):not(.mini){background:#3A4553!important}
