@@ -39,24 +39,32 @@ async function wikiInfo(id: string){
   return Object.values(o).some(Boolean) ? o : null;
 }
 
+// 사람 문서인지(위키데이터 P31 = 사람). 「소크라테스의 변론」 「국가」처럼 책 문서를 작가로 잡지 않게
+async function human(p: any){
+  const id = p.pageprops?.wikibase_item; if (!id) return true;
+  const c = await get('https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&property=P31&entity=' + id).catch(() => null);
+  const l = c?.claims?.P31; if (!l) return true;
+  return l.some((x: any) => x.mainsnak?.datavalue?.value?.id === 'Q5');
+}
 async function wikiAuthor(name: string, titles: string[]){
   const api = (q: string) => get('https://ko.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&' + q);
   const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, `${name} (저술가)`, name].join('|');
   // 이름 그대로인 문서가 없을 수 있어요(표기가 다른 외국 작가 등): 위키백과 검색 결과 앞쪽 3개도 후보로
-  const found = await api('list=search&srlimit=3&srnamespace=0&srsearch=' + encodeURIComponent(`${name} ${titles.slice(0, 2).join(' ')}`)).then((r: any) => (r.query?.search || []).map((x: any) => x.title), () => []);
+  const found = await api('list=search&srlimit=3&srnamespace=0&srsearch=' + encodeURIComponent(`${name} ${titles.slice(0, 2).join(' ')}`)).then((r: any) => (r.query?.search || []).map((x: any) => x.title).filter((t: string) => key(t).includes(key(name))), () => []);   // 제목에 이름이 들어간 문서만 (「소크라테스의 변명」이 나오는 플라톤 문서를 소크라테스로 잡지 않게)
   const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent([cand, ...found].join('|')));
   const pages = (j.query?.pages || []).filter((p: any) => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops))
     .sort((a: any, b: any) => Number(/\)$/.test(b.title)) - Number(/\)$/.test(a.title)));
   for (const p of pages){
     const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
     if (!titles.some(t => mention(full, t))) continue;   // 이 작가의 책이 글에 나와야 같은 사람이에요
+    if (!(await human(p))) continue;
     return pack(p);
   }
   // 책 제목이 글에 없을 때(번역서 제목만 다른 외국 작가 등): 이름 그대로인 문서(또는 「이름 (작가)」)이고, 첫 줄이 글 쓰는 사람이라고 하면 같은 사람으로 봐요
   const WRITER = /(작가|소설가|시인|저술가|저자|작사가|만화가|칼럼니스트|마케터|기업가|교수|언론인|번역가|수필가|평론가|철학자|역사가|학자|강연자)/;
   for (const p of pages){
     if (!(p.title === name || /\((작가|소설가|시인|저술가)\)$/.test(p.title))) continue;
-    if (!WRITER.test(String(p.extract).slice(0, 200))) continue;
+    if (!WRITER.test(String(p.extract).slice(0, 200)) || !(await human(p))) continue;
     return pack(p);
   }
   // 한국어 위키백과 글이 없는 작가(외국 작가 · 새로 나온 작가): 위키데이터에서 한국어 이름이 정확히 같고, 설명이 글 쓰는 사람인 항목
@@ -68,6 +76,24 @@ async function wikiAuthor(name: string, titles: string[]){
     return { bio: '', img: '', url: 'https://www.wikidata.org/wiki/' + e.id, info, src: 'wikidata' };
   }
   return null;
+}
+// 국립중앙도서관 저자 전거(LOD, 키 없이 공개 · CC0): 위키에 없는 국내 작가. 동명이인이 많아서, 이 사람이 쓴 책 제목이 우리 책과 겹칠 때만 써요
+async function nlk(name: string, titles: string[]){
+  const q = `PREFIX foaf: <http://xmlns.com/foaf/0.1/> PREFIX schema: <http://schema.org/> PREFIX nlon: <http://lod.nl.go.kr/ontology/> PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?s ?p ?o WHERE { ?s foaf:name ${JSON.stringify(name)} . { ?s ?p ?o FILTER(?p IN (schema:jobTitle, nlon:birthYear, nlon:deathYear, nlon:fieldOfActivity, schema:url)) } UNION { ?s nlon:create ?w . ?w dct:title ?o . BIND(nlon:create AS ?p) } } LIMIT 800`;
+  const r = await fetch('https://lod.nl.go.kr/sparql?query=' + encodeURIComponent(q), { headers: { ...UA, Accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(12000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const by: Record<string, Record<string, string[]>> = {};
+  for (const b of r?.results?.bindings || []){ const p = b.p.value.split(/[/#]/).pop(); ((by[b.s.value] ||= {})[p] ||= []).push(b.o.value); }
+  const n = (x: string) => x.replace(/^\(.*?\)\s*/, '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+  const ours = titles.map(n).filter(t => t.length >= 2);
+  const same = (a: string) => { const k = n(a); return k.length >= 2 && ours.some(t => t === k || (Math.min(t.length, k.length) >= 4 && (t.startsWith(k) || k.startsWith(t)))); };
+  const [id, v] = Object.entries(by).find(([, v]) => (v.create || []).some(same)) || [];
+  if (!id || !v) return null;
+  const clean = (l: string[] = []) => [...new Set(l.map(x => x.replace(/\[.*?\]|\(.*?\)/g, '').trim()).filter(Boolean))].slice(0, 3).join(', ');
+  const url = (v.url || [])[0] || '';
+  const info = { job: clean(v.jobTitle), birth: v.birthYear?.[0] ? v.birthYear[0] + '년' : '', dead: v.deathYear?.[0] ? v.deathYear[0] + '년' : '', field: clean(v.fieldOfActivity),
+    site: url ? (/^https?:/.test(url) ? url : 'https://' + url) : '' };
+  return Object.values(info).some(Boolean) ? { bio: '', img: '', url: id.replace('/resource/', '/page/'), info, src: 'nlk' } : null;
 }
 async function pack(p: any){
   let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
@@ -83,7 +109,9 @@ Deno.serve(async (req: Request) => {
   const { data: hit } = await db.from('author_wiki').select('data,checked_at').eq('key', k).maybeSingle();
   if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && q.get('fresh') !== '1') return json({ data: hit.data, cached: true });
   let data = null;
-  try { data = await wikiAuthor(name, titles); }
+  // 「L.N. 톨스토이」 「J.K. 롤링」처럼 영문 머리글자가 붙은 이름은 한글 부분으로 찾아요 (위키백과 제목은 「레프 톨스토이」 · 「J. K. 롤링」)
+  const ko = name.replace(/^([A-Za-z]\.\s*)+/, '').replace(/\s*\(.*?\)\s*/g, '').trim() || name;
+  try { data = await wikiAuthor(ko, titles); if (!data && ko !== name) data = await wikiAuthor(name, titles); if (!data) data = await nlk(ko, titles); }
   catch (e) { return json({ data: hit?.data ?? null, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
   await db.from('author_wiki').upsert({ key: k, name, data, checked_at: new Date().toISOString() });
   return json({ data, cached: false });
