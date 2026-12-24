@@ -67,6 +67,10 @@ html.t-paper .tag.new{background:#F3E3D0;color:#6E3D18}
 html.t-paper .tag.own{background:#FBEBD3;color:#7A4A0C}
 html.t-paper .res .cover{box-shadow:0 14px 28px rgba(14,22,33,.22)}
 html.t-paper .by-au button,html.t-paper .qs-au button{border:0;background:none;color:var(--acc)}
+html.t-paper .au-info dt{color:var(--mute)}
+html.t-paper .au-info .lk a{color:var(--acc)}
+html.t-paper .au-none{color:var(--mute)}
+html.t-paper .au-card .rec-by a{color:inherit}
 html.t-paper .au-head p{color:var(--mute)}
 html.t-paper .au-post{border-bottom:1px solid var(--line)}
 html.t-paper .au-by button{border:0;background:none}
@@ -1179,6 +1183,10 @@ html.t-forest .tag.new{background:#DCEFE3;color:#1B5A3B}
 html.t-forest .tag.own{background:#FBEBD3;color:#7A4A0C}
 html.t-forest .res .cover{box-shadow:0 14px 28px rgba(14,22,33,.22)}
 html.t-forest .by-au button,html.t-forest .qs-au button{border:0;background:none;color:var(--acc)}
+html.t-forest .au-info dt{color:var(--mute)}
+html.t-forest .au-info .lk a{color:var(--acc)}
+html.t-forest .au-none{color:var(--mute)}
+html.t-forest .au-card .rec-by a{color:inherit}
 html.t-forest .au-head p{color:var(--mute)}
 html.t-forest .au-post{border-bottom:1px solid var(--line)}
 html.t-forest .au-by button{border:0;background:none}
@@ -2291,6 +2299,10 @@ html.t-blossom .tag.new{background:#FBE1E9;color:#8A1F42}
 html.t-blossom .tag.own{background:#FBEBD3;color:#7A4A0C}
 html.t-blossom .res .cover{box-shadow:0 14px 28px rgba(14,22,33,.22)}
 html.t-blossom .by-au button,html.t-blossom .qs-au button{border:0;background:none;color:var(--acc)}
+html.t-blossom .au-info dt{color:var(--mute)}
+html.t-blossom .au-info .lk a{color:var(--acc)}
+html.t-blossom .au-none{color:var(--mute)}
+html.t-blossom .au-card .rec-by a{color:inherit}
 html.t-blossom .au-head p{color:var(--mute)}
 html.t-blossom .au-post{border-bottom:1px solid var(--line)}
 html.t-blossom .au-by button{border:0;background:none}
@@ -3404,6 +3416,10 @@ html.dark.t-night .tag.new{background:#3A2A19;color:#F2C99A}
 html.dark.t-night .tag.own{background:#403018;color:#F6D3A6}
 html.dark.t-night .res .cover{box-shadow:0 14px 28px rgba(0,0,0,0.48)}
 html.dark.t-night .by-au button,html.dark.t-night .qs-au button{border:0;background:none;color:var(--acc)}
+html.dark.t-night .au-info dt{color:var(--mute)}
+html.dark.t-night .au-info .lk a{color:var(--acc)}
+html.dark.t-night .au-none{color:var(--mute)}
+html.dark.t-night .au-card .rec-by a{color:inherit}
 html.dark.t-night .au-head p{color:var(--mute)}
 html.dark.t-night .au-post{border-bottom:1px solid var(--line)}
 html.dark.t-night .au-by button{border:0;background:none}

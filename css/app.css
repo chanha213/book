@@ -122,12 +122,20 @@ body.noTabs nav.tabs{display:none}
 .by-au button,.qs-au button{display:inline-flex;align-items:center;gap:4px;min-height:48px;padding:0 8px;border:0;background:none;font-size:15px;font-weight:700;color:var(--acc)}
 .by-au+.by{margin-top:-8px}
 /* 작가 프로필 · 작가의 글 */
-.au-head{display:flex;align-items:center;gap:16px;margin-bottom:24px}
-.au-pic{position:relative;width:80px;height:80px;border-radius:40px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
+.au-head{margin-bottom:16px}
+.au-card{margin-bottom:24px}.au-card .sbtn{width:100%;margin-top:16px}
+.au-info{display:flex;align-items:flex-start;gap:16px}.au-info>dl,.au-info>p{flex:1;min-width:0;margin:0}
+.au-info dl{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5}
+.au-info dl>div{display:flex;gap:8px}.au-info dt{flex:none;width:48px;white-space:nowrap;color:var(--mute)}.au-info dd{flex:1;min-width:0;margin:0;overflow-wrap:anywhere;word-break:keep-all}
+.au-info .lk dt{line-height:48px}.au-info .lk dd{display:flex;flex-wrap:wrap;gap:0 16px}
+.au-info .lk a{display:inline-flex;align-items:center;min-height:48px;color:var(--acc);font-weight:700;text-decoration:none}
+.au-intro{margin:16px 0 0;font-size:15px;line-height:1.7;white-space:pre-line}.au-none{font-size:15px;color:var(--mute)}
+.au-card .rec-by a{color:inherit;text-decoration:underline}
+.au-form{display:flex;flex-direction:column;gap:16px}.au-form .fld{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700}.au-form .fld .inp{flex:none;width:100%;font-weight:400}.au-form textarea.inp{font-family:inherit;font-size:16px;min-height:96px}
+.au-pic{position:relative;width:96px;height:120px;border-radius:12px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
 .au-pic img,.au-post .av3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .au-head h2{margin:0;font-size:24px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
-.au-head p{margin:0;font-size:14px;color:var(--mute)}.au-head .nbadge{margin:0}
-.au-bio{margin-bottom:24px}
+.au-head p{margin:0;font-size:15px;color:var(--mute)}.au-head .nbadge{vertical-align:4px;letter-spacing:0}
 .seg.au-seg{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
 .au-h{margin:0 0 16px;font-size:18px;font-weight:800}
 .au-write{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}

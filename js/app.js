@@ -3931,15 +3931,49 @@ const auMention = (text, t) => {   // 두세 글자 제목(『흰』 『모순�
 async function wikiAuthor(name, titles){
   const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
   const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|');
-  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation&titles=' + encodeURIComponent(cand));
+  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent(cand));
   const pages = (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops)).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
   for (const p of pages){
     const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
     if (!titles.some(t => auMention(full, t))) continue;
     let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
-    return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '' };
+    return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
   }
   return null;
+}
+/* 작가 정보 표: 작가 본인(또는 운영자)이 적은 정보가 먼저, 없으면 위키데이터 */
+const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', ''], ['act', '활동', '예: 강연, 공연']];
+const AU_LINK = [['site', '홈페이지'], ['blog', '블로그'], ['insta', '인스타그램'], ['youtube', '유튜브'], ['tiktok', '틱톡']];
+async function wikiInfo(id){
+  const api = q => fetch('https://www.wikidata.org/w/api.php?origin=*&action=wbgetentities&format=json&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const c = (await api('props=claims&ids=' + encodeURIComponent(id))).entities?.[id]?.claims || {};
+  const all = p => { const l = (c[p] || []).filter(x => x.rank !== 'deprecated' && x.mainsnak?.datavalue), top = l.filter(x => x.rank === 'preferred'); return top.length ? top : l; };
+  const val = x => x.mainsnak.datavalue.value, year = x => +(x.qualifiers?.P585?.[0]?.datavalue?.value?.time || '').slice(1, 5) || 0;
+  const date = p => { const v = all(p)[0] && val(all(p)[0]), m = v?.time?.match(/^\+(\d{4})-(\d\d)-(\d\d)/); return !m || v.precision < 9 ? '' : v.precision >= 11 ? `${m[1]}.${m[2]}.${m[3]}.` : `${m[1]}년`; };
+  const award = all('P166').sort((a, b) => year(b) - year(a)).slice(0, 4), ent = { job: all('P106').slice(0, 3), born: all('P19').slice(0, 1), org: all('P463').slice(0, 3), edu: all('P69').slice(0, 3), award };
+  const ids = [...new Set(Object.values(ent).flat().map(x => val(x).id).filter(Boolean))];
+  const L = ids.length ? (await api('props=labels&languages=ko&ids=' + ids.join('|'))).entities || {} : {}, ko = x => L[val(x).id]?.labels?.ko?.value || '';   // 한국어 이름이 없는 항목은 빼요
+  const list = k => ent[k].map(ko).filter(Boolean).join(', '), one = (p, re) => all(p).map(val).find(v => typeof v === 'string' && re.test(v)) || '';
+  const dead = date('P570'), ig = one('P2003', /^[\w.]+$/), yt = one('P2397', /^[\w-]+$/), tt = one('P7085', /^[\w.]+$/);
+  const o = { job: list('job'), birth: [date('P569'), list('born')].filter(Boolean).join(' '), dead, org: list('org'), edu: list('edu'), award: award.map(x => ko(x) && `${year(x) ? year(x) + '년 ' : ''}${ko(x)}`).filter(Boolean).join(', '),
+    site: one('P856', /^https?:\/\//), insta: ig && 'https://www.instagram.com/' + ig, youtube: yt && 'https://www.youtube.com/channel/' + yt, tiktok: tt && 'https://www.tiktok.com/@' + tt };
+  return Object.values(o).some(Boolean) ? o : null;
+}
+function auFactsHTML(o){
+  const rows = AU_INFO.filter(([k]) => k !== 'job' && k !== 'alias').flatMap(([k, l]) => [[l, esc(o[k] || '')], ...(k === 'birth' ? [['사망', esc(o.dead || '')]] : [])]);
+  rows.push(['사이트', AU_LINK.filter(([k]) => /^https?:\/\//i.test(o[k] || '')).map(([k, l]) => `<a href="${esc(o[k])}" target="_blank" rel="noopener nofollow">${l}</a>`).join('')]);
+  return rows.filter(r => r[1]).map(([l, v]) => `<div${l === '사이트' ? ' class="lk"' : ''}><dt>${l}</dt><dd>${v}</dd></div>`).join('');
+}
+function auInfoSheet(){
+  const me = au, o = me.info?.info || {}, own = me.page?.author?.user_id === sbUser?.id, fld = (k, l, ph, t = 'text') => `<label class="fld"><span>${l}</span><input class="inp" type="${t}" name="${k}" maxlength="200" value="${esc(o[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  sheet(`<h3>${esc(me.name)} 작가 정보</h3><p style="margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.6">${own ? '적은 정보는 누구나 볼 수 있어요. 공개하고 싶은 것만 적어 주세요.' : '작가가 공식적으로 공개한 정보만 적어 주세요. 누구나 볼 수 있어요.'}</p>
+    <form id="auInfo" class="au-form">${AU_INFO.map(x => fld(...x)).join('')}<label class="fld"><span>소개</span><textarea class="inp" name="intro" maxlength="500">${esc(o.intro || '')}</textarea></label>
+    ${AU_LINK.map(([k, l]) => fld(k, l, 'https://', 'url')).join('')}
+    <div class="acts"><button type="button" class="sbtn ghostb" data-x>취소</button><button class="sbtn">저장하기</button></div></form>`, s => s.querySelector('#auInfo').addEventListener('submit', async e => {
+    e.preventDefault(); const btn = e.target.querySelector('.sbtn:not(.ghostb)'); btn.disabled = true;
+    const { data, error } = await sb.rpc('author_info_save', { p_name: me.name, p_info: Object.fromEntries(new FormData(e.target)) }); btn.disabled = false; if (error) return auErr(error);
+    me.info = data || null; closeSheet(true); if (au === me && view === 'author') drawAuthor(); toast('작가 정보를 저장했어요');
+  }));
 }
 async function authorBooks(name){
   const key = getKey(); let docs = null;
@@ -3953,7 +3987,7 @@ async function authorBooks(name){
 async function renderAuthor(){
   const me = au;
   drawAuthor(); if (me.ld) return; me.ld = true;
-  const page = async () => { if (!sb) return; const { data, error } = await sb.rpc('author_page', { p_name: me.name }); if (!error && data?.posts){ me.page = data; if (data.author) await loadProfiles(sbUser ? [data.author.user_id] : []).catch(() => {}); } };
+  const page = async () => { if (!sb) return; const [{ data, error }, inf] = await Promise.all([sb.rpc('author_page', { p_name: me.name }), sb.rpc('author_info', { p_name: me.name })]); me.infoOk = !inf.error && inf.data !== undefined; me.info = inf.data?.info ? inf.data : null; if (!error && data?.posts){ me.page = data; if (data.author) await loadProfiles(sbUser ? [data.author.user_id] : []).catch(() => {}); } };
   const books = async () => { me.books = await authorBooks(me.name).catch(() => null); if (!me.books){ me.books = []; me.err = true; } };
   const seen = me.back?.current?.title;
   await Promise.all([page().catch(() => {}).then(() => { if (au === me && view === 'author') drawAuthor(); }), books().then(() => { if (au === me && view === 'author') drawAuthor(); })]);
@@ -3965,9 +3999,15 @@ function drawAuthor(){
   const { name, wiki: w, books, page } = au, a = page?.author, mine = !!a && a.user_id === sbUser?.id, [bg, ink] = avOf(name), typed = $('auText')?.value || '';
   const img = a?.avatar ? avURL(a.avatar) : w?.img;
   const tab = a ? au.tab || 'posts' : 'books';
-  $('auBody').innerHTML = `<div class="au-head"><span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-      <div><h2>${esc(name)}</h2><p>${a ? '<span class="nbadge author">본인 확인된 작가</span>' : books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…'}</p></div></div>
-    ${w?.bio ? `<div class="desc-box au-bio"><p class="desc-rest">${esc(w.bio)}</p>${w.url ? `<a class="desc-src" href="${esc(w.url)}" target="_blank" rel="noopener">위키백과에서 더 읽기</a>` : ''}<p class="rec-by">위키백과 · CC BY-SA 4.0</p></div>` : ''}
+  const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
+  const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');
+  const pic = `<span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="${esc(name)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  $('auBody').innerHTML = `<div class="au-head"><h2>${esc(name)}${a ? '<span class="nbadge author">본인 확인된 작가</span>' : ''}</h2>${line ? `<p>${line}</p>` : ''}</div>
+    <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
+      ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
+      ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
+      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>` : ''}
+      ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
     ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
     ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}
       <div class="au-posts">${page.posts.map(auPostHTML).join('') || `<div class="mk-empty">${mine ? '첫 글을 올려 보세요. 독자가 좋아요와 답글을 남길 수 있어요.' : '아직 올린 글이 없어요.'}</div>`}</div>`
@@ -4041,6 +4081,7 @@ $('auBody').addEventListener('click', e => {
   const t = e.target.closest('[data-autab]'); if (t){ au.tab = t.dataset.autab; return drawAuthor(); }
   const b = au.books?.[+e.target.closest('[data-aub]')?.dataset.aub];
   if (b){ const own = findBook(b.isbn); resChild = ''; return openResult(own || { ...b, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, !!own); }
+  if (e.target.closest('[data-auinfo]')) return auInfoSheet();
   if (!e.target.closest('[data-auclaim]')) return;
   if (!sbUser) return askLogin('작가로 글을 쓰려면');
   sheet(`<h3>${esc(au.name)} 작가 본인인가요?</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px;line-height:1.6">운영자가 본인인지 확인한 뒤에 글을 쓸 수 있어요. 확인할 수 있는 내용을 적어 주세요.</p>

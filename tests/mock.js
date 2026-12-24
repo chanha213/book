@@ -187,6 +187,9 @@ function rpc(fn, a, uid){
     if (fn === 'author_books') return ok(DB.author_books || []);
     if (fn === 'author_page'){ const w = A.find(x => x.name === a.p_name && x.status === 'ok'), m = A.find(x => x.user_id === uid);
       return ok({ author: w ? { user_id: w.user_id, name: w.name, avatar: null } : null, mine: m ? { name: m.name, status: m.status } : null, posts: feed(p => p.user_id === w?.user_id) }); }
+    if (fn === 'author_info') return ok(DB.author_infos?.[a.p_name]);
+    if (fn === 'author_info_save'){ const own = okA(uid)?.name === a.p_name; if (!own && !DB.profiles.find(x => x.id === uid)?.is_official) return no('작가 본인만 고칠 수 있어요');
+      return ok((DB.author_infos ||= {})[a.p_name] = { info: Object.fromEntries(Object.entries(a.p_info).filter(x => x[1])), self: own, at: new Date().toISOString() }); }
     if (fn === 'author_feed') return ok(feed(() => true));
     if (fn === 'author_replies') return ok(P.filter(p => p.parent === a.p_post).map(js));
     if (!uid) return no('로그인하면 쓸 수 있어요');
