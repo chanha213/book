@@ -87,9 +87,10 @@ const palOf = b => { let h = 2166136261; for (const c of (b.isbn || b.title || '
 const authorsOf = b => (b.authors || []).join(', ');
 /* 예스24 사진 (supabase/53): 책등 · 뒷표지가 있는 책은 앞표지도 예스24 것으로 맞춰요 (도서관 · 카카오 표지와 섞이지 않게) */
 let ART = store.get('art3', {});
-const y24 = a => a?.f && a.i ? `https://image.yes24.com/goods/${a.i}/XL` : '';
+const y24 = a => a?.f && a.i ? `https://image.yes24.com/goods/${a.i}/L` : '';   // 데이터 아끼기: 목록 · 책장 · 홈은 L, 크게 볼 때만 coverHi로 XL
 function cover(b, badge){
-  const yu = y24(ART[b.isbn]); if (yu && b.cover !== yu) b = { ...b, cover: yu };
+  const yu = y24(ART[b.isbn]); if (yu && !/#hi$/.test(b.cover || '')) b = { ...b, cover: yu };
+  else if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/XL$/.test(b.cover || '')) b = { ...b, cover: b.cover.replace(/\/XL$/, '/L') };   // 예전에 XL로 저장한 표지도 작게
   const [bg, ink] = palOf(b);
   return `<div class="cover${badge ? ' hasb' : ''}" style="background:${bg};color:${ink}">
     ${badge ? `<span class="badge">${esc(badge)}</span>` : ''}
@@ -446,7 +447,7 @@ function wrapCompare(n){
 const shadeHex = (hex, p) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + (p < 0 ? v : 255 - v) * p)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 /* 표지: 카카오 썸네일은 원본(daumcdn)으로 바꿔 선명하게. 캔버스에 그리려면 CORS가 필요해서 Supabase 'cover' 함수로 받아와요(로그인 필요) */
-const coverHi = u => { try { const q = new URL(u); if (/kakaocdn\.net$/.test(q.hostname) && q.searchParams.get('fname')) return q.searchParams.get('fname'); } catch {} return u; };
+const coverHi = u => { try { const q = new URL(u); if (/kakaocdn\.net$/.test(q.hostname) && q.searchParams.get('fname')) return q.searchParams.get('fname'); const m = u.match(/^(https:\/\/image\.yes24\.com\/goods\/\d+)\/(?:L|M|S|XL)$/); if (m) return m[1] + '/XL#hi'; } catch {} return u; };   // 크게 볼 때: 카카오 원본 · 예스24 XL
 async function loadCoverBmp(b, token){
   if (!b.cover || !token) return null;
   try {
@@ -1282,7 +1283,7 @@ function scanBig(c){   // 찍은 책을 고르는 동안: 카메라 대신 표�
   if (!sc){ sc = document.createElement('div'); sc.id = 'scanCover'; sc.className = 'scan-cover'; $('v-scan').appendChild(sc); }
   if (!c?.pending){ sc.classList.remove('on'); sc.innerHTML = ''; return; }
   const b = c.book;
-  sc.innerHTML = `<div class="scv-in sc-swipe">${cover({ ...b, cover: coverHi(b.cover || '') })}</div><p class="scv-t">${esc(b.title)}</p>`;
+  sc.innerHTML = `<div class="scv-in sc-swipe">${cover({ ...b, cover: coverHi(y24(ART[b.isbn]) || b.cover || '') })}</div><p class="scv-t">${esc(b.title)}</p>`;
   sc.classList.add('on'); scanSwipe(sc.querySelector('.scv-in'));
 }
 $('scanCard').addEventListener('click', e => {
@@ -1408,13 +1409,13 @@ async function resSpin(b){
   if (!ART[b.isbn]) await loadArt([b.isbn]);
   const a = ART[b.isbn]; if (!(a?.i && a.ar && a.b) || current !== b || view !== 'result') return;
   const cv = $('res')?.querySelector('.cover'); if (!cv || cv.dataset.spin) return;
-  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = artFront(a);
+  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = artFront(a, 'L');
   try { await im.decode(); } catch { return; }
   if (!cv.isConnected) return;
   const rf = im.naturalWidth / im.naturalHeight || .67, H = cv.clientHeight || 280;
   cv.dataset.spin = 1; cv.classList.add('spin3d'); cv.replaceChildren();
   const stage = document.createElement('div'); stage.className = 'b3 b3-card'; cv.append(stage);
-  make3D(stage, [artBack(a), artSide(a), artFront(a)], rf, a.ar, rf, H, { auto: false, tilt: false, ry0: 18, onTap: () => jacketView(b) });
+  make3D(stage, [artBack(a, 'L'), artSide(a, 'L'), artFront(a, 'L')], rf, a.ar, rf, H, { auto: false, tilt: false, ry0: 18, onTap: () => jacketView(b) });
   cv.insertAdjacentHTML('beforeend', '<span class="qs-open">밀어서 돌려 보기 · 누르면 크게</span>');
 }
 function renderResult(){ renderResult0(); setTimeout(() => resSpin(current).catch(() => {}), 0); }
@@ -1669,7 +1670,7 @@ function qsHero(bk, b){   // 책 카드 머리: 큰 표지(누르면 펼쳐 보�
   const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
   if (bk.isbn && !ART[bk.isbn]) loadArt([bk.isbn]).then(ch => { const c = $('sheet').querySelector('.qs-cv'); if (ch && c && !c.querySelector('.qs-open')) c.insertAdjacentHTML('beforeend', '<span class="qs-open">펼쳐 보기</span>'); cardSpin(bk); });
   setTimeout(() => { cardSpin(bk); const s = $('sheet'); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
-  return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
+  return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(y24(ART[bk.isbn]) || bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
 }
 /* 서재에 없는 책 카드 (홈의 추천 · 인기 책): 갖고 싶은 책에 담기 · 내 책이면 꽂기 · 자세히 */
 function previewSheet(book){
@@ -1699,7 +1700,7 @@ function qsStatHTML(b){
 async function jacketView(b, from){
   if (!ART[b.isbn] && b.isbn) await loadArt([b.isbn]);
   const a = ART[b.isbn] || {}, front = a.i && (a.f || a.s) ? artFront(a) : coverHi(b.cover || '');
-  const parts = [a.b && ['back', artBack(a), '뒷표지'], a.ar && ['spine', artSide(a), '책등'], front && ['front', front, '앞표지']].filter(Boolean);
+  const parts = [a.b && ['back', artBack(a), '뒷표지'], a.ar && ['spine', artSide(a, 'XL'), '책등'], front && ['front', front, '앞표지']].filter(Boolean);
   if (parts.length < 2) return toast('이 책은 뒷표지 · 책등 사진이 없어요');
   const box = document.createElement('div'); box.id = 'jkBox'; box.className = 'jk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '표지 펼쳐 보기');
   box.innerHTML = `<div class="jk-row">${parts.map(([k, u, lb]) => `<figure class="jk-${k}"><img src="${esc(u)}" alt="${lb}" referrerpolicy="no-referrer"></figure>`).join('')}</div><p class="jk-cap">${esc(b.title || '')} · ${parts.map(x => x[2]).join(' · ')}</p><button type="button" class="jk-x" aria-label="닫기">${'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
@@ -1764,13 +1765,13 @@ function book3D(box, urls, rb, rs, rf){
 async function cardSpin(b){
   const a = ART[b.isbn], cv = $('sheet').querySelector('.qs-cv');
   if (!cv || cv.dataset.spin || !(a?.i && a.ar && a.b)) return;
-  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = artFront(a);
+  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = artFront(a, 'L');
   try { await im.decode(); } catch { return; }
   if (!cv.isConnected) return;
   const rf = im.naturalWidth / im.naturalHeight || .67, H = cv.clientHeight || 168;
   cv.dataset.spin = 1; cv.classList.add('spin');
   const stage = document.createElement('div'); stage.className = 'b3 b3-card'; cv.replaceChildren(stage);
-  make3D(stage, [artBack(a), artSide(a), artFront(a)], rf, a.ar, rf, H, { auto: false, tilt: false, ry0: 18 });   // 톡 누르면 카드 버튼(data-qa=jacket)이 크게 보기를 열어요
+  make3D(stage, [artBack(a, 'L'), artSide(a, 'L'), artFront(a, 'L')], rf, a.ar, rf, H, { auto: false, tilt: false, ry0: 18 });   // 톡 누르면 카드 버튼(data-qa=jacket)이 크게 보기를 열어요
   cv.insertAdjacentHTML('beforeend', '<span class="qs-open">밀어서 돌려 보기</span>');
 }
 /* 카드를 위로 밀면: 책 소개 · 이 책의 독후감이 펼쳐져요 */
@@ -1799,7 +1800,7 @@ function pullBook(el, b, open = bookSheet){
   const r = el.getBoundingClientRect(), g = document.createElement('div');
   g.className = 'pull'; Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   const sp = el.cloneNode(true); sp.removeAttribute('data-ssp'); sp.classList.add('pull-sp'); sp.style.width = sp.style.height = '100%';
-  const fr = document.createElement('div'); fr.className = 'pull-cv'; fr.innerHTML = cover({ ...b, cover: coverHi(b.cover || '') });
+  const fr = document.createElement('div'); fr.className = 'pull-cv'; fr.innerHTML = cover({ ...b, cover: coverHi(y24(ART[b.isbn]) || b.cover || '') });
   g.append(sp, fr); document.body.appendChild(g); el.style.visibility = 'hidden';
   const done = () => { g.remove(); el.style.visibility = ''; };
   g.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-Math.min(28, r.height * .18)}px)` }], { duration: 200, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => {
@@ -3380,7 +3381,7 @@ function shelfHTML(books, { own, groups = true, width, by = 'shelf' } = {}){
 }
 const spineURL = (id, own) => own && SB_URL ? `${SB_URL}/storage/v1/object/public/photos/${own}/sp/${id}.jpg` : '';
 /* 예스24 책등 · 뒷표지 (supabase/53 · 함수 spine): ISBN → 상품 번호 · 책등 비율. 이 기기에 30일 기억해요 */
-const artSide = a => `https://image.yes24.com/goods/${a.s || a.i}/SIDE/XL`, artBack = a => `https://image.yes24.com/goods/${a.s || a.i}/BACK/XL`, artFront = a => `https://image.yes24.com/goods/${a.s || a.i}/XL`;   // 펼쳐 보기 · 3D는 책등과 같은 판으로
+const artSide = (a, z = 'L') => `https://image.yes24.com/goods/${a.s || a.i}/SIDE/${z}`, artBack = (a, z = 'XL') => `https://image.yes24.com/goods/${a.s || a.i}/BACK/${z}`, artFront = (a, z = 'XL') => `https://image.yes24.com/goods/${a.s || a.i}/${z}`;   // 책장 책등은 L(약 2KB)   // 펼쳐 보기 · 3D는 책등과 같은 판으로
 async function loadArt(isbns){
   const now = Date.now(), need = [...new Set(isbns)].filter(i => /^97[89]\d{10}$/.test(i) && !(ART[i] && now - ART[i].at < (ART[i].i ? 30 : 7) * 864e5));
   if (!need.length) return false;
