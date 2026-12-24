@@ -42,6 +42,23 @@ describe('작가', () => {
     assert.equal(await p.locator('.au-intro, .au-info dl').count(), 0); assert.equal(await p.locator('[data-auinfo]').count(), 0, '일반 회원은 작가 정보를 못 고쳐요'); assert.equal(await p.locator('#auBody .bk').count(), 2);
     assert.deepEqual(E.errors, []);
   });
+  it('안내 문서뿐인 이름은 책 제목으로 찾고, 동명이인의 책은 따로 모아요', async () => {
+    const E = H.env(), p = await open(E, { user: 'u-me', nick: '책벌레' }); E.DB.author_books = [...BOOKS, doc('9791100000007', '한강 라면 맛집', ['한강'], 2023)]; await wikidata(p);
+    const pg = (pageid, title, o = {}) => ({ pageid, title, extract: title + '은 사람이다.', fullurl: 'https://ko.wikipedia.org/wiki/x', index: pageid, ...o });
+    await p.route(/ko\.wikipedia\.org/, r => { const u = decodeURIComponent(r.request().url());
+      const pages = /pageids=1/.test(u) ? [{ pageid: 1, extract: '《소년이 온다》\n《채식주의자》' }] : /pageids=/.test(u) ? [{ pageid: 2, extract: '축구 선수이다.' }]
+        : /generator=search/.test(u) ? (/"소년이 온다"/.test(u) ? [pg(3, '설경구'), pg(2, '한강 (축구 선수)'), pg(1, '한강 (문인)')] : []) : [pg(9, '한강', { pageprops: { disambiguation: '' } })];
+      r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ query: { pages } }) }); });
+    await card(p); await p.click('.qs-au [data-author]'); await p.waitForSelector('.au-intro'); await shot(p, 'same');
+    assert.match(await text(p, '.au-intro'), /한강 \(문인\)/); assert.equal(await p.locator('.au-h').count(), 2);
+    assert.deepEqual(await p.locator('#auBody .lib-grid').last().locator('.t').allInnerTexts(), ['한강 라면 맛집']);
+    assert.doesNotMatch(await text(p, '.au-card'), /다른 작가일 수/); assert.deepEqual(E.errors, []);
+  });
+  it('보고 온 책이 문서에 없으면 다른 작가일 수 있다고 알려요', async () => {
+    const E = H.env(), L = [{ ...LIB[0], title: '한강 라면 맛집' }]; const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: L } }); E.DB.author_books = BOOKS.slice(1).concat(doc('9788936434137', '소년이 온다', ['한강'], 2014));
+    await wiki(p, '《소년이 온다》\n《채식주의자》'); await wikidata(p); await card(p); await p.click('.qs-au [data-author]'); await p.waitForSelector('.au-info dl');
+    assert.match(await text(p, '.au-card'), /『한강 라면 맛집』을 쓴 분과 이름이 같은 다른 작가일 수 있어요/); assert.deepEqual(E.errors, []);
+  });
   it('작가 신청 → 운영자 승인 → 글쓰기 → 독자의 좋아요 · 답글 · 신고', async () => {
     const E = H.env(), go = async p => { await card(p); await p.click('.qs-au [data-author]'); };
     const w = await open(E, { user: 'u-han', nick: '작가님' });

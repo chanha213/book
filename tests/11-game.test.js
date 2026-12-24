@@ -210,12 +210,12 @@ describe('책 제목 맞히기', () => {
     assert.deepEqual(E.errors, []);
   });
 
-  it('열려 있으면 홈 오늘 챙길 일에 게임 카드가 보여요 (책이 없을 땐 첫 책 꽂기에 집중해서 숨겨요)', async () => {
+  it('열려 있으면 마이 메뉴에서 게임으로 가요 (홈에는 이벤트 카드가 없어요)', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p0 = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', wait: 2000 });
     assert.doesNotMatch(await text(p0, '#todo'), /책 제목 맞히기/, '책이 없는데 이벤트가 보여요'); assert.match(await text(p0, '#todo'), /첫 책/);
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], status: 'done', own: true, addedAt: 1 }] }, wait: 2000 });
-    assert.match(await text(p, '#todo'), /책 제목 맞히기/);
+    assert.equal(await p.locator('#todo .td').count(), 0); await p.evaluate(() => { location.hash = 'my'; }); await p.click('#myGroups a[href="#game"]'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => location.hash), '#game');
     assert.deepEqual(E.errors, []);
   });
 

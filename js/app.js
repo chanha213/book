@@ -812,7 +812,7 @@ function renderHome(){
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   drawTodo();
   if (sbUser && !rvChecked){ rvChecked = true; checkReviewPts(true).catch(() => {}); }
-  if (sb && gmOpen == null){ gmOpen = false; sb.rpc('game_status').then(r => { gmOpen = !!(r.data && (r.data.open || r.data.admin)); if (gmOpen && view === 'home') drawTodo(); }, () => {}); }
+  if (sb && gmOpen == null){ gmOpen = false; sb.rpc('game_status').then(r => { gmOpen = !!(r.data && (r.data.open || r.data.admin)); if (gmOpen && view === 'my') renderMy(); }, () => {}); }
   $('keyNotice').classList.add('hide');   // API 키는 운영자 일이에요: 홈에서 사용자에게 키 이야기를 하지 않아요
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
   // 아직 꽂은 책이 없으면 0 · 0 · 0 숫자와 빈 '최근 꽂은 책', 결산 배너는 숨겨요 (첫 책 카드가 할 일을 알려 줘요)
@@ -828,11 +828,6 @@ function renderHome(){
   $('goalPill').innerHTML = `${FLAME}<span>${sk ? `${sk}일` : '출석'}</span>${gst && gst.kind === 'read' && !gst.doneToday && !gst.finished ? '<i></i>' : gst && gst.kind !== 'read' ? '<i></i>' : ''}`;
   if (profile && store.get('goalPopDay', '') !== todayS()){ store.set('goalPopDay', todayS()); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) goalPopup(); }, 400); }
   drawPopular(); loadPopular(); drawSaseo(); loadSaseo();
-  const r = lib.filter(b => b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
-  $('readingCard').innerHTML = r && !todoList.some(c => c.k === 'rd:' + r.isbn) ? `<button class="reading" data-isbn="${esc(r.isbn)}">
-    <span class="mini" style="background:${palOf(r)[0]}">${r.cover ? `<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>
-    <span class="grow"><span class="row"><b>읽는 중 · ${esc(r.title)}</b><span style="color:var(--mute)">${pageText(r)}</span></span>
-    <span class="bar"><i style="width:${+r.progress || 0}%"></i></span></span></button>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-isbn]'); if (!b) return;
@@ -1703,7 +1698,7 @@ const auBtns = b => (b.authors || []).filter(Boolean).map(a => `<button type="bu
 function qsHero(bk, b){   // 책 카드 머리: 큰 표지(누르면 펼쳐 보기 · 3D) + 책 정보 + 별점 · 독후감
   const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
   if (bk.isbn && !ART[bk.isbn]) loadArt([bk.isbn]).then(ch => { const c = $('sheet').querySelector('.qs-cv'); if (ch && c && !c.querySelector('.qs-open')) c.insertAdjacentHTML('beforeend', '<span class="qs-open">펼쳐 보기</span>'); cardSpin(bk); });
-  setTimeout(() => { cardSpin(bk); const s = $('sheet'); s.querySelector('.qs-au')?.addEventListener('click', e => { const a = e.target.closest('[data-author]'); if (a){ e.stopPropagation(); closeSheet(); openAuthor(a.dataset.author); } }); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
+  setTimeout(() => { cardSpin(bk); const s = $('sheet'); s.querySelector('.qs-au')?.addEventListener('click', e => { const a = e.target.closest('[data-author]'); if (a){ e.stopPropagation(); closeSheet(); openAuthor(a.dataset.author, bk.title); } }); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
   return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(y24(ART[bk.isbn]) || bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span class="qs-au">${auBtns(bk)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
 }
 /* 서재에 없는 책 카드 (홈의 추천 · 인기 책): 갖고 싶은 책에 담기 · 내 책이면 꽂기 · 자세히 */
@@ -3920,15 +3915,15 @@ function openProfile(id){
 }
 
 /* ---------- 작가 프로필 · 작가의 글 (55_authors.sql) ----------
-   소개는 위키백과에서 가져와요. 동명이인이 섞이지 않게, 문서에 이 작가의 책 제목이 나올 때만 보여 줘요.
+   소개는 위키백과에서 가져와요. 문서에 이 작가의 책 제목이 나올 때만 보여 주고, 동명이인의 책은 따로 모아요.
    글은 운영자가 본인 확인을 한 작가만 쓰고, 좋아요 · 답글은 로그인한 누구나 남겨요. */
 const auKey = s => String(s || '').replace(/\s/g, '').toLowerCase();
 const auTitle = t => unent(t || '').replace(/\s*[(\[].*$/, '').split(/\s*[:：]\s*|\s+-\s+/)[0].trim();   // 『아몬드(리커버)』와 『아몬드』는 같은 책
 let auFeed = { at: 0, list: null, off: false };
 const auWiki = new Map();
-function openAuthor(name){
+function openAuthor(name, seen){
   if (!name || (view === 'author' && auKey(au.name) === auKey(name))) return;
-  au = { name, back: { view, current: view === 'result' ? current : null, isOwned, resFrom, au } };   // 작가 → 책 → 다른 작가로 이어져도 온 길 그대로 돌아가요
+  au = { name, seen: auTitle(seen || (view === 'result' ? current?.title : '')), back: { view, current: view === 'result' ? current : null, isOwned, resFrom, au } };   // 작가 → 책 → 다른 작가로 이어져도 온 길 그대로 돌아가요
   if (view === 'author') renderAuthor(); else location.hash = 'author';
 }
 $('auBack').addEventListener('click', () => {
@@ -3942,18 +3937,26 @@ const auMention = (text, t) => {   // 두세 글자 제목(『흰』 『모순�
   if (k.length >= 4) return n(text).includes(k);
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return new RegExp(`(^|[《『〈「<"“‘'])[\\s*·-]*${e}\\s*([》』〉」>"”’'(,:–-]|$)`, 'm').test(text);
 };
-async function wikiAuthor(name, titles){
-  const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
-  const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|');
-  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent(cand));
-  const pages = (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops)).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
-  for (const p of pages){
-    const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
-    if (!titles.some(t => auMention(full, t))) continue;
-    let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
-    return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
+/* 위키백과에서 이 작가 찾기. 동명이인은 '보고 온 책(seen)'으로 갈라요: 그 책이 나오는 문서가 먼저고,
+   없으면 이 이름의 책이 두 권 넘게 나오는 문서를 '다른 사람일 수 있다'는 안내(sure: false)와 함께 보여 줘요 */
+async function wikiAuthor(name, seen, titles){
+  const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => j.error ? Promise.reject(j.error.code) : j);
+  const F = 'prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&';
+  const ok = j => (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops));
+  const text = new Map(), full = async p => { if (!text.has(p.pageid)) text.set(p.pageid, (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || ''); return text.get(p.pageid); };
+  const find = async (pages, sure) => { for (const p of pages){ const t = await full(p), known = titles.filter(x => auMention(t, x)); if (sure ? auMention(t, seen) : known.length >= Math.min(2, titles.length || 1)) return { p, known, sure }; } return null; };
+  const direct = ok(await api('redirects=1&' + F + 'titles=' + encodeURIComponent([`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|')))).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
+  let hit = seen ? await find(direct, true) : null;
+  if (!hit && (seen || titles[0])){   // 「권오현 (기업인)」처럼 괄호가 다르거나 동명이인 안내 문서뿐일 때: 이름과 책 제목을 함께 찾아요
+    const same = p => auKey(p.title.replace(/\s*\([^)]*\)$/, '')) === auKey(name), q = s => s.replace(/"/g, ' ');
+    const found = ok(await api('generator=search&gsrlimit=10&' + F + 'gsrsearch=' + encodeURIComponent(`"${q(name)}" "${q(seen || titles[0])}"`)).catch(() => ({}))).filter(same).sort((a, b) => a.index - b.index);
+    hit = seen ? await find(found, true) : null;
+    if (!hit) hit = await find([...direct, ...found.filter(p => !direct.some(d => d.pageid === p.pageid))], false);
   }
-  return null;
+  if (!hit) return null;
+  const { p, known, sure } = hit;
+  let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
+  return { sure, known: known.map(auKey), bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
 }
 /* 작가 정보 표: 작가 본인(또는 운영자)이 적은 정보가 먼저, 없으면 위키데이터 */
 const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', ''], ['act', '활동', '예: 강연, 공연']];
@@ -4003,10 +4006,10 @@ async function renderAuthor(){
   drawAuthor(); if (me.ld) return; me.ld = true;
   const page = async () => { if (!sb) return; const [{ data, error }, inf] = await Promise.all([sb.rpc('author_page', { p_name: me.name }), sb.rpc('author_info', { p_name: me.name })]); me.infoOk = !inf.error && inf.data !== undefined; me.info = inf.data?.info ? inf.data : null; if (!error && data?.posts){ me.page = data; if (data.author) await loadProfiles(sbUser ? [data.author.user_id] : []).catch(() => {}); } };
   const books = async () => { me.books = await authorBooks(me.name).catch(() => null); if (!me.books){ me.books = []; me.err = true; } };
-  const seen = me.back?.current?.title;
   await Promise.all([page().catch(() => {}).then(() => { if (au === me && view === 'author') drawAuthor(); }), books().then(() => { if (au === me && view === 'author') drawAuthor(); })]);
-  if (!auWiki.has(me.name)) try { auWiki.set(me.name, await wikiAuthor(me.name, [...new Set([seen, ...me.books.map(b => b.title)].map(auTitle).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
-  me.wiki = auWiki.get(me.name) || null;
+  const ck = me.name + '|' + me.seen;
+  if (!auWiki.has(ck)) try { auWiki.set(ck, await wikiAuthor(me.name, me.seen, [...new Set(me.books.map(b => auTitle(b.title)).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
+  me.wiki = auWiki.get(ck) || null;
   if (au === me && view === 'author') drawAuthor();
 }
 function drawAuthor(){
@@ -4016,16 +4019,21 @@ function drawAuthor(){
   const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
   const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');
   const pic = `<span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="${esc(name)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  // 이름만으로 찾은 책이라 동명이인의 책이 섞여요: 위키백과 문서에 나오는 책과 아닌 책을 나눠 보여 줘요
+  const all = (books || []).map((b, i) => [b, i]), hit = ([b]) => w?.known.includes(auKey(auTitle(b.title))), ours = w ? all.filter(hit) : [], rest = ours.length ? all.filter(x => !hit(x)) : all;
+  const grid = l => `<div class="lib-grid">${l.map(([b, i]) => `<button type="button" class="bk" data-aub="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(auTitle(b.title))}</span><span class="s">${esc(String(b.date || '').slice(0, 4))}</span></button>`).join('')}</div>`;
+  const mixed = '<p class="au-mix">이름으로 찾은 책이라, 이름이 같은 다른 작가의 책이 섞여 있을 수 있어요.</p>';
+  const bookList = ours.length ? `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${grid(ours)}${rest.length ? `<h2 class="au-h more">같은 이름으로 나온 책</h2>${mixed}${grid(rest)}` : ''}` : `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${all.length > 1 ? mixed : ''}${grid(all)}`;
   $('auBody').innerHTML = `<div class="au-head"><h2>${esc(name)}${a ? '<span class="nbadge author">본인 확인된 작가</span>' : ''}</h2>${line ? `<p>${line}</p>` : ''}</div>
     <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
       ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
       ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
-      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>` : ''}
+      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>${w.sure ? '' : `<p class="rec-by">${au.seen ? `『${esc(au.seen)}』${josa(au.seen, '을', '를')} 쓴 분과 이름이 같은 다른 작가일 수 있어요` : '이름이 같은 다른 작가일 수 있어요'}</p>`}` : ''}
       ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
     ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
     ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}
       <div class="au-posts">${page.posts.map(auPostHTML).join('') || `<div class="mk-empty">${mine ? '첫 글을 올려 보세요. 독자가 좋아요와 답글을 남길 수 있어요.' : '아직 올린 글이 없어요.'}</div>`}</div>`
-    : `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${!books ? '<div class="mk-empty">책을 찾는 중…</div>' : books.length ? `<div class="lib-grid">${books.map((b, i) => `<button type="button" class="bk" data-aub="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(auTitle(b.title))}</span><span class="s">${esc(String(b.date || '').slice(0, 4))}</span></button>`).join('')}</div>`
+    : `${!books ? '<div class="mk-empty">책을 찾는 중…</div>' : books.length ? bookList
       : `<div class="mk-empty">${au.err ? '책을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.' : '이 작가의 다른 책을 찾지 못했어요.'}</div>`}`}
     ${page && !a ? (page.mine?.status === 'wait' ? '<p class="au-claim">작가 확인을 기다리고 있어요. 운영자가 확인하면 글을 쓸 수 있어요.</p>' : page.mine?.status === 'ok' ? '' : '<button type="button" class="fl-link au-claim" data-auclaim>이 작가 본인이에요 · <b>글쓰기 신청하기</b></button>') : ''}`;
   if (typed && $('auText')) $('auText').value = typed;
@@ -4713,11 +4721,12 @@ function drawMy(){
       ['#pay', '결제 · 정산', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 15h2', ps ? bdg(`정산 예정 ${wonN(ps)}`, 'blue') : ''],
       ...(sbUser ? [['points', '포인트', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 15.5V8.5h3a2.2 2.2 0 0 1 0 4.4h-3', myPts ? bdg(ptN(myPts), 'blue') : '']] : []),
       ['wrap', '독서 카드 만들기 (이번 달 · 올해)', 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
+      ...(gmOpen ? [['#game', '책 제목 맞히기', 'M3 8h18v5H3zM5 13v7h14v-7M12 8v12M12 8C10 4 6.5 5 8 7.5 9 9 12 8 12 8zM12 8c2-4 5.5-3 4-.5C15 9 12 8 12 8z', bdg('이벤트', 'amber')]] : []),
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
       ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', ''],
       ...(sbUser && isOff(sbUser.id) ? [['creatoradmin', '크리에이터 운영 관리', 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6', '']] : [])]],
-    ['설정', [['#set', '알림 · 계정 설정', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '']]]];
+    ['설정', [...(profile && canInstall() ? [['install', '홈 화면에 꽂다 추가하기', 'M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2', '']] : []), ['#set', '알림 · 계정 설정', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '']]]];
   $('myGroups').innerHTML = G.map(([t, rows]) => `<section class="my-group"><h2>${t}</h2><div class="rows">${rows.map(([h, lb, ic, b]) =>
     h[0] === '#' ? `<a href="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</a>` : `<button type="button" data-my="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</button>`).join('')}</div></section>`).join('');
   $('myOut').classList.toggle('hide', !profile);
@@ -4729,6 +4738,7 @@ $('v-my').addEventListener('click', e => {
   const b = e.target.closest('[data-my]'); if (!b) return;
   if (b.dataset.my === 'trades') openTrades();
   if (b.dataset.my === 'wrap') wrapSheet();
+  if (b.dataset.my === 'install') installNow();
   if (b.dataset.my === 'points') pointsSheet();
   if (b.dataset.my === 'liked'){ mk = { official: false, near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
   if (b.dataset.my === 'creatoradmin') location.hash = 'creatoradmin';
@@ -6314,7 +6324,7 @@ function installIntro(){
 const TOUR = [
   [null, '꽂다에 오신 걸 환영해요', '바코드로 책을 꽂고, 읽은 만큼 기록하는 앱이에요. 꼭 알아야 할 곳만 짚어 드릴게요.'],
   [['nav.tabs .fab'], '여기를 눌러 책을 꽂아요', '책 뒷면 바코드를 비추면 표지 · 지은이 · 쪽수가 채워져요. 여러 권을 연달아 비춰도 돼요.'],
-  [['#todo .td', '#todo'], '오늘 할 일은 여기 떠요', '읽는 책의 쪽 기록, 빌려준 책 반납일, 숙제를 이 카드에서 바로 해요.'],
+  [['#todo .td', '#homeH'], '챙길 일은 여기 떠요', '대출 요청, 반납일, 숙제처럼 챙길 일이 생기면 홈에서 바로 알려 드려요.'],
   [['nav.tabs [data-tab="library"]'], '꽂은 책은 서재에 모여요', '격자 · 목록 · 책장으로 볼 수 있어요.'],
   [['nav.tabs [data-tab="reviews"]'], '독후감 · 모임 · 중고 거래', '독후감을 쓰고, 모임에 들어가고, 다 읽은 책을 팔아요.'],
   [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 테마(종이 · 숲 · 밤 서재 등)를 여기서 바꿔요.']
@@ -6571,7 +6581,7 @@ const LINE_IC = {
 };
 const lineIc = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_IC[k] || ''}</svg>`;
 
-/* 홈: 오늘 챙길 일 — 급한 것(지남 · 오늘 · 받은 요청)이 먼저 와요 */
+/* 홈: 오늘 챙길 일 — 급한 것(지남 · 오늘 · 받은 요청)이 먼저 와요. 기능 권유 · 이벤트 · 읽는 중 카드는 두지 않아요 */
 function todoCards(){
   const out = [], P = purposes(), uid = sbUser?.id, hid = store.get('todoHide', {}), day = todayS();
   const th = b => `<span class="td-th" style="background:${palOf(b || {})[0]}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
@@ -6591,18 +6601,7 @@ function todoCards(){
   }
   if (uid && P.has('club')) for (const a of gAlerts.filter(a => a.act || !seenA[a.k]).slice(0, 2))
     add({ k: 'g:' + a.k, u: a.act ? 2 : 1, tag: ['모임 · 수업', ''], th: ic('pen'), t: a.t.replace(/^.*? · /, ''), s: a.t.split(' · ')[0], acts: [['첨삭 보기', 'go:groups', 'pri']] });
-  const r = lib.filter(b => reads(b) && b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
-  if (r && (P.has('log') || P.has('shelf'))){ const tot = +r.pages || 0, pg = tot ? curPage(r) : +r.page || 0, pct = tot ? Math.round(pg / tot * 100) : 0;
-    add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
-  { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
-    if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('books'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
-  if (gmOpen) add({ k: 'game:' + day, u: 0.5, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
-  if (uid && rvEvent() && RV_RW.points > 0 && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독후감 쓰면 ${ptN(RV_RW.points)}`, s: `전체 공개 · ${RV_RW.min_chars}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
-  if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('phone'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   const noBooks = !lib.filter(owns).length;
-  if (!noBooks && P.has('lend') && !loans.length) add({ k: 'p-lend', u: 0.8, tag: ['빌려주기', ''], th: ic('books'), t: '친구에게 빌려준 책을 기록해 보세요', s: '누가 가져갔는지, 언제 돌려받는지 꽂다가 챙겨요', acts: [['친구 추가하기', 'go:friends', 'pri']] });
-  if (!noBooks && P.has('club') && !(grp.list || []).length) add({ k: 'p-club', u: 0.8, tag: ['모임 · 수업', ''], th: ic('pen'), t: '모임이나 수업에 들어가 보세요', s: '초대 코드가 있으면 바로 들어가고, 없으면 새로 만들어요', acts: [['모임 · 수업 보기', 'go:groups', 'pri']] });
-  if (noBooks) for (let i = out.length - 1; i >= 0; i--) if (/^(game:|rvpt|install)/.test(out[i].k)) out.splice(i, 1);   // 책이 없을 땐 첫 책 꽂기에 집중
   if (noBooks) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('cloud'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
   return out.sort((a, b) => b.u - a.u);
@@ -6616,7 +6615,7 @@ function drawTodo(){
   let filled = false;
   const btnCls = cls => { if (!/\bpri\b/.test(cls || '')) return cls || ''; if (filled) return 'tint'; filled = true; return 'pri'; };
   $('todo').innerHTML = todoList.slice(0, 5).map((c, i) => `<div class="td${c.red ? ' red' : ''}"><div class="td-top">${c.th}<div class="td-tx"><span class="td-tag ${c.tag[1]}">${esc(c.tag[0])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></div><button class="td-x" data-tdx="${i}" aria-label="오늘은 숨기기">✕</button></div>
-    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
+    <div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
 }
 $('todo').addEventListener('click', async e => {
   const x = e.target.closest('[data-tdx]');
@@ -6624,12 +6623,6 @@ $('todo').addEventListener('click', async e => {
   const a = e.target.closest('[data-tda]'); if (!a || a.disabled) return;
   const c = todoList[+a.dataset.ti], k = a.dataset.tda;
   if (k.startsWith('go:')) return location.hash = k.slice(3);
-  if (k === 'wrap') return wrapSheet('month');
-  if (k === 'install') return installNow();
-  if (k.startsWith('rec:')) return recordSheet(findBook(k.slice(4)));
-  if (k.startsWith('p10:')){ const b = findBook(k.slice(4)); if (!b) return; current = b; isOwned = true;
-    if (+b.pages){ setPage(curPage(b) + 10); if (b.page >= b.pages){ b.status = 'done'; b.progress = 100; } } else { b.page = (+b.page || 0) + 10; }
-    touch(); drawTodo(); renderHome(); if (b.status === 'done') finishedSheet(b); else toast(`${b.page}쪽까지 기록했어요`); return; }
   if (k === 'conf') return returnSheet(c.l);
   a.disabled = true;
   if (await loanAct(c.l, k)) drawTodo(); else a.disabled = false;

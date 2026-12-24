@@ -35,9 +35,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=e1c0eac69b">
-<link rel="stylesheet" href="css/dark.css?v=b46ace85df">
-<link rel="stylesheet" href="css/themes.css?v=6143bf171b">
+<link rel="stylesheet" href="css/app.css?v=5713bea964">
+<link rel="stylesheet" href="css/dark.css?v=7f76af0862">
+<link rel="stylesheet" href="css/themes.css?v=cd83e8ad66">
 <script>/* 화면 테마: 화면을 그리기 전에 정해요 (깜빡임 방지) · 테마 목록은 app.js THEMES와 같아요 */(function(){try{var T={light:['#F3F6F9'],paper:['#F4EEE4'],forest:['#EFF4F0'],blossom:['#FBF4F5'],dark:['#0F1318',1],night:['#14110D',1]};var t=JSON.parse(localStorage.getItem('theme'))||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var x=T[t]||T.light,h=document.documentElement;if(x[1])h.classList.add('dark');if(t!=='light'&&t!=='dark'&&T[t])h.classList.add('t-'+t);document.querySelector('meta[name=theme-color]').content=x[0];}catch(e){}})();</script>
 </head>
 <body>
@@ -121,7 +121,6 @@
   <div id="recentSec"><div class="sec"><h2>최근 꽂은 책</h2><a href="#library">전체 보기</a></div>
   <div class="shelf" id="recent"></div></div>
   <button class="wrap-ban hide" id="wrapBan" type="button"><span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 5-14 9 9z"/><path d="M14 4c0 2 2 2 2 4M19 9c-2 0-2 2-4 2M17 3v1M21 7h-1"/></svg></span><span class="tx"><b id="wrapBanT">올해 독서 결산</b><small>읽은 책·쪽수·가장 많이 읽은 달을 카드로 만들어 공유해요</small></span><span aria-hidden="true">›</span></button>
-  <div id="readingCard"></div>
   <div id="popSec" class="hide"><div class="sec"><h2>분야별 인기 도서</h2><small id="popAt" style="color:var(--mute);font-size:12px"></small></div>
     <div class="chips pop-chips" id="popChips" role="tablist" aria-label="분야"></div>
     <div class="pop-row" id="popRow"></div>
@@ -540,6 +539,6 @@
 </div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="js/app.js?v=5ff737e523-hintfix"></script>
+<script src="js/app.js?v=5af5259e5b-hintfix"></script>
 </body>
 </html>

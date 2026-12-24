@@ -25,7 +25,6 @@ html.t-paper .cover::after{box-shadow:inset 6px 0 0 rgba(0,0,0,.12)}
 html.t-paper .badge{background:rgba(255,255,255,.92);color:var(--ink)}
 html.t-paper .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line)}
 html.t-paper .empty a{background:var(--acc);color:#FFFFFF}
-html.t-paper .reading{background:var(--card);border:1px solid var(--line)}
 html.t-paper .bar{background:var(--soft)}
 html.t-paper .bar i{background:var(--acc)}
 html.t-paper nav.tabs{background:#FFFCF6;border-top:1px solid var(--line)}
@@ -72,6 +71,7 @@ html.t-paper .au-info .lk a{color:var(--acc)}
 html.t-paper .au-none{color:var(--mute)}
 html.t-paper .au-card .rec-by a{color:inherit}
 html.t-paper .au-head p{color:var(--mute)}
+html.t-paper .au-mix{color:var(--mute)}
 html.t-paper .au-post{border-bottom:1px solid var(--line)}
 html.t-paper .au-by button{border:0;background:none}
 html.t-paper .au-by small{color:var(--mute)}
@@ -735,8 +735,6 @@ html.t-paper .td-tag.green{background:#E1F2EA;color:#1F6B47}
 html.t-paper .td-tag.gray{background:#F4EEE4;color:#4A4036}
 html.t-paper .td-tx small{color:var(--mute)}
 html.t-paper .td-x{border:0;background:none;color:#6E6255}
-html.t-paper .td-bar{background:var(--soft)}
-html.t-paper .td-bar i{background:var(--acc)}
 html.t-paper .td-acts button{border:1px solid var(--line);background:#FFFCF6}
 html.t-paper .td-acts button.pri{border:0;background:var(--acc);color:#FFFFFF}
 html.t-paper .td-acts button.tint{border:0;background:#F3E3D0;color:#6E3D18}
@@ -1142,7 +1140,6 @@ html.t-forest .cover::after{box-shadow:inset 6px 0 0 rgba(0,0,0,.12)}
 html.t-forest .badge{background:rgba(255,255,255,.92);color:var(--ink)}
 html.t-forest .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line)}
 html.t-forest .empty a{background:var(--acc);color:#FFFFFF}
-html.t-forest .reading{background:var(--card);border:1px solid var(--line)}
 html.t-forest .bar{background:var(--soft)}
 html.t-forest .bar i{background:var(--acc)}
 html.t-forest nav.tabs{background:#FFFFFF;border-top:1px solid var(--line)}
@@ -1189,6 +1186,7 @@ html.t-forest .au-info .lk a{color:var(--acc)}
 html.t-forest .au-none{color:var(--mute)}
 html.t-forest .au-card .rec-by a{color:inherit}
 html.t-forest .au-head p{color:var(--mute)}
+html.t-forest .au-mix{color:var(--mute)}
 html.t-forest .au-post{border-bottom:1px solid var(--line)}
 html.t-forest .au-by button{border:0;background:none}
 html.t-forest .au-by small{color:var(--mute)}
@@ -1852,8 +1850,6 @@ html.t-forest .td-tag.green{background:#E1F2EA;color:#1F6B47}
 html.t-forest .td-tag.gray{background:#EFF4F0;color:#2F4339}
 html.t-forest .td-tx small{color:var(--mute)}
 html.t-forest .td-x{border:0;background:none;color:#4F6358}
-html.t-forest .td-bar{background:var(--soft)}
-html.t-forest .td-bar i{background:var(--acc)}
 html.t-forest .td-acts button{border:1px solid var(--line);background:#FFFFFF}
 html.t-forest .td-acts button.pri{border:0;background:var(--acc);color:#FFFFFF}
 html.t-forest .td-acts button.tint{border:0;background:#DCEFE3;color:#1B5A3B}
@@ -2259,7 +2255,6 @@ html.t-blossom .cover::after{box-shadow:inset 6px 0 0 rgba(0,0,0,.12)}
 html.t-blossom .badge{background:rgba(255,255,255,.92);color:var(--ink)}
 html.t-blossom .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line)}
 html.t-blossom .empty a{background:var(--acc);color:#FFFFFF}
-html.t-blossom .reading{background:var(--card);border:1px solid var(--line)}
 html.t-blossom .bar{background:var(--soft)}
 html.t-blossom .bar i{background:var(--acc)}
 html.t-blossom nav.tabs{background:#FFFFFF;border-top:1px solid var(--line)}
@@ -2306,6 +2301,7 @@ html.t-blossom .au-info .lk a{color:var(--acc)}
 html.t-blossom .au-none{color:var(--mute)}
 html.t-blossom .au-card .rec-by a{color:inherit}
 html.t-blossom .au-head p{color:var(--mute)}
+html.t-blossom .au-mix{color:var(--mute)}
 html.t-blossom .au-post{border-bottom:1px solid var(--line)}
 html.t-blossom .au-by button{border:0;background:none}
 html.t-blossom .au-by small{color:var(--mute)}
@@ -2969,8 +2965,6 @@ html.t-blossom .td-tag.green{background:#E1F2EA;color:#1F6B47}
 html.t-blossom .td-tag.gray{background:#FBF4F5;color:#4A3239}
 html.t-blossom .td-tx small{color:var(--mute)}
 html.t-blossom .td-x{border:0;background:none;color:#6E5560}
-html.t-blossom .td-bar{background:var(--soft)}
-html.t-blossom .td-bar i{background:var(--acc)}
 html.t-blossom .td-acts button{border:1px solid var(--line);background:#FFFFFF}
 html.t-blossom .td-acts button.pri{border:0;background:var(--acc);color:#FFFFFF}
 html.t-blossom .td-acts button.tint{border:0;background:#FBE1E9;color:#8A1F42}
@@ -3377,7 +3371,6 @@ html.dark.t-night .cover::after{box-shadow:inset 6px 0 0 rgba(0,0,0,0.26)}
 html.dark.t-night .badge{background:rgba(37,34,30,.92);color:var(--ink)}
 html.dark.t-night .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line)}
 html.dark.t-night .empty a{background:var(--acc);color:#FFFFFF}
-html.dark.t-night .reading{background:var(--card);border:1px solid var(--line)}
 html.dark.t-night .bar{background:var(--soft)}
 html.dark.t-night .bar i{background:var(--acc)}
 html.dark.t-night nav.tabs{background:#1E1A15;border-top:1px solid var(--line)}
@@ -3424,6 +3417,7 @@ html.dark.t-night .au-info .lk a{color:var(--acc)}
 html.dark.t-night .au-none{color:var(--mute)}
 html.dark.t-night .au-card .rec-by a{color:inherit}
 html.dark.t-night .au-head p{color:var(--mute)}
+html.dark.t-night .au-mix{color:var(--mute)}
 html.dark.t-night .au-post{border-bottom:1px solid var(--line)}
 html.dark.t-night .au-by button{border:0;background:none}
 html.dark.t-night .au-by small{color:var(--mute)}
@@ -4087,8 +4081,6 @@ html.dark.t-night .td-tag.green{background:#21342B;color:#B2E9CF}
 html.dark.t-night .td-tag.gray{background:#28231C;color:#D9CDBB}
 html.dark.t-night .td-tx small{color:var(--mute)}
 html.dark.t-night .td-x{border:0;background:none;color:#B8AA96}
-html.dark.t-night .td-bar{background:var(--soft)}
-html.dark.t-night .td-bar i{background:var(--acc)}
 html.dark.t-night .td-acts button{border:1px solid var(--line);background:#1E1A15}
 html.dark.t-night .td-acts button.pri{border:0;background:var(--acc);color:#FFFFFF}
 html.dark.t-night .td-acts button.tint{border:0;background:#3A2A19;color:#F2C99A}
