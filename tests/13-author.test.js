@@ -42,6 +42,19 @@ describe('작가', () => {
     assert.equal(await p.locator('.au-intro, .au-info dl').count(), 0); assert.equal(await p.locator('[data-auinfo]').count(), 0, '일반 회원은 작가 정보를 못 고쳐요'); assert.equal(await p.locator('#auBody .bk').count(), 2);
     assert.deepEqual(E.errors, []);
   });
+  it('이름이 같은 다른 작가의 책은 따로 나누고, 저자 칸의 「지은이: … ;옮긴이: …」는 이름만 남겨요', async () => {
+    const E = H.env(), LIB2 = [{ ...LIB[0], authors: ['지은이: 한강 ;옮긴이: 이진경'] }];
+    E.DB.author_books = BOOKS; const p = await E.open({ hash: '#library', local: { library: LIB2 }, user: 'u-me', nick: '책벌레' });
+    let asked = '';
+    await p.route(/functions\/v1\/author/, r => { asked = r.request().url(); r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: null, others: [{ label: '연구원 · 1973년생', titles: ['채식주의자'] }] }) }); });
+    await card(p); assert.deepEqual(await p.locator('.qs-au [data-author]').allInnerTexts(), ['한강\n›']);
+    await p.click('.qs-au [data-author]'); await p.waitForSelector('.au-olab');
+    assert.match(decodeURIComponent(asked), /seen=소년이 온다/, '누른 책을 기준으로 같은 사람을 찾아요');
+    assert.deepEqual(await p.locator('#auBody .bk[data-aub] .t').allInnerTexts(), ['소년이 온다']);
+    assert.equal(await text(p, '.au-olab'), '한강 · 연구원 · 1973년생');
+    await p.locator('[data-auob]').first().click(); await p.waitForTimeout(400); assert.match(await text(p, '#res h1'), /채식주의자/);
+    assert.deepEqual(E.errors, []);
+  });
   it('작가 신청 → 운영자 승인 → 글쓰기 → 독자의 좋아요 · 답글 · 신고', async () => {
     const E = H.env(), go = async p => { await card(p); await p.click('.qs-au [data-author]'); };
     const w = await open(E, { user: 'u-han', nick: '작가님' });

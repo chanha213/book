@@ -46,7 +46,7 @@ async function human(p: any){
   const l = c?.claims?.P31; if (!l) return true;
   return l.some((x: any) => x.mainsnak?.datavalue?.value?.id === 'Q5');
 }
-async function wikiAuthor(name: string, titles: string[]){
+async function wikiAuthor(name: string, titles: string[], loose = true){
   const api = (q: string) => get('https://ko.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&' + q);
   const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, `${name} (저술가)`, name].join('|');
   // 이름 그대로인 문서가 없을 수 있어요(표기가 다른 외국 작가 등): 위키백과 검색 결과 앞쪽 3개도 후보로
@@ -61,6 +61,7 @@ async function wikiAuthor(name: string, titles: string[]){
     return pack(p);
   }
   // 책 제목이 글에 없을 때(번역서 제목만 다른 외국 작가 등): 이름 그대로인 문서(또는 「이름 (작가)」)이고, 첫 줄이 글 쓰는 사람이라고 하면 같은 사람으로 봐요
+  if (!loose) return null;   // 이름이 같은 사람이 여럿이면 책 제목으로 확인된 문서만 써요
   const WRITER = /(작가|소설가|시인|저술가|저자|작사가|만화가|칼럼니스트|마케터|기업가|교수|언론인|번역가|수필가|평론가|철학자|역사가|학자|강연자)/;
   for (const p of pages){
     if (!(p.title === name || /\((작가|소설가|시인|저술가)\)$/.test(p.title))) continue;
@@ -77,24 +78,23 @@ async function wikiAuthor(name: string, titles: string[]){
   }
   return null;
 }
-// 국립중앙도서관 저자 전거(LOD, 키 없이 공개 · CC0): 위키에 없는 국내 작가. 동명이인이 많아서, 이 사람이 쓴 책 제목이 우리 책과 겹칠 때만 써요
-async function nlk(name: string, titles: string[]){
+// 국립중앙도서관 저자 전거(LOD, 키 없이 공개 · CC0). 이름이 같은 사람마다 따로 기록돼 있고, 쓴 책이 이어져 있어서 동명이인을 나누는 데 써요
+type Person = { id: string, job: string, birth: string, dead: string, field: string, site: string, works: string[], writer: boolean };
+async function nlkPeople(name: string): Promise<Person[]>{
   const q = `PREFIX foaf: <http://xmlns.com/foaf/0.1/> PREFIX schema: <http://schema.org/> PREFIX nlon: <http://lod.nl.go.kr/ontology/> PREFIX dct: <http://purl.org/dc/terms/>
-SELECT ?s ?p ?o WHERE { ?s foaf:name ${JSON.stringify(name)} . { ?s ?p ?o FILTER(?p IN (schema:jobTitle, nlon:birthYear, nlon:deathYear, nlon:fieldOfActivity, schema:url)) } UNION { ?s nlon:create ?w . ?w dct:title ?o . BIND(nlon:create AS ?p) } } LIMIT 800`;
+SELECT ?s ?p ?o WHERE { ?s foaf:name ${JSON.stringify(name)} . { ?s ?p ?o FILTER(?p IN (schema:jobTitle, nlon:birthYear, nlon:deathYear, nlon:fieldOfActivity, schema:url)) } UNION { ?s nlon:create ?w . ?w dct:title ?o . BIND(nlon:create AS ?p) } } LIMIT 1500`;
   const r = await fetch('https://lod.nl.go.kr/sparql?query=' + encodeURIComponent(q), { headers: { ...UA, Accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(12000) }).then(r => r.ok ? r.json() : null).catch(() => null);
   const by: Record<string, Record<string, string[]>> = {};
   for (const b of r?.results?.bindings || []){ const p = b.p.value.split(/[/#]/).pop(); ((by[b.s.value] ||= {})[p] ||= []).push(b.o.value); }
-  const n = (x: string) => x.replace(/^\(.*?\)\s*/, '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
-  const ours = titles.map(n).filter(t => t.length >= 2);
-  const same = (a: string) => { const k = n(a); return k.length >= 2 && ours.some(t => t === k || (Math.min(t.length, k.length) >= 4 && (t.startsWith(k) || k.startsWith(t)))); };
-  const [id, v] = Object.entries(by).find(([, v]) => (v.create || []).some(same)) || [];
-  if (!id || !v) return null;
   const clean = (l: string[] = []) => [...new Set(l.map(x => x.replace(/\[.*?\]|\(.*?\)/g, '').trim()).filter(Boolean))].slice(0, 3).join(', ');
-  const url = (v.url || [])[0] || '';
-  const info = { job: clean(v.jobTitle), birth: v.birthYear?.[0] ? v.birthYear[0] + '년' : '', dead: v.deathYear?.[0] ? v.deathYear[0] + '년' : '', field: clean(v.fieldOfActivity),
-    site: url ? (/^https?:/.test(url) ? url : 'https://' + url) : '' };
-  return Object.values(info).some(Boolean) ? { bio: '', img: '', url: id.replace('/resource/', '/page/'), info, src: 'nlk' } : null;
+  return Object.entries(by).map(([id, v]) => { const url = (v.url || [])[0] || '', job = clean(v.jobTitle);
+    return { id, job, birth: v.birthYear?.[0] ? v.birthYear[0] + '년' : '', dead: v.deathYear?.[0] ? v.deathYear[0] + '년' : '', field: clean(v.fieldOfActivity),
+      site: url ? (/^https?:/.test(url) ? url : 'https://' + url) : '', works: [...new Set(v.create || [])], writer: /(작가|소설가|시인|수필가|동화|아동|극작가|저술가)/.test(job + clean(v.fieldOfActivity)) }; });
 }
+const tnorm = (x: string) => x.replace(/^\(.*?\)\s*/, '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+const sameT = (a: string, b: string) => { const x = tnorm(a), y = tnorm(b); return x.length >= 2 && y.length >= 2 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))); };
+const nlkInfo = (p: Person) => { const info = { job: p.job, birth: p.birth, dead: p.dead, field: p.field, site: p.site }; return Object.values(info).some(Boolean) ? { bio: '', img: '', url: p.id.replace('/resource/', '/page/'), info, src: 'nlk' } : null; };
+const label = (p: Person) => [p.job.split(', ')[0], p.birth && p.birth.replace('년', '년생')].filter(Boolean).join(' · ') || '다른 작가';
 async function pack(p: any){
   let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
   return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
@@ -102,17 +102,30 @@ async function pack(p: any){
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  const q = new URL(req.url).searchParams;
-  const name = String(q.get('name') || '').trim().slice(0, 40), titles = String(q.get('titles') || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 40);
+  const q = new URL(req.url).searchParams, list = (k: string) => String(q.get(k) || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 40);
+  const name = String(q.get('name') || '').trim().slice(0, 40), titles = list('titles'), seen = list('seen').slice(0, 10);
   if (!name || !titles.length) return json({ error: 'name · titles' }, 400);
-  const k = key(name);
-  const { data: hit } = await db.from('author_wiki').select('data,checked_at').eq('key', k).maybeSingle();
-  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && q.get('fresh') !== '1') return json({ data: hit.data, cached: true });
-  let data = null;
+  // 같은 이름이라도 어떤 책(seen: 누른 책 · 내 서재 책)에서 들어왔는지에 따라 다른 사람일 수 있어서 따로 저장해요
+  const k = key(name) + (seen.length ? '|' + key(seen[0]) : '');
+  const { data: hit } = await db.from('author_wiki').select('data,others,checked_at').eq('key', k).maybeSingle();
+  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && q.get('fresh') !== '1') return json({ data: hit.data, others: hit.others || [], cached: true });
   // 「L.N. 톨스토이」 「J.K. 롤링」처럼 영문 머리글자가 붙은 이름은 한글 부분으로 찾아요 (위키백과 제목은 「레프 톨스토이」 · 「J. K. 롤링」)
   const ko = name.replace(/^([A-Za-z]\.\s*)+/, '').replace(/\s*\(.*?\)\s*/g, '').trim() || name;
-  try { data = await wikiAuthor(ko, titles); if (!data && ko !== name) data = await wikiAuthor(name, titles); if (!data) data = await nlk(ko, titles); }
-  catch (e) { return json({ data: hit?.data ?? null, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
-  await db.from('author_wiki').upsert({ key: k, name, data, checked_at: new Date().toISOString() });
-  return json({ data, cached: false });
+  // 동명이인 나누기: 국중도에서 그 책을 쓴 사람(owner)을 찾아, 누른 책의 주인과 다른 사람의 책은 「이름이 같은 다른 작가」로
+  const people = await nlkPeople(ko);
+  const owner = (t: string) => people.find(p => p.works.some(w => sameT(w, t)));
+  const me = seen.map(owner).find(Boolean);
+  const writers = people.filter(p => p.writer);
+  const other = (p?: Person) => !!p && p !== me && (me ? true : !p.writer);   // 누른 책의 주인을 모르면, 글 쓰는 사람이 아닌 기록(연구원 · 가수 등)만 떼어 내요
+  const groups = new Map<Person, string[]>(); const main: string[] = [...seen];
+  for (const t of titles){ const o = owner(t); if (other(o)) (groups.get(o!) || groups.set(o!, []).get(o!))!.push(t); else main.push(t); }
+  const others = [...groups].map(([p, ts]) => ({ label: label(p), titles: ts }));
+  let data = null;
+  try {
+    const loose = people.length <= 1 || (!!me && me.writer && writers.length === 1);
+    data = await wikiAuthor(ko, [...new Set(main)], loose); if (!data && ko !== name) data = await wikiAuthor(name, [...new Set(main)], loose);
+    if (!data){ const p = me || (people.length === 1 ? people[0] : writers.length === 1 && people.length <= 2 ? writers[0] : undefined); if (p) data = nlkInfo(p); }   // 누구인지 확실할 때만
+  } catch (e) { return json({ data: hit?.data ?? null, others, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
+  await db.from('author_wiki').upsert({ key: k, name, data, others, checked_at: new Date().toISOString() });
+  return json({ data, others, cached: false });
 });

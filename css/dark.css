@@ -70,6 +70,8 @@ html.dark .au-info .lk a{color:var(--acc)}
 html.dark .au-none{color:var(--mute)}
 html.dark .au-card .rec-by a{color:inherit}
 html.dark .au-head p{color:var(--mute)}
+html.dark .au-osub{color:var(--mute)}
+html.dark .au-olab{color:var(--mute)}
 html.dark .au-post{border-bottom:1px solid var(--line)}
 html.dark .au-by button{border:0;background:none}
 html.dark .au-by small{color:var(--mute)}
