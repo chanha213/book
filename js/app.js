@@ -1574,7 +1574,7 @@ $('primary').addEventListener('click', () => {
     if (!current.own){ delete current.borrowed; current.status = 'want'; }
     current.addedAt = Date.now(); current.touched = Date.now();
     lib = lib.filter(b => b.isbn !== current.isbn); lib.unshift(current); saveLib();
-    toast(owns(current) ? `「${current.title}」을(를) 서재에 꽂았어요` : `「${current.title}」을(를) 갖고 싶은 책에 담았어요`);
+    toast(owns(current) ? `「${current.title}」${josa(current.title, '을', '를')} 서재에 꽂았어요` : `「${current.title}」${josa(current.title, '을', '를')} 갖고 싶은 책에 담았어요`);
   }
   libFilter = owns(current) ? 'all' : 'wish'; location.hash = 'library';
 });
@@ -1684,7 +1684,12 @@ function previewSheet(book){
       lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib(); closeSheet(true);
       toast(`『${b.title}』${josa(b.title, '을', '를')} 갖고 싶은 책에 담았어요`); if (view === 'home') renderHome(); return;
     }
-    closeSheet(); openResult({ ...book, own: v.dataset.pv === 'own' ? true : book.own }, false);
+    if (v.dataset.pv === 'own'){
+      const b = { ...book, own: true, status: book.status || 'want', progress: 0, shelf: store.get('lastShelf', ''), addedAt: Date.now(), touched: Date.now() }; delete b.borrowed;
+      lib = lib.filter(x => x.isbn !== b.isbn); lib.unshift(b); saveLib(); closeSheet(true);
+      toast(`『${b.title}』${josa(b.title, '을', '를')} 서재에 꽂았어요 · 읽기 상태는 서재에서 책을 눌러 바꿔요`); if (view === 'home') renderHome(); return;
+    }
+    closeSheet(); openResult({ ...book }, false);
   }));
 }
 /* 책 카드: 평균 별점 · 독후감 수 · 내 독후감 (다른 사람 글은 book_reviews, 로그인했을 때) */
@@ -2811,7 +2816,7 @@ function renderPost(){
 const REPORT_WHY = [['spam', '광고 · 도배'], ['abuse', '욕설 · 괴롭힘 · 혐오'], ['sexual', '음란하거나 부적절한 내용'], ['privacy', '개인정보 노출'], ['fraud', '사기 · 거래 문제'], ['etc', '기타']];
 function modSheet(t){   // t: { kind: review|comment|listing|user, ref, user, nick, snap }
   if (!sbUser) return toast('로그인하면 신고 · 차단할 수 있어요');
-  sheet(`<h3>${t.kind === 'user' ? `${esc(t.nick || '회원')}님` : t.kind === 'comment' ? '이 댓글' : t.kind === 'listing' ? '이 중고 글' : '이 독후감'}을(를) 어떻게 할까요?</h3>
+  sheet(`<h3>${t.kind === 'user' ? `${esc(t.nick || '회원')}님` : t.kind === 'comment' ? '이 댓글' : t.kind === 'listing' ? '이 중고 글' : '이 독후감'}을 어떻게 할까요?</h3>
     <div class="fr-pick" style="max-height:none">
       ${t.kind !== 'user' ? '<button type="button" data-mod="report"><span class="tx"><b>신고하기</b><br><small style="color:var(--mute)">운영자가 확인하고 규칙에 어긋나면 숨겨요</small></span></button>' : ''}
       <button type="button" data-mod="block"><span class="tx"><b>${esc(t.nick || '이 회원')}님 차단하기</b><br><small style="color:var(--mute)">서로의 독후감 · 댓글 · 중고 글이 보이지 않아요. 설정에서 풀 수 있어요</small></span></button></div>
@@ -6346,10 +6351,14 @@ function todoCards(){
     add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
   { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
     if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('books'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
-  if (gmOpen) add({ k: 'game:' + day, u: 1, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
+  if (gmOpen) add({ k: 'game:' + day, u: 0.5, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
   if (uid && rvEvent() && RV_RW.points > 0 && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독후감 쓰면 ${ptN(RV_RW.points)}`, s: `전체 공개 · ${RV_RW.min_chars}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
   if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('phone'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
-  if (!lib.filter(owns).length) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
+  const noBooks = !lib.filter(owns).length;
+  if (!noBooks && P.has('lend') && !loans.length) add({ k: 'p-lend', u: 0.8, tag: ['빌려주기', ''], th: ic('books'), t: '친구에게 빌려준 책을 기록해 보세요', s: '누가 가져갔는지, 언제 돌려받는지 꽂다가 챙겨요', acts: [['친구 추가하기', 'go:friends', 'pri']] });
+  if (!noBooks && P.has('club') && !(grp.list || []).length) add({ k: 'p-club', u: 0.8, tag: ['모임 · 수업', ''], th: ic('pen'), t: '모임이나 수업에 들어가 보세요', s: '초대 코드가 있으면 바로 들어가고, 없으면 새로 만들어요', acts: [['모임 · 수업 보기', 'go:groups', 'pri']] });
+  if (noBooks) for (let i = out.length - 1; i >= 0; i--) if (/^(game:|rvpt|install)/.test(out[i].k)) out.splice(i, 1);   // 책이 없을 땐 첫 책 꽂기에 집중
+  if (noBooks) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('cloud'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
   return out.sort((a, b) => b.u - a.u);
 }

@@ -48,4 +48,19 @@ describe('홈 추천 책 줄', () => {
     assert.equal(await p.locator('#tourBox').count(), 0, '안내가 다시 나왔어요');
     assert.deepEqual(E.errors, []);
   });
+  it('홈 추천 책 「내 책이에요 · 꽂기」는 한 번에 서재에 꽂혀요, 고른 목적(빌려주기 · 모임)이 홈 카드에 보여요', async () => {
+    const E = H.env();
+    E.DB.saseo_books.push({ dr_code: 11, rank: 1, isbn: '9788937460838', title: '팡세', author: '파스칼', publisher: '민음사', recom_year: 2026, recom_month: 12, updated_at: new Date().toISOString() });
+    const L = [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], status: 'done', own: true, addedAt: 1 }];
+    const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: L, purpose: JSON.stringify(['lend', 'club']) }, wait: 2500 });
+    const td = await p.locator('#todo').innerText();
+    assert.match(td, /빌려준 책/, '빌려주기를 골랐는데 홈에 안 보여요'); assert.match(td, /모임이나 수업/, '모임을 골랐는데 홈에 안 보여요');
+    await p.evaluate(() => document.querySelector('#saseoSec').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
+    await p.click('[data-sas="11:0"]'); await p.waitForSelector('[data-pv="own"]', { timeout: 5000 });
+    await p.click('[data-pv="own"]'); await p.waitForTimeout(400);
+    const b = await p.evaluate(() => JSON.parse(localStorage.library).find(x => x.isbn === '9788937460838'));
+    assert.ok(b && b.own === true, '「꽂기」를 눌렀는데 서재에 안 들어갔어요');
+    assert.equal(await p.evaluate(() => location.hash), '#home', '꽂기 뒤에 다른 화면으로 넘어가지 않아요');
+    assert.deepEqual(E.errors, []);
+  });
 });
