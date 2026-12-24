@@ -56,6 +56,18 @@ describe('정리판', () => {
     assert.equal(await p.textContent('#descMore'), '접기');
     assert.deepEqual(E.errors, []);
   });
+  it('책 카드의 소개: 첫 문장은 크게, 끝이 잘린 문장은 빼고 이어서 읽을 곳을 알려 줘요', async () => {
+    const D = '실수할까 두려워 메일 한 통도 망설이고, 혹시 실패할까 봐 눈앞의 기회를 놓친다. 완벽을 기다리다 시작을 미루고, 작은 실수에도 스스로를 몰아세운다. 이것이 요즘 많은 이들이 빠져 있는 ‘완벽주의’의 모습이다. 그러나 같은 일을 겪고 같은 실수를 하더라도, 왜 어떤 사람은 무너지고 어떤 사람은 도약할까. 《미스테이크 밀리어네어》의 저자 킴 퍼럴은 그 차이가 실수 자체가 아니라, 실수를 대하는 태도에 있다고 말한다. 우리는 흔히 실수를 오점으로 여기지만';
+    const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#library', local: { library: [{ isbn: '9788998441074', title: '미스테이크 밀리어네어', authors: ['킴 퍼럴'], status: 'want', pages: 300, addedAt: 1, own: true, desc: D, link: 'https://search.daum.net/book' }] } });
+    await p.locator('#books [data-isbn]').first().click(); await p.waitForTimeout(500);
+    await p.click('.qs-grab'); await p.waitForTimeout(700);
+    assert.equal(await p.textContent('.qs-desc .desc-lead'), '실수할까 두려워 메일 한 통도 망설이고, 혹시 실패할까 봐 눈앞의 기회를 놓친다.');
+    const rest = await p.textContent('.qs-desc .desc-rest');
+    assert.ok(rest.endsWith('태도에 있다고 말한다.'), '잘린 문장이 남아 있어요: ' + rest.slice(-20));
+    assert.equal(await p.getAttribute('.qs-desc .desc-src', 'href'), 'https://search.daum.net/book');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    assert.deepEqual(E.errors, []);
+  });
   it('사용법 안내: 단계 점 · 이전 버튼, 밝게 뚫는 칸은 화면 안에, Esc로 닫혀요', async () => {
     const E = H.env(); const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { tourDone: 'false', library: [{ isbn: '9788937460449', title: '데미안', authors: ['헤르만 헤세'], status: 'reading', pages: 232, page: 60, addedAt: 1, own: true }] }, wait: 2000 });
     await p.waitForSelector('#tourBox .tour-card', { timeout: 5000 });

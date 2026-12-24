@@ -1336,6 +1336,22 @@ async function loadBookRevs(isbn){
     cloud: true, friend: false, likesN: r.likes, cmtsN: r.comments, liked: r.liked, at: r.data.at || Date.parse(r.at) })) };
   if (view === 'result' && current?.isbn === isbn) $('bookRevs').innerHTML = bookRevsHTML(current);
 }
+/* 책 소개: 첫 문장은 크게, 나머지는 두 문장씩 나눠요. 검색 결과라 끝이 잘린 소개는 마지막 온전한 문장까지만 보여요 */
+function descParts(raw){
+  const t = unent(raw || '').replace(/[ \t]+/g, ' ').trim(), END = /[.!?…]['"’”』》)\]]*$/;
+  const split = x => x.replace(/([가-힣'"’”』》)\]][.!?…]+['"’”』》)\]]*) +/g, '$1\u0001').split('\u0001').filter(Boolean);
+  const lines = t.split(/\n+/).map(x => x.trim()).filter(Boolean).map(split);
+  if (!lines.length) return { lead: '', rest: '', cut: false };
+  const last = lines[lines.length - 1], cut = t.length >= 150 && !END.test(t);
+  if (cut){ if (last.length > 1) last.pop(); else last[0] += '…'; }
+  const lead = lines[0][0].length <= 90 && lines.flat().length > 1 ? lines[0].shift() : '';
+  const paras = lines.length > 1 ? lines.map(l => l.join(' ')) : lines[0].reduce((a, x, i) => { if (i % 2) a[a.length - 1] += ' ' + x; else a.push(x); return a; }, []);
+  return { lead, rest: paras.filter(Boolean).join('\n\n'), cut };
+}
+function descHTML(b){
+  const { lead, rest, cut } = descParts(b.desc);
+  return `${lead ? `<p class="desc-lead">${esc(lead)}</p>` : ''}${rest ? `<p class="desc-rest">${esc(rest)}</p>` : ''}${cut && b.link ? `<a class="desc-src" href="${esc(b.link)}" target="_blank" rel="noopener">소개 이어서 읽기</a>` : ''}`;
+}
 function bookRevsHTML(b){
   if (!b?.isbn) return '';
   if (!sbUser) return `<h2>이 책의 독후감</h2><p class="brv-empty">로그인하면 이 책을 읽은 사람들의 독후감을 볼 수 있어요.</p>`;
@@ -1449,7 +1465,7 @@ function renderResult0(){
     <button class="line-btn" id="shelfBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>
       <span class="k">꽂을 위치</span><span class="v">${esc(b.shelf || '정하기')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     ${isOwned && reads(b) ? `<div class="res-buy">${resBanners(b)}</div>` : ''}
-    ${desc ? `<div class="desc-box"><p class="desc${descLong ? ' clamp' : ''}" id="resDesc">${esc(desc)}</p>${descLong ? '<button type="button" class="desc-more" id="descMore" aria-expanded="false" aria-controls="resDesc">더보기</button>' : ''}</div>` : ''}
+    ${desc ? `<div class="desc-box"><h2>책 소개</h2><div class="desc${descLong ? ' clamp' : ''}" id="resDesc">${descHTML(b)}</div>${descLong ? '<button type="button" class="desc-more" id="descMore" aria-expanded="false" aria-controls="resDesc">더보기</button>' : ''}</div>` : ''}
     <section class="brv" id="bookRevs" aria-label="이 책의 독후감">${bookRevsHTML(b)}</section>
     <div class="ext">${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${b.srcs?.[0] === '카카오' ? '다음 책' : '자세히 보기'}</a>` : ''}
       <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${q}" target="_blank" rel="noopener">알라딘</a>
@@ -1785,7 +1801,7 @@ function cardMore(s, bk){
   const more = () => {
     if (s.querySelector('.qs-more-info')) return;
     s.querySelector('.qs-grab')?.classList.add('on');
-    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${bk.desc ? `<h2>책 소개</h2><p class="qs-desc">${esc(unent(bk.desc))}</p>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
+    s.insertAdjacentHTML('beforeend', `<div class="qs-more-info">${bk.desc ? `<div class="desc-box qs-desc"><h2>책 소개</h2><div class="desc">${descHTML(bk)}</div></div>` : ''}<div id="qsRevs">${bookRevsHTML(bk)}</div><button type="button" class="sbtn ghostb" data-pv="info" data-qa="info" style="width:100%;margin-top:16px">책 화면에서 자세히 보기</button></div>`);
     requestAnimationFrame(() => s.scrollTo({ top: s.querySelector('.qs-more-info').offsetTop - 24, behavior: 'smooth' }));
   };
   s.addEventListener('touchstart', e => { y0 = s.scrollTop <= 0 && !e.target.closest('.b3') ? e.touches[0].clientY : null; }, { passive: true });

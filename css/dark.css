@@ -77,7 +77,11 @@ html.dark .pgset{border:0;background:none;color:var(--acc)}
 html.dark .prog input{accent-color:var(--acc)}
 html.dark .line-btn{border:1px solid var(--line);background:#1A2029}
 html.dark .line-btn .k{color:var(--mute)}
-html.dark .desc{color:#BEC7D4}
+html.dark .desc-box{border:1px solid var(--line);background:var(--card)}
+html.dark .desc-box h2,html.dark .qs-more-info .desc-box h2{color:var(--mute)}
+html.dark .desc-lead{color:var(--ink)}
+html.dark .desc-rest{color:#BEC7D4}
+html.dark .desc-src{color:var(--acc)}
 html.dark .desc-more{border:0;background:none;color:var(--acc)}
 html.dark .ext a{color:var(--acc)}
 html.dark .res .src{color:var(--mute)}
@@ -1047,8 +1051,6 @@ html.dark .b3-flat{border:1px solid rgba(255,255,255,.3);background:transparent;
 html.dark .tour-steps{background:var(--soft);color:var(--ink)}
 html.dark .qs-grab{border:0;background:none;color:var(--faint)}
 html.dark .qs-grab i{background:var(--line)}
-html.dark .qs-more-info{border-top:1px solid var(--line)}
-html.dark .qs-desc{color:var(--ink)}
 html.dark .theme-grid button{border:1px solid var(--line);background:var(--card);color:var(--ink)}
 html.dark .theme-grid button[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 html.dark .theme-grid .tp{box-shadow:inset 0 0 0 1px rgba(0,0,0,0.26)}
