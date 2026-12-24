@@ -1698,7 +1698,7 @@ const auBtns = b => (b.authors || []).filter(Boolean).map(a => `<button type="bu
 function qsHero(bk, b){   // 책 카드 머리: 큰 표지(누르면 펼쳐 보기 · 3D) + 책 정보 + 별점 · 독후감
   const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
   if (bk.isbn && !ART[bk.isbn]) loadArt([bk.isbn]).then(ch => { const c = $('sheet').querySelector('.qs-cv'); if (ch && c && !c.querySelector('.qs-open')) c.insertAdjacentHTML('beforeend', '<span class="qs-open">펼쳐 보기</span>'); cardSpin(bk); });
-  setTimeout(() => { cardSpin(bk); const s = $('sheet'); s.querySelector('.qs-au')?.addEventListener('click', e => { const a = e.target.closest('[data-author]'); if (a){ e.stopPropagation(); closeSheet(); openAuthor(a.dataset.author); } }); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
+  setTimeout(() => { cardSpin(bk); const s = $('sheet'); s.querySelector('.qs-au')?.addEventListener('click', e => { const a = e.target.closest('[data-author]'); if (a){ e.stopPropagation(); closeSheet(); openAuthor(a.dataset.author, bk.title); } }); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
   return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(y24(ART[bk.isbn]) || bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span class="qs-au">${auBtns(bk)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
 }
 /* 서재에 없는 책 카드 (홈의 추천 · 인기 책): 갖고 싶은 책에 담기 · 내 책이면 꽂기 · 자세히 */
@@ -3915,15 +3915,15 @@ function openProfile(id){
 }
 
 /* ---------- 작가 프로필 · 작가의 글 (55_authors.sql) ----------
-   소개는 위키백과에서 가져와요. 동명이인이 섞이지 않게, 문서에 이 작가의 책 제목이 나올 때만 보여 줘요.
+   소개는 위키백과에서 가져와요. 문서에 이 작가의 책 제목이 나올 때만 보여 주고, 동명이인의 책은 따로 모아요.
    글은 운영자가 본인 확인을 한 작가만 쓰고, 좋아요 · 답글은 로그인한 누구나 남겨요. */
 const auKey = s => String(s || '').replace(/\s/g, '').toLowerCase();
 const auTitle = t => unent(t || '').replace(/\s*[(\[].*$/, '').split(/\s*[:：]\s*|\s+-\s+/)[0].trim();   // 『아몬드(리커버)』와 『아몬드』는 같은 책
 let auFeed = { at: 0, list: null, off: false };
 const auWiki = new Map();
-function openAuthor(name){
+function openAuthor(name, seen){
   if (!name || (view === 'author' && auKey(au.name) === auKey(name))) return;
-  au = { name, back: { view, current: view === 'result' ? current : null, isOwned, resFrom, au } };   // 작가 → 책 → 다른 작가로 이어져도 온 길 그대로 돌아가요
+  au = { name, seen: auTitle(seen || (view === 'result' ? current?.title : '')), back: { view, current: view === 'result' ? current : null, isOwned, resFrom, au } };   // 작가 → 책 → 다른 작가로 이어져도 온 길 그대로 돌아가요
   if (view === 'author') renderAuthor(); else location.hash = 'author';
 }
 $('auBack').addEventListener('click', () => {
@@ -3937,18 +3937,26 @@ const auMention = (text, t) => {   // 두세 글자 제목(『흰』 『모순�
   if (k.length >= 4) return n(text).includes(k);
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return new RegExp(`(^|[《『〈「<"“‘'])[\\s*·-]*${e}\\s*([》』〉」>"”’'(,:–-]|$)`, 'm').test(text);
 };
-async function wikiAuthor(name, titles){
-  const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
-  const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|');
-  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent(cand));
-  const pages = (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops)).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
-  for (const p of pages){
-    const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
-    if (!titles.some(t => auMention(full, t))) continue;
-    let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
-    return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
+/* 위키백과에서 이 작가 찾기. 동명이인은 '보고 온 책(seen)'으로 갈라요: 그 책이 나오는 문서가 먼저고,
+   없으면 이 이름의 책이 두 권 넘게 나오는 문서를 '다른 사람일 수 있다'는 안내(sure: false)와 함께 보여 줘요 */
+async function wikiAuthor(name, seen, titles){
+  const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => j.error ? Promise.reject(j.error.code) : j);
+  const F = 'prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&';
+  const ok = j => (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops));
+  const text = new Map(), full = async p => { if (!text.has(p.pageid)) text.set(p.pageid, (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || ''); return text.get(p.pageid); };
+  const find = async (pages, sure) => { for (const p of pages){ const t = await full(p), known = titles.filter(x => auMention(t, x)); if (sure ? auMention(t, seen) : known.length >= Math.min(2, titles.length || 1)) return { p, known, sure }; } return null; };
+  const direct = ok(await api('redirects=1&' + F + 'titles=' + encodeURIComponent([`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|')))).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
+  let hit = seen ? await find(direct, true) : null;
+  if (!hit && (seen || titles[0])){   // 「권오현 (기업인)」처럼 괄호가 다르거나 동명이인 안내 문서뿐일 때: 이름과 책 제목을 함께 찾아요
+    const same = p => auKey(p.title.replace(/\s*\([^)]*\)$/, '')) === auKey(name), q = s => s.replace(/"/g, ' ');
+    const found = ok(await api('generator=search&gsrlimit=10&' + F + 'gsrsearch=' + encodeURIComponent(`"${q(name)}" "${q(seen || titles[0])}"`)).catch(() => ({}))).filter(same).sort((a, b) => a.index - b.index);
+    hit = seen ? await find(found, true) : null;
+    if (!hit) hit = await find([...direct, ...found.filter(p => !direct.some(d => d.pageid === p.pageid))], false);
   }
-  return null;
+  if (!hit) return null;
+  const { p, known, sure } = hit;
+  let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
+  return { sure, known: known.map(auKey), bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
 }
 /* 작가 정보 표: 작가 본인(또는 운영자)이 적은 정보가 먼저, 없으면 위키데이터 */
 const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', ''], ['act', '활동', '예: 강연, 공연']];
@@ -3998,10 +4006,10 @@ async function renderAuthor(){
   drawAuthor(); if (me.ld) return; me.ld = true;
   const page = async () => { if (!sb) return; const [{ data, error }, inf] = await Promise.all([sb.rpc('author_page', { p_name: me.name }), sb.rpc('author_info', { p_name: me.name })]); me.infoOk = !inf.error && inf.data !== undefined; me.info = inf.data?.info ? inf.data : null; if (!error && data?.posts){ me.page = data; if (data.author) await loadProfiles(sbUser ? [data.author.user_id] : []).catch(() => {}); } };
   const books = async () => { me.books = await authorBooks(me.name).catch(() => null); if (!me.books){ me.books = []; me.err = true; } };
-  const seen = me.back?.current?.title;
   await Promise.all([page().catch(() => {}).then(() => { if (au === me && view === 'author') drawAuthor(); }), books().then(() => { if (au === me && view === 'author') drawAuthor(); })]);
-  if (!auWiki.has(me.name)) try { auWiki.set(me.name, await wikiAuthor(me.name, [...new Set([seen, ...me.books.map(b => b.title)].map(auTitle).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
-  me.wiki = auWiki.get(me.name) || null;
+  const ck = me.name + '|' + me.seen;
+  if (!auWiki.has(ck)) try { auWiki.set(ck, await wikiAuthor(me.name, me.seen, [...new Set(me.books.map(b => auTitle(b.title)).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
+  me.wiki = auWiki.get(ck) || null;
   if (au === me && view === 'author') drawAuthor();
 }
 function drawAuthor(){
@@ -4011,16 +4019,21 @@ function drawAuthor(){
   const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
   const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');
   const pic = `<span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="${esc(name)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  // 이름만으로 찾은 책이라 동명이인의 책이 섞여요: 위키백과 문서에 나오는 책과 아닌 책을 나눠 보여 줘요
+  const all = (books || []).map((b, i) => [b, i]), hit = ([b]) => w?.known.includes(auKey(auTitle(b.title))), ours = w ? all.filter(hit) : [], rest = ours.length ? all.filter(x => !hit(x)) : all;
+  const grid = l => `<div class="lib-grid">${l.map(([b, i]) => `<button type="button" class="bk" data-aub="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(auTitle(b.title))}</span><span class="s">${esc(String(b.date || '').slice(0, 4))}</span></button>`).join('')}</div>`;
+  const mixed = '<p class="au-mix">이름으로 찾은 책이라, 이름이 같은 다른 작가의 책이 섞여 있을 수 있어요.</p>';
+  const bookList = ours.length ? `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${grid(ours)}${rest.length ? `<h2 class="au-h more">같은 이름으로 나온 책</h2>${mixed}${grid(rest)}` : ''}` : `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${all.length > 1 ? mixed : ''}${grid(all)}`;
   $('auBody').innerHTML = `<div class="au-head"><h2>${esc(name)}${a ? '<span class="nbadge author">본인 확인된 작가</span>' : ''}</h2>${line ? `<p>${line}</p>` : ''}</div>
     <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
       ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
       ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
-      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>` : ''}
+      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>${w.sure ? '' : `<p class="rec-by">${au.seen ? `『${esc(au.seen)}』${josa(au.seen, '을', '를')} 쓴 분과 이름이 같은 다른 작가일 수 있어요` : '이름이 같은 다른 작가일 수 있어요'}</p>`}` : ''}
       ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
     ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
     ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}
       <div class="au-posts">${page.posts.map(auPostHTML).join('') || `<div class="mk-empty">${mine ? '첫 글을 올려 보세요. 독자가 좋아요와 답글을 남길 수 있어요.' : '아직 올린 글이 없어요.'}</div>`}</div>`
-    : `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${!books ? '<div class="mk-empty">책을 찾는 중…</div>' : books.length ? `<div class="lib-grid">${books.map((b, i) => `<button type="button" class="bk" data-aub="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(auTitle(b.title))}</span><span class="s">${esc(String(b.date || '').slice(0, 4))}</span></button>`).join('')}</div>`
+    : `${!books ? '<div class="mk-empty">책을 찾는 중…</div>' : books.length ? bookList
       : `<div class="mk-empty">${au.err ? '책을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.' : '이 작가의 다른 책을 찾지 못했어요.'}</div>`}`}
     ${page && !a ? (page.mine?.status === 'wait' ? '<p class="au-claim">작가 확인을 기다리고 있어요. 운영자가 확인하면 글을 쓸 수 있어요.</p>' : page.mine?.status === 'ok' ? '' : '<button type="button" class="fl-link au-claim" data-auclaim>이 작가 본인이에요 · <b>글쓰기 신청하기</b></button>') : ''}`;
   if (typed && $('auText')) $('auText').value = typed;

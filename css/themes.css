@@ -71,6 +71,7 @@ html.t-paper .au-info .lk a{color:var(--acc)}
 html.t-paper .au-none{color:var(--mute)}
 html.t-paper .au-card .rec-by a{color:inherit}
 html.t-paper .au-head p{color:var(--mute)}
+html.t-paper .au-mix{color:var(--mute)}
 html.t-paper .au-post{border-bottom:1px solid var(--line)}
 html.t-paper .au-by button{border:0;background:none}
 html.t-paper .au-by small{color:var(--mute)}
@@ -1185,6 +1186,7 @@ html.t-forest .au-info .lk a{color:var(--acc)}
 html.t-forest .au-none{color:var(--mute)}
 html.t-forest .au-card .rec-by a{color:inherit}
 html.t-forest .au-head p{color:var(--mute)}
+html.t-forest .au-mix{color:var(--mute)}
 html.t-forest .au-post{border-bottom:1px solid var(--line)}
 html.t-forest .au-by button{border:0;background:none}
 html.t-forest .au-by small{color:var(--mute)}
@@ -2299,6 +2301,7 @@ html.t-blossom .au-info .lk a{color:var(--acc)}
 html.t-blossom .au-none{color:var(--mute)}
 html.t-blossom .au-card .rec-by a{color:inherit}
 html.t-blossom .au-head p{color:var(--mute)}
+html.t-blossom .au-mix{color:var(--mute)}
 html.t-blossom .au-post{border-bottom:1px solid var(--line)}
 html.t-blossom .au-by button{border:0;background:none}
 html.t-blossom .au-by small{color:var(--mute)}
@@ -3414,6 +3417,7 @@ html.dark.t-night .au-info .lk a{color:var(--acc)}
 html.dark.t-night .au-none{color:var(--mute)}
 html.dark.t-night .au-card .rec-by a{color:inherit}
 html.dark.t-night .au-head p{color:var(--mute)}
+html.dark.t-night .au-mix{color:var(--mute)}
 html.dark.t-night .au-post{border-bottom:1px solid var(--line)}
 html.dark.t-night .au-by button{border:0;background:none}
 html.dark.t-night .au-by small{color:var(--mute)}

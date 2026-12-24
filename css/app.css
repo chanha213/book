@@ -131,7 +131,8 @@ body.noTabs nav.tabs{display:none}
 .au-head h2{margin:0;font-size:24px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
 .au-head p{margin:0;font-size:15px;color:var(--mute)}.au-head .nbadge{vertical-align:4px;letter-spacing:0}
 .seg.au-seg{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
-.au-h{margin:0 0 16px;font-size:18px;font-weight:800}
+.au-h{margin:0 0 16px;font-size:18px;font-weight:800}.au-h.more{margin:32px 0 8px}
+.au-mix{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--mute)}
 .au-write{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
 .au-write textarea.inp{font-family:inherit;font-size:16px;line-height:1.6;min-height:96px;padding:16px;resize:vertical}
 .au-post{display:flex;gap:16px;padding:16px 0 8px;border-bottom:1px solid var(--line)}
