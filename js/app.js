@@ -3502,7 +3502,7 @@ function autoSpine(src, frame){
   if (frame){ fx0 = Math.min(frame[0][0], frame[3][0]); fx1 = Math.max(frame[1][0], frame[2][0]); fy0 = Math.min(frame[0][1], frame[1][1]); fy1 = Math.max(frame[2][1], frame[3][1]); }
   else { fx0 = SW * .4; fx1 = SW * .6; fy0 = SH * .05; fy1 = SH * .95; }
   const fw = fx1 - fx0, fh = fy1 - fy0;
-  const rx0 = Math.max(0, fx0 - (frame ? fw * .7 : SW * .4)), rx1 = Math.min(SW, fx1 + (frame ? fw * .7 : SW * .4));
+  const rx0 = Math.max(0, fx0 - (frame ? fw * .25 : SW * .4)), rx1 = Math.min(SW, fx1 + (frame ? fw * .25 : SW * .4));
   const ry0 = Math.max(0, fy0 - fh * (frame ? .1 : .05)), ry1 = Math.min(SH, fy1 + fh * (frame ? .1 : .05));
   const sc = Math.min(360 / (ry1 - ry0), 480 / (rx1 - rx0)), w = Math.max(8, Math.round((rx1 - rx0) * sc)), h = Math.max(8, Math.round((ry1 - ry0) * sc));
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -3560,7 +3560,7 @@ function autoSpine(src, frame){
   const longs = peaks.filter(l => l[3] >= .45 && l[2] >= 6);
   const near = (arr, dir) => arr.sort((a, b) => dir * (mid(b) - mid(a))).slice(0, 10);
   const Ls = near(longs.filter(l => mid(l) < ccx - minHalf), 1), Rs = near(longs.filter(l => mid(l) > ccx + minHalf), -1);
-  const maxW = frame ? fw * k * 1.6 : w * .3;
+  const maxW = frame ? fw * k * 1.3 : w * .3;
   let L = null, R = null, bestS = -1e9;
   const inL = new Map(Ls.map(l => [l, side(l, 1)])), inR = new Map(Rs.map(l => [l, side(l, -1)]));
   for (const a of Ls) for (const b of Rs){
@@ -3684,36 +3684,47 @@ async function spineShoot(b, queue = []){   // queue: 이어서 찍을 책 isbn 
   // 2) 자동으로 잘라서 바로 미리 보기 (어긋나면 직접 맞추기)
   const autoStep = (c, frame) => {
     let r; try { r = autoSpine(c, frame); } catch { r = null; }
-    const q = r?.q || frame || null;
-    if (!q) return adjStep(c, null);
-    try { prevStep(warpQuad(c, q), c, q, r?.sure); } catch { adjStep(c, q); }
+    let q = r?.q || frame || null;
+    if (q && frame){   // 점선 틀에 맞춰 찍었으니: 틀에서 크게 벗어난 변은 틀 가장자리로 돌려요
+      const fx0 = Math.min(frame[0][0], frame[3][0]), fx1 = Math.max(frame[1][0], frame[2][0]), fy0 = Math.min(frame[0][1], frame[1][1]), fy1 = Math.max(frame[2][1], frame[3][1]), fw = fx1 - fx0, fh = fy1 - fy0;
+      const lx = (q[0][0] + q[3][0]) / 2, rx = (q[1][0] + q[2][0]) / 2, ty = (q[0][1] + q[1][1]) / 2, by = (q[2][1] + q[3][1]) / 2;
+      const badL = lx < fx0 - fw * .2 || lx > fx0 + fw * .75, badR = rx > fx1 + fw * .2 || rx < fx1 - fw * .75, narrow = rx - lx < fw * .12;
+      if (badL || narrow){ q[0] = [fx0, q[0][1]]; q[3] = [fx0, q[3][1]]; }
+      if (badR || narrow){ q[1] = [fx1, q[1][1]]; q[2] = [fx1, q[2][1]]; }
+      if (ty < fy0 - fh * .15 || ty > fy0 + fh * .35){ q[0] = [q[0][0], fy0]; q[1] = [q[1][0], fy0]; }
+      if (by > fy1 + fh * .15 || by < fy1 - fh * .35){ q[2] = [q[2][0], fy1]; q[3] = [q[3][0], fy1]; }
+    }
+    adjStep(c, q, true);
   };
   // 2-1) 네 모서리 직접 맞추기
-  const adjStep = (c, q) => {
+  const adjStep = (c, q, fromAuto) => {
     const W = c.width, H = c.height;
     if (!q) q = [[W * .4, H * .1], [W * .6, H * .1], [W * .6, H * .9], [W * .4, H * .9]];
     q = q.map(([x, y]) => [Math.max(0, Math.min(W, x)), Math.max(0, Math.min(H, y))]);
-    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span style="flex:1">네 모서리를 끌어 책등에 맞춰 주세요</span><button class="sp-auto" data-spauto>자동 맞추기</button></div>
-      <div class="sp-stage sp-adj"><div class="sp-img"><svg class="sp-poly" preserveAspectRatio="none"><polygon/></svg>${[0, 1, 2, 3].map(i => `<i class="sp-h" data-h="${i}"></i>`).join('')}</div></div>
-      <div class="sp-bar"><button class="sp-btn sp-gh" data-spre>다시 찍기</button><button class="sp-btn" data-spok>영역 확인</button></div>`;
+    box.innerHTML = `<div class="sp-top"><button class="sp-x" data-spx aria-label="닫기">${X}</button><span style="flex:1">${fromAuto ? '책등이 맞게 잘렸는지 봐 주세요 · 어긋나면 모서리를 끌어요' : '네 모서리를 끌어 책등에 맞춰 주세요'}</span><button class="sp-auto" data-spauto>자동 맞추기</button></div>
+      <div class="sp-stage sp-adj"><div class="sp-img"><svg class="sp-poly" preserveAspectRatio="none"><polygon/></svg>${[0, 1, 2, 3].map(i => `<i class="sp-h" data-h="${i}"></i>`).join('')}</div><div class="sp-mini" aria-label="잘린 책등 미리 보기"></div></div>
+      <div class="sp-bar"><button class="sp-btn sp-gh" data-spre>다시 찍기</button><button class="sp-btn" data-spok>${queue.length ? '꽂고 다음 책 찍기' : '이대로 꽂기'}</button></div>`;
     const wrap = box.querySelector('.sp-img'), stage = box.querySelector('.sp-stage');
     c.className = 'sp-canvas'; wrap.prepend(c);
     const fit = () => { const cs = getComputedStyle(stage), pw = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), ph = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
       const k = Math.min((stage.clientWidth - pw) / W, (stage.clientHeight - ph) / H); wrap.style.width = W * k + 'px'; wrap.style.height = H * k + 'px'; return k; };
     let k = fit();
     const svg = wrap.querySelector('svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const mini = box.querySelector('.sp-mini');
+    const pv = () => { try { const o = warpQuad(c, q); o.className = 'sp-out'; mini.replaceChildren(o); } catch { mini.replaceChildren(); } };
     const draw = () => { wrap.querySelectorAll('.sp-h').forEach((h, i) => { h.style.left = q[i][0] * k + 'px'; h.style.top = q[i][1] * k + 'px'; }); svg.querySelector('polygon').setAttribute('points', q.map(p => p.join(',')).join(' ')); };
+    pv();
     draw(); addEventListener('resize', () => { k = fit(); draw(); }, { once: true });
     wrap.addEventListener('pointerdown', e => {
       const h = e.target.closest('.sp-h'); if (!h) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on');
       const i = +h.dataset.h, r = wrap.getBoundingClientRect();
       const mv = ev => { q[i] = [Math.max(0, Math.min(W, (ev.clientX - r.left) / k)), Math.max(0, Math.min(H, (ev.clientY - r.top) / k))]; draw(); };
-      const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
+      const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); pv(); };
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });
     box.querySelector('[data-spre]').onclick = camStep;
-    box.querySelector('[data-spauto]').onclick = () => { try { const r = autoSpine(c, null); r.q.forEach((p, i) => { q[i] = [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(H, p[1]))]; }); draw(); if (!r.sure) toast('책등 가장자리를 잘 못 찾았어요. 직접 맞춰 주세요'); } catch { toast('자동으로 찾지 못했어요'); } };
-    box.querySelector('[data-spok]').onclick = () => { try { prevStep(warpQuad(c, q), c, q); } catch { toast('책등을 펴지 못했어요. 모서리를 다시 맞춰 주세요'); } };
+    box.querySelector('[data-spauto]').onclick = () => { try { const r = autoSpine(c, null); r.q.forEach((p, i) => { q[i] = [Math.max(0, Math.min(W, p[0])), Math.max(0, Math.min(H, p[1]))]; }); draw(); pv(); if (!r.sure) toast('책등 가장자리를 잘 못 찾았어요. 직접 맞춰 주세요'); } catch { toast('자동으로 찾지 못했어요'); } };
+    box.querySelector('[data-spok]').onclick = e => { let out; try { out = warpQuad(c, q); } catch { return toast('책등을 펴지 못했어요. 모서리를 다시 맞춰 주세요'); } saveSp(out, e.currentTarget); };
   };
   // 3) 미리 보기 → 저장
   const prevStep = (out, c, q, sure) => {
@@ -3723,8 +3734,11 @@ async function spineShoot(b, queue = []){   // queue: 이어서 찍을 책 isbn 
       <div class="sp-bar"><button class="sp-btn sp-gh" data-spback>${sure === undefined ? '모서리 다시 맞추기' : '직접 맞추기'}</button><button class="sp-btn" data-spuse>${queue.length ? '꽂고 다음 책 찍기' : '이 책등 꽂기'}</button></div>`;
     const pv = box.querySelector('.sp-pv'); out.className = 'sp-out'; pv.appendChild(out);
     box.querySelector('[data-spback]').onclick = () => adjStep(c, q);
-    box.querySelector('[data-spuse]').onclick = async e => {
-      e.target.disabled = true;
+    box.querySelector('[data-spuse]').onclick = e => saveSp(out, e.target);
+  };
+  const saveSp = async (out, btn) => {
+    {
+      btn.disabled = true; const e = { target: btn };
       const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', .92));
       const id = 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       try { await idb.put(id, blob); } catch { e.target.disabled = false; return toast('책등을 저장하지 못했어요'); }

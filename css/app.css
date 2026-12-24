@@ -1587,3 +1587,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* 친구 카드(파랑) 위 링크: 흰 글씨 (전에는 회색이라 거의 안 보였어요) */
 .codecard .fl-link{color:#fff}
+
+/* 책등 맞추기: 오른쪽에 잘린 책등 미리 보기 */
+.sp-adj{position:relative}
+.sp-mini{position:absolute;right:12px;top:12px;bottom:12px;width:44px;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:8px;background:rgba(11,17,24,.7);pointer-events:none}
+.sp-mini canvas{max-width:100%;max-height:100%;border-radius:2px}

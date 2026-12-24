@@ -46,12 +46,11 @@ describe('내 서재', () => {
     await p.click('[data-scls]'); await p.waitForTimeout(200); assert.match(await text(p, '.shelfv'), /분류|00 /, '도서관 분류로 나뉘지 않았어요'); await p.click('[data-scls]'); await p.waitForTimeout(200);
     await p.click('[data-ssp="9788937460449"]'); await p.click('[data-qa="spine"]');
     await p.setInputFiles('#spCam input[type=file]', require('path').join(__dirname, 'spine.jpg'));
-    await p.waitForSelector('.sp-out');   // 자동으로 잘라서 바로 미리 보기
-    const ar0 = await p.evaluate(() => { const c = document.querySelector('.sp-out'); return c.width / c.height; });
+    await p.waitForSelector('.sp-mini .sp-out');   // 자동으로 자른 영역(모서리)과 잘린 책등 미리 보기를 같이 보여 줘요
+    const ar0 = await p.evaluate(() => { const c = document.querySelector('.sp-mini .sp-out'); return c.width / c.height; });
     assert.ok(ar0 > .1 && ar0 < .25, '자동으로 자른 책등 비율이 이상해요: ' + ar0);
-    await p.click('[data-spback]'); await p.waitForSelector('.sp-h');   // 직접 맞추기도 돼요
-    await p.click('[data-spok]'); await p.waitForSelector('.sp-out');
-    await p.click('[data-spuse]'); await p.waitForSelector('#spCam', { state: 'detached' });
+    assert.equal(await p.locator('.sp-h').count(), 4, '바로 모서리를 고칠 수 있어야 해요');
+    await p.click('[data-spok]'); await p.waitForSelector('#spCam', { state: 'detached' });   // 「이대로 꽂기」
     const sp = await p.evaluate(() => JSON.parse(localStorage.getItem('library')).find(b => b.isbn === '9788937460449').spine);
     assert.ok(sp?.id && sp.ar > 0 && sp.ar < 1, '책등 사진 정보가 저장돼야 해요');
     await p.waitForSelector('.ssp.photo img[src^="blob:"]');
