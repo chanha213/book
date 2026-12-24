@@ -812,7 +812,7 @@ function renderHome(){
   $('hello').textContent = `안녕하세요, ${profile?.nick || '독서가'}님`;
   drawTodo();
   if (sbUser && !rvChecked){ rvChecked = true; checkReviewPts(true).catch(() => {}); }
-  if (sb && gmOpen == null){ gmOpen = false; sb.rpc('game_status').then(r => { gmOpen = !!(r.data && (r.data.open || r.data.admin)); if (gmOpen && view === 'home') drawTodo(); }, () => {}); }
+  if (sb && gmOpen == null){ gmOpen = false; sb.rpc('game_status').then(r => { gmOpen = !!(r.data && (r.data.open || r.data.admin)); if (gmOpen && view === 'my') renderMy(); }, () => {}); }
   $('keyNotice').classList.add('hide');   // API 키는 운영자 일이에요: 홈에서 사용자에게 키 이야기를 하지 않아요
   const mine = lib.filter(owns), n = s => mine.filter(b => b.status === s).length;
   // 아직 꽂은 책이 없으면 0 · 0 · 0 숫자와 빈 '최근 꽂은 책', 결산 배너는 숨겨요 (첫 책 카드가 할 일을 알려 줘요)
@@ -828,11 +828,6 @@ function renderHome(){
   $('goalPill').innerHTML = `${FLAME}<span>${sk ? `${sk}일` : '출석'}</span>${gst && gst.kind === 'read' && !gst.doneToday && !gst.finished ? '<i></i>' : gst && gst.kind !== 'read' ? '<i></i>' : ''}`;
   if (profile && store.get('goalPopDay', '') !== todayS()){ store.set('goalPopDay', todayS()); setTimeout(() => { if (view === 'home' && !$('veil').classList.contains('on')) goalPopup(); }, 400); }
   drawPopular(); loadPopular(); drawSaseo(); loadSaseo();
-  const r = lib.filter(b => b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
-  $('readingCard').innerHTML = r && !todoList.some(c => c.k === 'rd:' + r.isbn) ? `<button class="reading" data-isbn="${esc(r.isbn)}">
-    <span class="mini" style="background:${palOf(r)[0]}">${r.cover ? `<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>
-    <span class="grow"><span class="row"><b>읽는 중 · ${esc(r.title)}</b><span style="color:var(--mute)">${pageText(r)}</span></span>
-    <span class="bar"><i style="width:${+r.progress || 0}%"></i></span></span></button>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-isbn]'); if (!b) return;
@@ -4713,11 +4708,12 @@ function drawMy(){
       ['#pay', '결제 · 정산', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M16 15h2', ps ? bdg(`정산 예정 ${wonN(ps)}`, 'blue') : ''],
       ...(sbUser ? [['points', '포인트', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 15.5V8.5h3a2.2 2.2 0 0 1 0 4.4h-3', myPts ? bdg(ptN(myPts), 'blue') : '']] : []),
       ['wrap', '독서 카드 만들기 (이번 달 · 올해)', 'M3 3h18v18H3zM7 15l3-3 3 3 4-5', ''],
+      ...(gmOpen ? [['#game', '책 제목 맞히기', 'M3 8h18v5H3zM5 13v7h14v-7M12 8v12M12 8C10 4 6.5 5 8 7.5 9 9 12 8 12 8zM12 8c2-4 5.5-3 4-.5C15 9 12 8 12 8z', bdg('이벤트', 'amber')]] : []),
       ['#reviews', '내 독후감', 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', ''],
       ['trades', '판매 · 구매 내역', 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01', salesN ? bdg(`판매 중 ${salesN}`, 'blue') : ''],
       ['liked', '관심 목록', 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z', ''],
       ...(sbUser && isOff(sbUser.id) ? [['creatoradmin', '크리에이터 운영 관리', 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6', '']] : [])]],
-    ['설정', [['#set', '알림 · 계정 설정', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '']]]];
+    ['설정', [...(profile && canInstall() ? [['install', '홈 화면에 꽂다 추가하기', 'M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2', '']] : []), ['#set', '알림 · 계정 설정', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '']]]];
   $('myGroups').innerHTML = G.map(([t, rows]) => `<section class="my-group"><h2>${t}</h2><div class="rows">${rows.map(([h, lb, ic, b]) =>
     h[0] === '#' ? `<a href="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</a>` : `<button type="button" data-my="${h}">${icon(ic)}<span class="lb">${lb}</span>${b}${CHEV}</button>`).join('')}</div></section>`).join('');
   $('myOut').classList.toggle('hide', !profile);
@@ -4729,6 +4725,7 @@ $('v-my').addEventListener('click', e => {
   const b = e.target.closest('[data-my]'); if (!b) return;
   if (b.dataset.my === 'trades') openTrades();
   if (b.dataset.my === 'wrap') wrapSheet();
+  if (b.dataset.my === 'install') installNow();
   if (b.dataset.my === 'points') pointsSheet();
   if (b.dataset.my === 'liked'){ mk = { official: false, near: false, ship: false, wish: false, liked: true }; location.hash = 'market'; }
   if (b.dataset.my === 'creatoradmin') location.hash = 'creatoradmin';
@@ -6314,7 +6311,7 @@ function installIntro(){
 const TOUR = [
   [null, '꽂다에 오신 걸 환영해요', '바코드로 책을 꽂고, 읽은 만큼 기록하는 앱이에요. 꼭 알아야 할 곳만 짚어 드릴게요.'],
   [['nav.tabs .fab'], '여기를 눌러 책을 꽂아요', '책 뒷면 바코드를 비추면 표지 · 지은이 · 쪽수가 채워져요. 여러 권을 연달아 비춰도 돼요.'],
-  [['#todo .td', '#todo'], '오늘 할 일은 여기 떠요', '읽는 책의 쪽 기록, 빌려준 책 반납일, 숙제를 이 카드에서 바로 해요.'],
+  [['#todo .td', '#homeH'], '챙길 일은 여기 떠요', '대출 요청, 반납일, 숙제처럼 챙길 일이 생기면 홈에서 바로 알려 드려요.'],
   [['nav.tabs [data-tab="library"]'], '꽂은 책은 서재에 모여요', '격자 · 목록 · 책장으로 볼 수 있어요.'],
   [['nav.tabs [data-tab="reviews"]'], '독후감 · 모임 · 중고 거래', '독후감을 쓰고, 모임에 들어가고, 다 읽은 책을 팔아요.'],
   [['nav.tabs [data-tab="my"]'], '친구와 설정은 마이에서', '친구 추가, 포인트, 화면 테마(종이 · 숲 · 밤 서재 등)를 여기서 바꿔요.']
@@ -6571,7 +6568,7 @@ const LINE_IC = {
 };
 const lineIc = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_IC[k] || ''}</svg>`;
 
-/* 홈: 오늘 챙길 일 — 급한 것(지남 · 오늘 · 받은 요청)이 먼저 와요 */
+/* 홈: 오늘 챙길 일 — 급한 것(지남 · 오늘 · 받은 요청)이 먼저 와요. 기능 권유 · 이벤트 · 읽는 중 카드는 두지 않아요 */
 function todoCards(){
   const out = [], P = purposes(), uid = sbUser?.id, hid = store.get('todoHide', {}), day = todayS();
   const th = b => `<span class="td-th" style="background:${palOf(b || {})[0]}">${b?.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
@@ -6591,18 +6588,7 @@ function todoCards(){
   }
   if (uid && P.has('club')) for (const a of gAlerts.filter(a => a.act || !seenA[a.k]).slice(0, 2))
     add({ k: 'g:' + a.k, u: a.act ? 2 : 1, tag: ['모임 · 수업', ''], th: ic('pen'), t: a.t.replace(/^.*? · /, ''), s: a.t.split(' · ')[0], acts: [['첨삭 보기', 'go:groups', 'pri']] });
-  const r = lib.filter(b => reads(b) && b.status === 'reading').sort((a, b) => (b.touched || 0) - (a.touched || 0))[0];
-  if (r && (P.has('log') || P.has('shelf'))){ const tot = +r.pages || 0, pg = tot ? curPage(r) : +r.page || 0, pct = tot ? Math.round(pg / tot * 100) : 0;
-    add({ k: 'rd:' + r.isbn, u: 0, tag: ['읽는 중', ''], th: th(r), t: pg ? `『${r.title}』 ${pg}쪽까지 읽었어요` : `『${r.title}』${josa(r.title, '을', '를')} 읽고 있어요`, s: tot ? `${tot}쪽 중 ${pct}%` : '어디까지 읽었는지 기록해 보세요', bar: tot ? pct : null, acts: [['기록하기', 'rec:' + r.isbn], ['+10쪽 기록', 'p10:' + r.isbn, 'pri']] }); }
-  { const M = new Date().getMonth(), Y = new Date().getFullYear(), n = lib.filter(b => b.status === 'done' && b.doneAt && new Date(b.doneAt).getMonth() === M && new Date(b.doneAt).getFullYear() === Y).length;
-    if (n) add({ k: 'wr:' + Y + M, u: 0, tag: [`${M + 1}월 결산`, 'gray'], th: ic('books'), t: `이번 달 ${n}권을 읽었어요`, s: '결산 카드로 친구들에게 자랑해 보세요', acts: [['결산 카드 보기', 'wrap', 'pri']] }); }
-  if (gmOpen) add({ k: 'game:' + day, u: 0.5, tag: ['이벤트', 'amber'], th: ic('gift'), t: '책 제목 맞히기 · 받고 싶은 간식을 골라요', s: '표지에서 가려진 말을 5개 중 4개 맞히면 그 상품을 드려요', acts: [['도전하기', 'go:game', 'pri']] });
-  if (uid && rvEvent() && RV_RW.points > 0 && store.get('rvPtDay') !== day) add({ k: 'rvpt', u: 0, tag: ['이벤트', 'amber'], th: ic('pen'), t: `공개 독후감 쓰면 ${ptN(RV_RW.points)}`, s: `전체 공개 · ${RV_RW.min_chars}자 이상 · 책당 1회`, acts: [['독후감 쓰기', 'go:rwrite', 'pri']] });
-  if (profile && canInstall()) add({ k: 'install', u: 0, tag: ['앱처럼 쓰기', 'gray'], th: ic('phone'), t: '꽂다를 홈 화면에 추가해 보세요', s: '앱처럼 바로 열리고, 반납일 · 숙제를 챙기기 쉬워져요', acts: [['설치하기', 'install', 'pri']] });
   const noBooks = !lib.filter(owns).length;
-  if (!noBooks && P.has('lend') && !loans.length) add({ k: 'p-lend', u: 0.8, tag: ['빌려주기', ''], th: ic('books'), t: '친구에게 빌려준 책을 기록해 보세요', s: '누가 가져갔는지, 언제 돌려받는지 꽂다가 챙겨요', acts: [['친구 추가하기', 'go:friends', 'pri']] });
-  if (!noBooks && P.has('club') && !(grp.list || []).length) add({ k: 'p-club', u: 0.8, tag: ['모임 · 수업', ''], th: ic('pen'), t: '모임이나 수업에 들어가 보세요', s: '초대 코드가 있으면 바로 들어가고, 없으면 새로 만들어요', acts: [['모임 · 수업 보기', 'go:groups', 'pri']] });
-  if (noBooks) for (let i = out.length - 1; i >= 0; i--) if (/^(game:|rvpt|install)/.test(out[i].k)) out.splice(i, 1);   // 책이 없을 땐 첫 책 꽂기에 집중
   if (noBooks) add({ k: 'first', u: 1.5, tag: ['시작', 'green'], th: ic('barcode'), t: '첫 책을 꽂아 볼까요?', s: '책 뒷면 바코드를 비추면 바로 서재에 들어가요', acts: [['바코드로 꽂기', 'go:scan', 'pri']] });
   else if (sb && !sbUser) add({ k: 'save', u: 0, tag: ['저장', 'gray'], th: ic('cloud'), t: `꽂은 책 ${lib.filter(owns).length}권을 계정에 저장해 보세요`, s: '폰을 바꿔도 서재가 그대로 남아요', acts: [['저장하기', 'go:save', 'pri']] });
   return out.sort((a, b) => b.u - a.u);
@@ -6616,7 +6602,7 @@ function drawTodo(){
   let filled = false;
   const btnCls = cls => { if (!/\bpri\b/.test(cls || '')) return cls || ''; if (filled) return 'tint'; filled = true; return 'pri'; };
   $('todo').innerHTML = todoList.slice(0, 5).map((c, i) => `<div class="td${c.red ? ' red' : ''}"><div class="td-top">${c.th}<div class="td-tx"><span class="td-tag ${c.tag[1]}">${esc(c.tag[0])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></div><button class="td-x" data-tdx="${i}" aria-label="오늘은 숨기기">✕</button></div>
-    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
+    <div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
 }
 $('todo').addEventListener('click', async e => {
   const x = e.target.closest('[data-tdx]');
@@ -6624,12 +6610,6 @@ $('todo').addEventListener('click', async e => {
   const a = e.target.closest('[data-tda]'); if (!a || a.disabled) return;
   const c = todoList[+a.dataset.ti], k = a.dataset.tda;
   if (k.startsWith('go:')) return location.hash = k.slice(3);
-  if (k === 'wrap') return wrapSheet('month');
-  if (k === 'install') return installNow();
-  if (k.startsWith('rec:')) return recordSheet(findBook(k.slice(4)));
-  if (k.startsWith('p10:')){ const b = findBook(k.slice(4)); if (!b) return; current = b; isOwned = true;
-    if (+b.pages){ setPage(curPage(b) + 10); if (b.page >= b.pages){ b.status = 'done'; b.progress = 100; } } else { b.page = (+b.page || 0) + 10; }
-    touch(); drawTodo(); renderHome(); if (b.status === 'done') finishedSheet(b); else toast(`${b.page}쪽까지 기록했어요`); return; }
   if (k === 'conf') return returnSheet(c.l);
   a.disabled = true;
   if (await loanAct(c.l, k)) drawTodo(); else a.disabled = false;

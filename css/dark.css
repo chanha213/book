@@ -23,7 +23,6 @@ html.dark .cover::after{box-shadow:inset 6px 0 0 rgba(0,0,0,0.26)}
 html.dark .badge{background:rgba(26,32,41,.92);color:var(--ink)}
 html.dark .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line)}
 html.dark .empty a{background:var(--acc);color:#FFFFFF}
-html.dark .reading{background:var(--card);border:1px solid var(--line)}
 html.dark .bar{background:var(--soft)}
 html.dark .bar i{background:var(--acc)}
 html.dark nav.tabs{background:#1A2029;border-top:1px solid var(--line)}
@@ -733,8 +732,6 @@ html.dark .td-tag.green{background:#21342B;color:#B2E9CF}
 html.dark .td-tag.gray{background:#232A35;color:#C5CEDA}
 html.dark .td-tx small{color:var(--mute)}
 html.dark .td-x{border:0;background:none;color:#A3AEBB}
-html.dark .td-bar{background:var(--soft)}
-html.dark .td-bar i{background:var(--acc)}
 html.dark .td-acts button{border:1px solid var(--line);background:#1A2029}
 html.dark .td-acts button.pri{border:0;background:var(--acc);color:#FFFFFF}
 html.dark .td-acts button.tint{border:0;background:#1E2C4C;color:#A9C2F7}

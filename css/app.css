@@ -42,12 +42,6 @@ h1.big{margin:16px 0 16px;font-size:28px;line-height:1.3;font-weight:700;letter-
 .badge{position:absolute;top:8px;right:8px;z-index:1;padding:0 8px;border-radius:6px;background:rgba(255,255,255,.92);color:var(--ink);font-size:10px;font-weight:700;line-height:20px}
 .empty{grid-column:1/-1;padding:24px 16px;text-align:center;color:var(--mute);font-size:15px;background:var(--card);border:1px dashed var(--line);border-radius:16px}
 .empty a{display:inline-flex;margin-top:8px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--acc);color:#fff;align-items:center;font-size:14px;font-weight:700}
-.reading{display:flex;align-items:center;gap:16px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px;width:100%;text-align:left}
-.reading .mini{width:36px;height:52px;border-radius:2px 6px 6px 2px;flex:none;overflow:hidden}
-.reading .mini img{width:100%;height:100%;object-fit:cover;display:block}
-.reading .grow{flex:1;display:flex;flex-direction:column;gap:8px}
-.reading .row{display:flex;justify-content:space-between;font-size:13px;gap:8px}
-.reading .row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:6px;border-radius:3px;background:var(--soft)}.bar i{display:block;height:6px;border-radius:3px;background:var(--acc)}
 
 /* 하단 메뉴 */
@@ -981,7 +975,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .sc-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
 
 /* 홈: 오늘 챙길 일 */
-.todo{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.todo{display:flex;flex-direction:column;gap:8px;margin-top:16px}.todo:empty{display:none}
 .td{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
 .td.red{border-color:#F0B7C0}
 .td-top{display:flex;gap:16px;align-items:flex-start}
@@ -993,7 +987,6 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .td-tx b{font-size:15px;line-height:1.45}.td-tx small{color:var(--mute);font-size:13px}
 .td-x{position:absolute;top:0;right:0;border:0;background:none;color:#556270;font-size:16px;width:48px;height:48px;flex:none}
 .td{position:relative}.td-tx{padding-right:24px}
-.td-bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.td-bar i{display:block;height:100%;background:var(--acc)}
 .td-acts{display:flex;gap:8px}.td-acts button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px}
 .td-acts button.pri{border:0;background:var(--acc);color:#fff}.td-acts button.tint{border:0;background:#DDE7FA;color:#1D3F8F}.td-acts button.pri.red{background:#C42D45}.td-acts button.pri.ink{background:var(--ink)}
 
