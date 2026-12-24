@@ -179,6 +179,28 @@ function rpc(fn, a, uid){
   if (fn === 'my_points') return { data: ptBal(uid), error: null };
   if (fn.startsWith('game_')) return gameRpc(fn, a, uid);
   if (fn.startsWith('grad_')) return gradRpc(fn, a, uid);
+  if (/^author_/.test(fn)){   // 작가 프로필 · 작가의 글 (55_authors.sql)
+    const A = (DB.authors ||= []), P = (DB.author_posts ||= []), ok = m => ({ data: m ?? null, error: null }), no = m => ({ data: null, error: { message: m } });
+    const nickOf = id => DB.profiles.find(x => x.id === id)?.nick, okA = id => A.find(x => x.user_id === id && x.status === 'ok');
+    const js = p => ({ ...p, author: okA(p.user_id)?.name || null, nick: nickOf(p.user_id), avatar: null, likes: p.by.length, liked: p.by.includes(uid), replies: P.filter(x => x.parent === p.id).length });
+    const feed = f => P.filter(p => !p.parent && okA(p.user_id) && f(p)).map(js).reverse();
+    if (fn === 'author_books') return ok(DB.author_books || []);
+    if (fn === 'author_page'){ const w = A.find(x => x.name === a.p_name && x.status === 'ok'), m = A.find(x => x.user_id === uid);
+      return ok({ author: w ? { user_id: w.user_id, name: w.name, avatar: null } : null, mine: m ? { name: m.name, status: m.status } : null, posts: feed(p => p.user_id === w?.user_id) }); }
+    if (fn === 'author_info') return ok(DB.author_infos?.[a.p_name]);
+    if (fn === 'author_info_save'){ const own = okA(uid)?.name === a.p_name; if (!own && !DB.profiles.find(x => x.id === uid)?.is_official) return no('작가 본인만 고칠 수 있어요');
+      return ok((DB.author_infos ||= {})[a.p_name] = { info: Object.fromEntries(Object.entries(a.p_info).filter(x => x[1])), self: own, at: new Date().toISOString() }); }
+    if (fn === 'author_feed') return ok(feed(() => true));
+    if (fn === 'author_replies') return ok(P.filter(p => p.parent === a.p_post).map(js));
+    if (!uid) return no('로그인하면 쓸 수 있어요');
+    if (fn === 'author_apply'){ A.push({ user_id: uid, name: a.p_name, proof: a.p_proof, status: 'wait', at: new Date().toISOString() }); return ok(); }
+    if (fn === 'author_write'){ if (!a.p_parent && !okA(uid)) return no('확인된 작가만 글을 쓸 수 있어요');
+      const p = { id: 'ap' + seq++, user_id: uid, parent: a.p_parent || null, body: a.p_body, at: new Date().toISOString(), hidden: false, by: [] }; P.push(p); return ok(js(p)); }
+    if (fn === 'author_like'){ const p = P.find(x => x.id === a.p_id); p.by = p.by.filter(x => x !== uid); if (a.p_on) p.by.push(uid); return ok(); }
+    if (fn === 'author_delete'){ DB.author_posts = P.filter(x => x.id !== a.p_id && x.parent !== a.p_id); return ok(); }
+    if (fn === 'author_admin_list') return ok(A.map(x => ({ ...x, nick: nickOf(x.user_id) })));
+    if (fn === 'author_decide'){ A.find(x => x.user_id === a.p_user).status = a.p_ok ? 'ok' : 'reject'; return ok(); }
+  }
   if (fn === 'report_content'){ (DB.reports ||= []).push({ reporter: uid, kind: a.p_kind, ref: a.p_ref, target_user: a.p_user, reason: a.p_reason, detail: a.p_detail, snapshot: a.p_snapshot, status: 'open' }); return { data: { ok: true }, error: null }; }
   if (fn === 'block_user'){ DB.blocks = (DB.blocks || []).filter(x => !(x.blocker === uid && x.blocked === a.p_user)); if (a.p_on !== false) DB.blocks.push({ blocker: uid, blocked: a.p_user }); return { data: null, error: null }; }
   if (fn === 'my_blocks') return { data: (DB.blocks || []).filter(x => x.blocker === uid).map(x => ({ user_id: x.blocked, nick: DB.profiles.find(p => p.id === x.blocked)?.nick })), error: null };

@@ -217,19 +217,20 @@ async function lookup(isbn){
 }
 
 /* ---------- 라우팅 ---------- */
-const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'];
+const VIEWS = ['login', 'signup', 'home', 'scan', 'result', 'library', 'friends', 'libfind', 'reviews', 'rwrite', 'rpost', 'market', 'sell', 'fshelf', 'author', 'loans', 'my', 'set', 'trust', 'pay', 'checkout', 'goal', 'groups', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'];
 let gPend = null;
 const PRE_AUTH = ['login', 'signup', 'welcome', 'purpose', 'camintro', 'game'];   // game: 가입 전에도 책 제목 맞히기를 할 수 있어요   // 만 14세 미만 · 보호자 동의 대기 중
 const SPLIT = { result: ['library', 'home', 'reviews', 'my', 'friends', 'groups'], rpost: ['reviews', 'home', 'my', 'library'], gq: ['groups'], glog: ['groups'], gcorr: ['groups'], gassign: ['groups'] };
 const SPLIT_PH = { library: '책을 고르면 여기에서 바로 볼 수 있어요', reviews: '독후감을 고르면 여기에서 읽을 수 있어요' };
 const wideQ = matchMedia('(min-width:1024px)'), midQ = matchMedia('(min-width:768px)');
 let splitLeft = '';
+let au = { name: '' };   // 보고 있는 작가 (renderAuthor)
 let view = '', resFrom = 'home', resChild = '', current = null, isOwned = false, libFilter = 'all';
 function route(){
   const raw = location.hash.slice(1) || 'home';
   let h = raw;
   if (raw === 'want'){ libFilter = 'want'; h = 'library'; }
-  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId) || (h === 'checkout' && !coId)){
+  if (!VIEWS.includes(h) || (h === 'result' && !current) || (h === 'rpost' && !rpKey) || (h === 'fshelf' && !fsId) || (h === 'author' && !au.name) || (h === 'checkout' && !coId)){
     h = 'home'; if (raw !== 'home') history.replaceState(null, '', location.pathname + location.search + '#home');   // 주소도 홈으로 맞춰야 다음 이동이 먹혀요
   }
   if (gPend && h !== 'gwait'){ h = 'gwait'; history.replaceState(null, '', location.pathname + location.search + '#gwait'); }
@@ -265,12 +266,12 @@ function route(){
   document.body.classList.toggle('splitPh', ph);
   if (ph) $('splitPhT').textContent = SPLIT_PH[h];
   document.body.classList.toggle('noNav', ['scan', 'login', 'signup', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save'].includes(h));
-  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'].includes(h));
+  document.body.classList.toggle('noTabs', ['scan', 'result', 'login', 'signup', 'libfind', 'rwrite', 'rpost', 'sell', 'fshelf', 'author', 'loans', 'set', 'trust', 'pay', 'checkout', 'goal', 'gcreate', 'gassign', 'gq', 'glog', 'gcorr', 'gwait', 'welcome', 'purpose', 'camintro', 'shelved', 'save', 'game', 'gmake', 'gadmin', 'creatoradmin'].includes(h));
   { const r = themeNow();   // 주소창 색: 스캔은 늘 어둡게, 나머지는 테마 바탕색 (기본 테마에서만 화면별 색)
     document.querySelector('meta[name=theme-color]').content = h === 'scan' ? '#0B1118' : r !== 'light' ? THEMES[r].bg : h === 'libfind' ? '#E3EAF1' : ['reviews', 'rwrite', 'rpost'].includes(h) ? '#FFFFFF' : '#F3F6F9'; }
   const th = split ? splitLeft : h, tab = th === 'friends' ? 'my' : th === 'market' ? 'reviews' : ['groups', 'gq', 'glog', 'gcorr', 'gassign', 'gcreate'].includes(th) ? (midQ.matches ? 'groups' : 'reviews') : th;
   for (const a of document.querySelectorAll('nav.tabs a[data-tab]')) a.classList.toggle('on', a.dataset.tab === tab);
-  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin, creatoradmin: renderCreatorAdmin })[h]();
+  ({ login: renderLogin, signup: renderSignup, home: renderHome, scan: startCam, result: renderResult, library: renderLib, friends: renderFriends, libfind: renderLibFind, reviews: renderReviews, rwrite: renderWrite, rpost: renderPost, market: renderMarket, sell: renderSell, fshelf: renderFShelf, author: renderAuthor, loans: renderLoans, my: renderMy, set: renderSet, trust: renderTrust, pay: renderPay, checkout: renderCheckout, goal: renderGoal, groups: renderGroups, gcreate: renderGCreate, gassign: renderGAssign, gq: renderGQ, glog: renderGLog, gcorr: renderGCorr, gwait: renderGWait, welcome: () => {}, purpose: renderPurpose, camintro: () => {}, shelved: renderShelved, save: renderSave, game: renderGame, gmake: renderGmake, gadmin: renderGadmin, creatoradmin: renderCreatorAdmin })[h]();
   updateReqDot(); drawNavMe();
   if (split) $('v-' + h).scrollTop = 0;
   if (!(split && splitLeft === prevLeft) && !(wide && !split && h === prevLeft && prevView !== h && SPLIT[prevView])) window.scrollTo(0, 0);
@@ -1154,14 +1155,15 @@ async function coverFlow(canvas, size){
 
 /* 제목·저자로 검색: 카카오(키가 있으면) + Google Books, ISBN이 있는 책만 */
 const isbn13Of = s => { const t = String(s || '').split(/\s+/); return t.filter(x => x.replace(/\D/g, '').length === 13).map(normalize).find(Boolean) || t.map(normalize).find(Boolean) || null; };   // 카카오 "10자리 13자리": 13자리 먼저 (979 책을 978로 바꾸지 않게)
+const kakaoDoc = d => ({ src: '카카오', isbn: isbn13Of(d.isbn), title: d.title, authors: d.authors, translators: d.translators,
+  publisher: d.publisher, date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url, srcs: ['카카오'] });
 async function searchText(q){
   const out = [], seen = new Set();
   const add = b => { if (b.isbn && !seen.has(b.isbn)){ seen.add(b.isbn); out.push(b); } };
   const key = getKey();
   const jobs = [];
   if (key || (sb && srvLook.kakao)) jobs.push((key ? fetch('https://dapi.kakao.com/v3/search/book?size=10&query=' + encodeURIComponent(q), { ...T(), headers: { Authorization: 'KakaoAK ' + key } })
-    .then(r => r.ok ? r.json() : Promise.reject(r.status)) : sb.rpc('book_search', { q }).then(({ data, error }) => error ? Promise.reject(error) : { documents: data || [] })).then(j => (j.documents || []).map(d => ({ src: '카카오', isbn: isbn13Of(d.isbn), title: d.title, authors: d.authors, translators: d.translators,
-      publisher: d.publisher, date: d.datetime?.slice(0, 10), desc: d.contents, cover: d.thumbnail, price: won(d.price), link: d.url, srcs: ['카카오'] }))));
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)) : sb.rpc('book_search', { q }).then(({ data, error }) => error ? Promise.reject(error) : { documents: data || [] })).then(j => (j.documents || []).map(kakaoDoc)));
   jobs.push(fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&q=' + encodeURIComponent(q), T())
     .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => (j.items || []).map(it => { const v = it.volumeInfo || {};
       const id = (v.industryIdentifiers || []).map(x => normalize(x.identifier)).find(Boolean);
@@ -1451,7 +1453,7 @@ function renderResult0(){
   const b = current; if (!b) return;
   const year = b.date ? String(b.date).slice(0, 4) + '년' : '–';
   const fact = (k, v) => `<div><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<b class="na">정보 없음</b>'}</div>`;
-  const by = [authorsOf(b), (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : ''].filter(Boolean).join(' · ');
+  const by = (b.translators || []).length ? b.translators.join(', ') + ' 옮김' : '';
   const desc = unent(b.desc || '').trim(), descLong = desc.length > 140;   // 긴 소개는 5줄까지 보여 주고 '더보기'로 펼쳐요
   const q = encodeURIComponent(b.isbn);
   $('res').innerHTML = `
@@ -1462,6 +1464,7 @@ function renderResult0(){
       : `<div class="tag new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>책을 찾았어요</div>`}
     ${cover(b)}
     <h1 class="serif">${esc(b.title || '제목 정보 없음')}</h1>
+    ${(b.authors || []).length ? `<div class="by-au">${auBtns(b)}</div>` : ''}
     <p class="by">${esc(by)}${by ? ' · ' : ''}ISBN ${esc(b.isbn)}</p>
     ${b.genre || isOwned ? `<button class="gtag" id="genreBtn" type="button"${isOwned ? '' : ' disabled'}>${esc(b.genre || '장르 정하기')}${isOwned ? ' ▾' : ''}</button>` : ''}
     <div class="facts">${fact('출판사', b.publisher)}${fact('출간', b.date ? year : '')}${fact('쪽수', +b.pages > 0 ? b.pages + '쪽' : '')}${fact('정가', b.price)}</div>
@@ -1508,6 +1511,7 @@ function renderResult0(){
 }
 function touch(){ current.touched = Date.now(); if (isOwned) saveLib(); }
 $('res').addEventListener('click', e => {
+  const aut = e.target.closest('[data-author]'); if (aut) return openAuthor(aut.dataset.author);
   const st = e.target.closest('[data-st]');
   if (st){ current.status = st.dataset.st; if (current.status === 'done') current.progress = 100;
     if (isOwned && !owns(current) && !current.borrowed && !current.gone && current.status !== 'want'){ current.borrowed = true; toast('갖고 있지 않은 책이라 빌려 읽는 책으로 기록해요'); }
@@ -1695,11 +1699,12 @@ $('libLoanStrip').addEventListener('click', e => {
   const b = findBook(l.isbn);
   bookSheet(b && owns(b) ? b : null, l);
 });
+const auBtns = b => (b.authors || []).filter(Boolean).map(a => `<button type="button" data-author="${esc(a)}" aria-label="${esc(a)} 작가 보기">${esc(a)}<span aria-hidden="true">›</span></button>`).join('');
 function qsHero(bk, b){   // 책 카드 머리: 큰 표지(누르면 펼쳐 보기 · 3D) + 책 정보 + 별점 · 독후감
   const meta = [bk.publisher, (bk.date || '').slice(0, 4), +bk.pages ? bk.pages + '쪽' : ''].filter(Boolean).join(' · ');
   if (bk.isbn && !ART[bk.isbn]) loadArt([bk.isbn]).then(ch => { const c = $('sheet').querySelector('.qs-cv'); if (ch && c && !c.querySelector('.qs-open')) c.insertAdjacentHTML('beforeend', '<span class="qs-open">펼쳐 보기</span>'); cardSpin(bk); });
-  setTimeout(() => { cardSpin(bk); const s = $('sheet'); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
-  return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(y24(ART[bk.isbn]) || bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span>${esc(authorsOf(bk))}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
+  setTimeout(() => { cardSpin(bk); const s = $('sheet'); s.querySelector('.qs-au')?.addEventListener('click', e => { const a = e.target.closest('[data-author]'); if (a){ e.stopPropagation(); closeSheet(); openAuthor(a.dataset.author); } }); if (s.querySelector('.qs-grab') && !s.dataset.more){ s.dataset.more = 1; cardMore(s, bk); } }, 0);
+  return `<button type="button" class="qs-grab" aria-label="위로 올려 책 정보 보기"><i></i><span>위로 올리면 책 소개 · 독후감</span></button><div class="qs-hero"><button type="button" class="qs-cv" data-qa="jacket" aria-label="표지 펼쳐 보기">${cover({ ...bk, cover: coverHi(y24(ART[bk.isbn]) || bk.cover || '') })}${ART[bk.isbn]?.b || ART[bk.isbn]?.ar ? '<span class="qs-open">펼쳐 보기</span>' : ''}</button><div class="qs-info"><b>${esc(bk.title || '책')}</b><span class="qs-au">${auBtns(bk)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}${b?.shelf && owns(b) ? `<small>${esc(b.shelf)}에 꽂혀 있어요</small>` : ''}<div class="qs-stat" id="qsStat">${qsStatHTML(bk)}</div></div></div>`;
 }
 /* 서재에 없는 책 카드 (홈의 추천 · 인기 책): 갖고 싶은 책에 담기 · 내 책이면 꽂기 · 자세히 */
 function previewSheet(book){
@@ -2291,6 +2296,7 @@ function rvItemHTML(p){
 function renderReviews(){
   loadFeed();
   document.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === rvTab));
+  if (rvTab === 'author') return renderAuthorFeed();
   const all = allPosts();
   const list = (rvTab === 'mine' ? all.filter(p => p.mine).sort((a, b) => (a.status === 'draft') - (b.status === 'draft') || (b.up || b.at) - (a.up || a.at))
     : rvTab === 'friends' ? all.filter(p => p.friend)
@@ -2302,7 +2308,7 @@ function renderReviews(){
   $('rvFeed').innerHTML = list.length ? list.map(rvItemHTML).join('') : `<div class="rv-empty">${empty}</div>`;
   fillPhotos($('rvFeed'));
 }
-document.querySelector('.rv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b){ rvTab = b.dataset.rt; renderReviews(); } });
+document.querySelector('.rv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b){ rvTab = b.dataset.rt; if (rvTab === 'author') auFeed.at = 0; renderReviews(); } });
 $('rvFeed').addEventListener('click', e => {
   const l = e.target.closest('[data-like]'); if (l){ if (postBy(l.dataset.like)?.preview) return askLogin('좋아요를 누르려면'); toggleLike(l.dataset.like); return renderReviews(); }
   const pr = e.target.closest('[data-prof]'); if (pr) return sbUser ? openProfile(pr.dataset.prof) : askLogin('프로필을 보려면');
@@ -2845,7 +2851,7 @@ function renderPost(){
 const REPORT_WHY = [['spam', '광고 · 도배'], ['abuse', '욕설 · 괴롭힘 · 혐오'], ['sexual', '음란하거나 부적절한 내용'], ['privacy', '개인정보 노출'], ['fraud', '사기 · 거래 문제'], ['etc', '기타']];
 function modSheet(t){   // t: { kind: review|comment|listing|user, ref, user, nick, snap }
   if (!sbUser) return toast('로그인하면 신고 · 차단할 수 있어요');
-  sheet(`<h3>${t.kind === 'user' ? `${esc(t.nick || '회원')}님` : t.kind === 'comment' ? '이 댓글' : t.kind === 'listing' ? '이 중고 글' : '이 독후감'}을 어떻게 할까요?</h3>
+  sheet(`<h3>${t.kind === 'user' ? `${esc(t.nick || '회원')}님` : t.kind === 'comment' ? '이 댓글' : t.kind === 'listing' ? '이 중고 글' : t.kind === 'author' ? '이 글' : '이 독후감'}을 어떻게 할까요?</h3>
     <div class="fr-pick" style="max-height:none">
       ${t.kind !== 'user' ? '<button type="button" data-mod="report"><span class="tx"><b>신고하기</b><br><small style="color:var(--mute)">운영자가 확인하고 규칙에 어긋나면 숨겨요</small></span></button>' : ''}
       <button type="button" data-mod="block"><span class="tx"><b>${esc(t.nick || '이 회원')}님 차단하기</b><br><small style="color:var(--mute)">서로의 독후감 · 댓글 · 중고 글이 보이지 않아요. 설정에서 풀 수 있어요</small></span></button></div>
@@ -2856,6 +2862,7 @@ function modSheet(t){   // t: { kind: review|comment|listing|user, ref, user, ni
     const { error } = await sb.rpc('block_user', { p_user: t.user, p_on: true });
     if (error) return toast(error.message.replace(/^.*?: /, ''));
     closeSheet(); toast(`${t.nick || '회원'}님을 차단했어요`); feed.at = 0;
+    if (t.kind === 'author') auBlocked(t.user);
     if (view === 'rpost') location.hash = rpFrom || 'reviews'; else if (view === 'market') renderMarket();
   }));
 }
@@ -2868,7 +2875,7 @@ function reportSheet(t){
     const { error } = await sb.rpc('report_content', { p_kind: t.kind, p_ref: String(t.ref), p_user: t.user, p_reason: b.dataset.why, p_detail: s.querySelector('#repDetail').value, p_snapshot: String(t.snap || '').slice(0, 500) });
     if (error){ b.disabled = false; return toast(error.message.replace(/^.*?: /, '')); }
     closeSheet(); toast('신고했어요. 운영자가 확인할게요');
-    if (confirm(`${t.nick || '이 회원'}님을 차단할까요? 차단하면 서로의 글이 보이지 않아요`)){ const r = await sb.rpc('block_user', { p_user: t.user, p_on: true }); if (!r.error){ toast('차단했어요'); feed.at = 0; if (view === 'rpost') location.hash = rpFrom || 'reviews'; } }
+    if (confirm(`${t.nick || '이 회원'}님을 차단할까요? 차단하면 서로의 글이 보이지 않아요`)){ const r = await sb.rpc('block_user', { p_user: t.user, p_on: true }); if (!r.error){ toast('차단했어요'); feed.at = 0; if (t.kind === 'author') auBlocked(t.user);if (view === 'rpost') location.hash = rpFrom || 'reviews'; } }
   }));
 }
 async function drawBlocks(){
@@ -3911,6 +3918,201 @@ function openProfile(id){
   if (!id) return; if (sbUser && id === sbUser.id){ location.hash = 'my'; return; }
   fsId = id; fsTab = cf.friends.includes(id) ? 'all' : 'rv'; location.hash = 'fshelf';
 }
+
+/* ---------- 작가 프로필 · 작가의 글 (55_authors.sql) ----------
+   소개는 위키백과에서 가져와요. 동명이인이 섞이지 않게, 문서에 이 작가의 책 제목이 나올 때만 보여 줘요.
+   글은 운영자가 본인 확인을 한 작가만 쓰고, 좋아요 · 답글은 로그인한 누구나 남겨요. */
+const auKey = s => String(s || '').replace(/\s/g, '').toLowerCase();
+const auTitle = t => unent(t || '').replace(/\s*[(\[].*$/, '').split(/\s*[:：]\s*|\s+-\s+/)[0].trim();   // 『아몬드(리커버)』와 『아몬드』는 같은 책
+let auFeed = { at: 0, list: null, off: false };
+const auWiki = new Map();
+function openAuthor(name){
+  if (!name || (view === 'author' && auKey(au.name) === auKey(name))) return;
+  au = { name, back: { view, current: view === 'result' ? current : null, isOwned, resFrom, au } };   // 작가 → 책 → 다른 작가로 이어져도 온 길 그대로 돌아가요
+  if (view === 'author') renderAuthor(); else location.hash = 'author';
+}
+$('auBack').addEventListener('click', () => {
+  const b = au.back || {};
+  if (b.view === 'result' && b.current){ resFrom = b.resFrom; resChild = 'author'; if (resFrom === 'author') au = b.au; openResult(b.current, b.isOwned); }   // 작가 → 다른 책을 보고 왔어도 처음 책으로
+  else if (b.view === 'author'){ au = b.au; renderAuthor(); }
+  else location.hash = b.view || 'home';
+});
+const auMention = (text, t) => {   // 두세 글자 제목(『흰』 『모순』)은 따옴표 안이나 줄 맨 앞에 있을 때만 믿어요
+  const n = s => s.replace(/[^0-9a-z가-힣]/gi, '').toLowerCase(), k = n(t); if (!k) return false;
+  if (k.length >= 4) return n(text).includes(k);
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return new RegExp(`(^|[《『〈「<"“‘'])[\\s*·-]*${e}\\s*([》』〉」>"”’'(,:–-]|$)`, 'm').test(text);
+};
+async function wikiAuthor(name, titles){
+  const api = q => fetch('https://ko.wikipedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const cand = [`${name} (작가)`, `${name} (소설가)`, `${name} (시인)`, name].join('|');
+  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent(cand));
+  const pages = (j.query?.pages || []).filter(p => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops)).sort((a, b) => /\)$/.test(b.title) - /\)$/.test(a.title));
+  for (const p of pages){
+    const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
+    if (!titles.some(t => auMention(full, t))) continue;
+    let bio = ''; for (const s of p.extract.replace(/\s+/g, ' ').match(/.+?(?:다\.|$)\s*/g) || []){ if (bio && (bio + s).length > 220) break; bio += s; }
+    return { bio: bio.trim(), img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null };
+  }
+  return null;
+}
+/* 작가 정보 표: 작가 본인(또는 운영자)이 적은 정보가 먼저, 없으면 위키데이터 */
+const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', ''], ['act', '활동', '예: 강연, 공연']];
+const AU_LINK = [['site', '홈페이지'], ['blog', '블로그'], ['insta', '인스타그램'], ['youtube', '유튜브'], ['tiktok', '틱톡']];
+async function wikiInfo(id){
+  const api = q => fetch('https://www.wikidata.org/w/api.php?origin=*&action=wbgetentities&format=json&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const c = (await api('props=claims&ids=' + encodeURIComponent(id))).entities?.[id]?.claims || {};
+  const all = p => { const l = (c[p] || []).filter(x => x.rank !== 'deprecated' && x.mainsnak?.datavalue), top = l.filter(x => x.rank === 'preferred'); return top.length ? top : l; };
+  const val = x => x.mainsnak.datavalue.value, year = x => +(x.qualifiers?.P585?.[0]?.datavalue?.value?.time || '').slice(1, 5) || 0;
+  const date = p => { const v = all(p)[0] && val(all(p)[0]), m = v?.time?.match(/^\+(\d{4})-(\d\d)-(\d\d)/); return !m || v.precision < 9 ? '' : v.precision >= 11 ? `${m[1]}.${m[2]}.${m[3]}.` : `${m[1]}년`; };
+  const award = all('P166').sort((a, b) => year(b) - year(a)).slice(0, 4), ent = { job: all('P106').slice(0, 3), born: all('P19').slice(0, 1), org: all('P463').slice(0, 3), edu: all('P69').slice(0, 3), award };
+  const ids = [...new Set(Object.values(ent).flat().map(x => val(x).id).filter(Boolean))];
+  const L = ids.length ? (await api('props=labels&languages=ko&ids=' + ids.join('|'))).entities || {} : {}, ko = x => L[val(x).id]?.labels?.ko?.value || '';   // 한국어 이름이 없는 항목은 빼요
+  const list = k => ent[k].map(ko).filter(Boolean).join(', '), one = (p, re) => all(p).map(val).find(v => typeof v === 'string' && re.test(v)) || '';
+  const dead = date('P570'), ig = one('P2003', /^[\w.]+$/), yt = one('P2397', /^[\w-]+$/), tt = one('P7085', /^[\w.]+$/);
+  const o = { job: list('job'), birth: [date('P569'), list('born')].filter(Boolean).join(' '), dead, org: list('org'), edu: list('edu'), award: award.map(x => ko(x) && `${year(x) ? year(x) + '년 ' : ''}${ko(x)}`).filter(Boolean).join(', '),
+    site: one('P856', /^https?:\/\//), insta: ig && 'https://www.instagram.com/' + ig, youtube: yt && 'https://www.youtube.com/channel/' + yt, tiktok: tt && 'https://www.tiktok.com/@' + tt };
+  return Object.values(o).some(Boolean) ? o : null;
+}
+function auFactsHTML(o){
+  const rows = AU_INFO.filter(([k]) => k !== 'job' && k !== 'alias').flatMap(([k, l]) => [[l, esc(o[k] || '')], ...(k === 'birth' ? [['사망', esc(o.dead || '')]] : [])]);
+  rows.push(['사이트', AU_LINK.filter(([k]) => /^https?:\/\//i.test(o[k] || '')).map(([k, l]) => `<a href="${esc(o[k])}" target="_blank" rel="noopener nofollow">${l}</a>`).join('')]);
+  return rows.filter(r => r[1]).map(([l, v]) => `<div${l === '사이트' ? ' class="lk"' : ''}><dt>${l}</dt><dd>${v}</dd></div>`).join('');
+}
+function auInfoSheet(){
+  const me = au, o = me.info?.info || {}, own = me.page?.author?.user_id === sbUser?.id, fld = (k, l, ph, t = 'text') => `<label class="fld"><span>${l}</span><input class="inp" type="${t}" name="${k}" maxlength="200" value="${esc(o[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  sheet(`<h3>${esc(me.name)} 작가 정보</h3><p style="margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.6">${own ? '적은 정보는 누구나 볼 수 있어요. 공개하고 싶은 것만 적어 주세요.' : '작가가 공식적으로 공개한 정보만 적어 주세요. 누구나 볼 수 있어요.'}</p>
+    <form id="auInfo" class="au-form">${AU_INFO.map(x => fld(...x)).join('')}<label class="fld"><span>소개</span><textarea class="inp" name="intro" maxlength="500">${esc(o.intro || '')}</textarea></label>
+    ${AU_LINK.map(([k, l]) => fld(k, l, 'https://', 'url')).join('')}
+    <div class="acts"><button type="button" class="sbtn ghostb" data-x>취소</button><button class="sbtn">저장하기</button></div></form>`, s => s.querySelector('#auInfo').addEventListener('submit', async e => {
+    e.preventDefault(); const btn = e.target.querySelector('.sbtn:not(.ghostb)'); btn.disabled = true;
+    const { data, error } = await sb.rpc('author_info_save', { p_name: me.name, p_info: Object.fromEntries(new FormData(e.target)) }); btn.disabled = false; if (error) return auErr(error);
+    me.info = data || null; closeSheet(true); if (au === me && view === 'author') drawAuthor(); toast('작가 정보를 저장했어요');
+  }));
+}
+async function authorBooks(name){
+  const key = getKey(); let docs = null;
+  if (key) docs = await fetch('https://dapi.kakao.com/v3/search/book?target=person&size=50&query=' + encodeURIComponent(name), { ...T(), headers: { Authorization: 'KakaoAK ' + key } }).then(r => r.ok ? r.json() : null).then(j => j?.documents, () => null);
+  else if (sb){ const { data } = await sb.rpc('author_books', { p_name: name }); docs = Array.isArray(data) ? data : null; }
+  const list = docs ? docs.map(kakaoDoc).filter(b => b.isbn) : await searchText(name);
+  const out = new Map(), by = b => (b.authors || []).some(a => auKey(a) === auKey(name));
+  for (const b of [...lib.filter(by), ...list.filter(by)]){ const k = auKey(auTitle(b.title)); if (k && !out.has(k)) out.set(k, b); }   // 같은 책의 여러 판은 하나로, 내 서재에 있는 판 먼저
+  return [...out.values()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+async function renderAuthor(){
+  const me = au;
+  drawAuthor(); if (me.ld) return; me.ld = true;
+  const page = async () => { if (!sb) return; const [{ data, error }, inf] = await Promise.all([sb.rpc('author_page', { p_name: me.name }), sb.rpc('author_info', { p_name: me.name })]); me.infoOk = !inf.error && inf.data !== undefined; me.info = inf.data?.info ? inf.data : null; if (!error && data?.posts){ me.page = data; if (data.author) await loadProfiles(sbUser ? [data.author.user_id] : []).catch(() => {}); } };
+  const books = async () => { me.books = await authorBooks(me.name).catch(() => null); if (!me.books){ me.books = []; me.err = true; } };
+  const seen = me.back?.current?.title;
+  await Promise.all([page().catch(() => {}).then(() => { if (au === me && view === 'author') drawAuthor(); }), books().then(() => { if (au === me && view === 'author') drawAuthor(); })]);
+  if (!auWiki.has(me.name)) try { auWiki.set(me.name, await wikiAuthor(me.name, [...new Set([seen, ...me.books.map(b => b.title)].map(auTitle).filter(Boolean))])); } catch {}   // 연결이 안 되면 소개 없이 보여요
+  me.wiki = auWiki.get(me.name) || null;
+  if (au === me && view === 'author') drawAuthor();
+}
+function drawAuthor(){
+  const { name, wiki: w, books, page } = au, a = page?.author, mine = !!a && a.user_id === sbUser?.id, [bg, ink] = avOf(name), typed = $('auText')?.value || '';
+  const img = a?.avatar ? avURL(a.avatar) : w?.img;
+  const tab = a ? au.tab || 'posts' : 'books';
+  const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
+  const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');
+  const pic = `<span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="${esc(name)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  $('auBody').innerHTML = `<div class="au-head"><h2>${esc(name)}${a ? '<span class="nbadge author">본인 확인된 작가</span>' : ''}</h2>${line ? `<p>${line}</p>` : ''}</div>
+    <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
+      ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
+      ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
+      ${wikiOn ? `<p class="rec-by">${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}에서 가져왔어요</p>` : ''}
+      ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
+    ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
+    ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}
+      <div class="au-posts">${page.posts.map(auPostHTML).join('') || `<div class="mk-empty">${mine ? '첫 글을 올려 보세요. 독자가 좋아요와 답글을 남길 수 있어요.' : '아직 올린 글이 없어요.'}</div>`}</div>`
+    : `${a ? '' : '<h2 class="au-h">쓴 책</h2>'}${!books ? '<div class="mk-empty">책을 찾는 중…</div>' : books.length ? `<div class="lib-grid">${books.map((b, i) => `<button type="button" class="bk" data-aub="${i}">${cover(b, findBook(b.isbn) ? '내 서재' : '')}<span class="t">${esc(auTitle(b.title))}</span><span class="s">${esc(String(b.date || '').slice(0, 4))}</span></button>`).join('')}</div>`
+      : `<div class="mk-empty">${au.err ? '책을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.' : '이 작가의 다른 책을 찾지 못했어요.'}</div>`}`}
+    ${page && !a ? (page.mine?.status === 'wait' ? '<p class="au-claim">작가 확인을 기다리고 있어요. 운영자가 확인하면 글을 쓸 수 있어요.</p>' : page.mine?.status === 'ok' ? '' : '<button type="button" class="fl-link au-claim" data-auclaim>이 작가 본인이에요 · <b>글쓰기 신청하기</b></button>') : ''}`;
+  if (typed && $('auText')) $('auText').value = typed;
+}
+function auPostHTML(p){
+  const nm = p.author || p.nick || '회원', [bg, ink] = avOf(p.author || p.user_id), my = p.user_id === sbUser?.id, R = auRep[p.id];
+  return `<article class="au-post" data-aup="${esc(p.id)}"><span class="av3" style="background:${bg};color:${ink}">${esc(nm.slice(0, 1))}${p.avatar ? `<img src="${esc(avURL(p.avatar))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+    <div class="au-tx"><div class="au-by">${p.author ? `<button type="button" data-author="${esc(p.author)}"><b>${esc(nm)}</b><span class="nbadge author">작가</span></button>` : `<b>${esc(nm)}</b>`}<small>${shortDate(p.at)}</small></div>
+      <p>${esc(p.body)}</p>${p.hidden ? '<small class="au-hid">운영자가 숨긴 글이라 다른 사람에게는 보이지 않아요</small>' : ''}
+      <div class="au-acts"><button type="button" class="rv-act" data-aulike aria-label="좋아요 ${p.likes}개" aria-pressed="${!!p.liked}">${HEART(17)}${p.likes}</button>${p.parent ? '' : `<button type="button" class="rv-act" data-aurep aria-label="답글 ${p.replies}개" aria-expanded="${!!R}">${CMT}${p.replies}</button>`}<span style="flex:1"></span>
+        ${my || (p.parent && auOwner(p.parent) === sbUser?.id && sbUser) ? '<button type="button" class="rv-act" data-audel>지우기</button>' : ''}${my ? '' : '<button type="button" class="rv-act" data-aumod>신고</button>'}</div>
+      ${R ? `<div class="au-reps">${R.list ? R.list.map(auPostHTML).join('') : '<small>불러오는 중…</small>'}${R.list ? `<form class="inrow" data-aurf><input class="inp" maxlength="500" placeholder="답글 남기기" aria-label="답글" autocomplete="off"><button class="sbtn">등록</button></form>` : ''}</div>` : ''}</div></article>`;
+}
+const auRep = {};   // 펼친 답글: 글 id → { list }
+const auAll = () => [...(au.page?.posts || []), ...(auFeed.list || []), ...Object.values(auRep).flatMap(r => r.list || [])];
+const auOwner = id => auAll().find(p => p.id === id)?.user_id;
+const auRedraw = () => { if (view === 'author') drawAuthor(); else if (view === 'reviews' && rvTab === 'author') drawAuthorFeed(); };
+function auBlocked(uid){   // 차단한 사람의 글 · 답글을 바로 치워요
+  const cut = l => l.filter(p => p.user_id !== uid);
+  if (au.page){ au.page.posts = cut(au.page.posts); if (au.page.author?.user_id === uid) au.page.author = null; }
+  if (auFeed.list) auFeed.list = cut(auFeed.list); for (const r of Object.values(auRep)) if (r.list) r.list = cut(r.list);
+  auRedraw();
+}
+const auErr = e => toast(String(e?.message || '저장하지 못했어요. 잠시 뒤에 다시 해 주세요').replace(/^.*?: /, ''));
+function renderAuthorFeed(){
+  drawAuthorFeed();
+  if (!sb || Date.now() - auFeed.at < 30e3) return; auFeed.at = Date.now();
+  sb.rpc('author_feed').then(({ data, error }) => { auFeed.off = !!error || !Array.isArray(data); auFeed.list = Array.isArray(data) ? data : []; if (view === 'reviews' && rvTab === 'author') drawAuthorFeed(); }, () => { auFeed.off = true; auFeed.list ||= []; auRedraw(); });
+}
+function drawAuthorFeed(){
+  const L = auFeed.list;
+  $('rvFeed').innerHTML = !L && sb ? '<div class="rv-empty">불러오는 중…</div>' : L?.length ? `<div class="au-posts au-feed">${L.map(auPostHTML).join('')}</div>`
+    : `<div class="rv-empty">${auFeed.off ? '작가의 글을 불러오지 못했어요.<br><small>잠시 뒤에 다시 열어 주세요.</small>' : '아직 작가가 올린 글이 없어요.<br><small>작가라면 책 정보에서 내 이름을 눌러 글쓰기를 신청해 보세요.</small>'}</div>`;
+}
+async function auClick(e){
+  const pa = e.target.closest('[data-author]'); if (pa) return openAuthor(pa.dataset.author);
+  const el = e.target.closest('[data-aup]'), p = el && auAll().find(x => x.id === el.dataset.aup); if (!p) return;
+  if (e.target.closest('[data-aulike]')){
+    if (!sbUser) return askLogin('좋아요를 누르려면');
+    const on = !p.liked, set = v => auAll().filter(x => x.id === p.id).forEach(x => { if (!!x.liked !== v){ x.liked = v; x.likes = Math.max(0, x.likes + (v ? 1 : -1)); } });
+    set(on); auRedraw(); const { error } = await sb.rpc('author_like', { p_id: p.id, p_on: on }); if (error){ set(!on); auRedraw(); auErr(error); }
+  } else if (e.target.closest('[data-aurep]')){
+    if (auRep[p.id]){ delete auRep[p.id]; return auRedraw(); }
+    const R = auRep[p.id] = { list: null }; auRedraw();
+    const { data, error } = await sb.rpc('author_replies', { p_post: p.id }); if (error){ delete auRep[p.id]; auErr(error); } else R.list = data || []; auRedraw();
+  } else if (e.target.closest('[data-audel]')){
+    if (!confirm(p.parent ? '이 답글을 지울까요?' : '이 글을 지울까요? 달린 답글도 함께 지워져요')) return;
+    const { error } = await sb.rpc('author_delete', { p_id: p.id }); if (error) return auErr(error);
+    if (p.parent) auAll().filter(x => x.id === p.parent).forEach(x => { x.replies = Math.max(0, x.replies - 1); });
+    if (au.page) au.page.posts = au.page.posts.filter(x => x.id !== p.id); if (auFeed.list) auFeed.list = auFeed.list.filter(x => x.id !== p.id);
+    for (const r of Object.values(auRep)) if (r.list) r.list = r.list.filter(x => x.id !== p.id); delete auRep[p.id]; auRedraw(); toast('지웠어요');
+  } else if (e.target.closest('[data-aumod]')) modSheet({ kind: 'author', ref: p.id, user: p.user_id, nick: p.author || p.nick, snap: p.body });
+}
+async function auSubmit(e){
+  const f = e.target, w = f.id === 'auForm', r = f.closest('[data-aurf]'); if (!w && !r) return; e.preventDefault();
+  if (!sbUser) return askLogin('답글을 남기려면');
+  const inp = f.querySelector('textarea,input'), body = inp.value.trim(), par = w ? null : f.closest('[data-aup]').dataset.aup; if (!body) return inp.focus();
+  const btn = f.querySelector('button'); if (btn.disabled) return; btn.disabled = true;
+  const { data, error } = await sb.rpc('author_write', { p_body: body, p_parent: par }); btn.disabled = false; if (error || !data) return auErr(error);
+  inp.value = '';
+  if (w){ au.page.posts.unshift(data); auFeed.at = 0; toast('글을 올렸어요'); }
+  else { (auRep[par] ||= { list: [] }).list.push(data); auAll().filter(x => x.id === par).forEach(x => { x.replies++; }); }
+  auRedraw();
+}
+for (const id of ['auBody', 'rvFeed']){ $(id).addEventListener('click', auClick); $(id).addEventListener('submit', auSubmit); }
+$('auBody').addEventListener('click', e => {
+  const t = e.target.closest('[data-autab]'); if (t){ au.tab = t.dataset.autab; return drawAuthor(); }
+  const b = au.books?.[+e.target.closest('[data-aub]')?.dataset.aub];
+  if (b){ const own = findBook(b.isbn); resChild = ''; return openResult(own || { ...b, status: 'want', progress: 0, shelf: store.get('lastShelf', '') }, !!own); }
+  if (e.target.closest('[data-auinfo]')) return auInfoSheet();
+  if (!e.target.closest('[data-auclaim]')) return;
+  if (!sbUser) return askLogin('작가로 글을 쓰려면');
+  sheet(`<h3>${esc(au.name)} 작가 본인인가요?</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px;line-height:1.6">운영자가 본인인지 확인한 뒤에 글을 쓸 수 있어요. 확인할 수 있는 내용을 적어 주세요.</p>
+    <form id="auApply"><textarea class="inp" maxlength="300" required minlength="5" placeholder="예: 공식 인스타그램 주소, 출판사 이름과 담당자" aria-label="본인 확인 내용" style="font-family:inherit;font-size:15px;min-height:96px"></textarea>
+    <p class="gsub" style="margin:8px 0 0">적은 내용은 운영자만 보고, 다른 사람에게는 보이지 않아요.</p>
+    <div class="acts"><button type="button" class="sbtn ghostb" data-x>취소</button><button class="sbtn">글쓰기 신청하기</button></div></form>`, s => s.querySelector('#auApply').addEventListener('submit', async ev => {
+    ev.preventDefault(); const btn = ev.target.querySelector('.sbtn:not(.ghostb)'), name = au.name; btn.disabled = true;
+    const { error } = await sb.rpc('author_apply', { p_name: name, p_proof: ev.target.querySelector('textarea').value.trim() }); btn.disabled = false; if (error) return auErr(error);
+    if (au.page) au.page.mine = { name, status: 'wait' }; closeSheet(true); drawAuthor(); toast('신청했어요. 운영자가 확인할게요');
+  }));
+});
+/* 작가 본인 확인: 운영자 전용 (크리에이터 관리 화면) */
+let auAdm = null;
+async function loadAuAdmin(){ const { data, error } = await sb.rpc('author_admin_list'); auAdm = error || !Array.isArray(data) ? [] : data; if (view === 'creatoradmin') drawCreatorAdmin(); }
+const auAdmHTML = () => `<h3>작가 본인 확인</h3><p class="gm-note">공식 계정이나 출판사로 본인인지 직접 확인한 뒤에 승인해 주세요. 승인하면 작가 배지가 붙고 글을 쓸 수 있어요.</p>${!auAdm ? '<small>불러오는 중…</small>'
+  : auAdm.map(a => `<div class="gm-rep"><b>${esc(a.name)} · ${a.status === 'ok' ? '확인됨' : '기다리는 중'}</b><small>회원 ${esc(a.nick || '회원')} · ${new Date(a.at).toLocaleString('ko-KR')}</small><q>${esc(a.proof)}</q>
+    <div class="acts">${a.status === 'ok' ? '' : `<button type="button" class="sbtn" data-aud="1" data-uid="${esc(a.user_id)}">승인하기</button>`}<button type="button" class="sbtn ghostb" data-aud="0" data-uid="${esc(a.user_id)}">${a.status === 'ok' ? '확인 풀기' : '거절하기'}</button></div></div>`).join('') || '<small>신청이 없어요.</small>'}`;
 
 /* 친구 서재 · 대출 요청 → 프로필 (꽂은 책 · 쓴 독후감) */
 async function renderFShelf(){
@@ -6935,7 +7137,7 @@ $('gadminBody').addEventListener('click', async e => {
 
 /* 신고 처리: 운영자 전용 (크리에이터 관리 화면 맨 위) */
 let repAdm = { list: null, st: 'open' };
-const REP_KIND = { review: '독후감', comment: '댓글', listing: '중고 글', user: '회원' };
+const REP_KIND = { review: '독후감', comment: '댓글', author: '작가 글', listing: '중고 글', user: '회원' };
 async function loadReports(){ const { data, error } = await sb.rpc('reports_admin_list', { p_status: repAdm.st }); repAdm.list = error ? [] : (data || []); if (view === 'creatoradmin') drawCreatorAdmin(); }
 function repAdmHTML(){
   const L = repAdm.list, why = Object.fromEntries(REPORT_WHY);
@@ -6961,7 +7163,7 @@ async function renderCreatorAdmin(){
   creatorAdmin.users = data || [];
   creatorAdmin.history = hist.error ? [] : (hist.data || []);
   drawCreatorAdmin();
-  loadReports().catch(() => {});
+  loadReports().catch(() => {}); loadAuAdmin().catch(() => {});
   const [{data:settings}, {data:creators}] = await Promise.all([sb.rpc('creator_program_admin_get'), sb.rpc('creator_admin_list',{p_query:''})]);
   creatorAdmin.settings = settings || {invite_books_required:3,sponsor_points:300}; creatorAdmin.creators = creators || [];
   drawCreatorAdmin();
@@ -6971,6 +7173,7 @@ function drawCreatorAdmin(){
   const u=creatorAdmin.selected;
   box.innerHTML = `
     <div class="gm-card" id="repAdmin">${repAdmHTML()}</div>
+    <div class="gm-card" id="auAdmin">${auAdmHTML()}</div>
     <div class="gm-card">
       <h3>크리에이터 프로그램 기준</h3>
       <label class="fld"><span>초대 인정 기준 (가입자가 등록할 책 수)</span><input class="inp" id="creatorInviteBooks" type="number" min="1" max="100" value="${creatorAdmin.settings?.invite_books_required ?? 3}"></label>
@@ -7034,6 +7237,7 @@ $('creatorAdminBody').addEventListener('submit',async e=>{
   creatorAdmin.users=data||[]; drawCreatorAdmin();
 });
 $('creatorAdminBody').addEventListener('click',async e=>{
+  const ad=e.target.closest('[data-aud]'); if(ad){ const on=ad.dataset.aud==='1'; if(!confirm(on?'작가 본인이 맞는지 확인했나요? 승인하면 바로 글을 쓸 수 있어요':'거절하거나 확인을 풀까요? 쓴 글은 보이지 않게 돼요'))return; ad.disabled=true; const {error}=await sb.rpc('author_decide',{p_user:ad.dataset.uid,p_ok:on}); if(error){ ad.disabled=false; return toast(error.message.replace(/^.*?: /,'')); } toast(on?'작가로 확인했어요':'처리했어요'); return loadAuAdmin(); }
   const rs=e.target.closest('[data-repst]'); if(rs){ repAdm.st=rs.dataset.repst; repAdm.list=null; drawCreatorAdmin(); return loadReports(); }
   const rd=e.target.closest('[data-repd]'); if(rd){ rd.disabled=true; const {error}=await sb.rpc('report_decide',{p_id:rd.dataset.rid,p_action:rd.dataset.repd}); if(error){ rd.disabled=false; return toast('처리하지 못했어요: '+error.message); } toast(rd.dataset.repd==='hide'?'숨겼어요':rd.dataset.repd==='unhide'?'숨김을 풀었어요':'문제없음으로 닫았어요'); return loadReports(); }
   if(e.target.closest('#reviewRwSave')){ const pts=Math.round(Number($('reviewRwPoints').value)),ch=Math.round(Number($('reviewRwChars').value)); if(!(pts>=0&&pts<=100000))return toast('포인트는 0~100,000P로 입력해 주세요'); if(!(ch>=50&&ch<=5000))return toast('최소 글자 수는 50~5,000자로 입력해 주세요'); if(!confirm(`공개 독후감 보상을 책 한 권당 ${ptN(pts)} · ${ch}자 이상으로 바꿀까요?`))return; const {data,error}=await sb.rpc('review_reward_admin_set',{p_points:pts,p_min_chars:ch}); if(error)return toast('저장하지 못했어요: '+error.message); creatorAdmin.settings=data; RV_RW={points:pts,min_chars:ch}; drawCreatorAdmin(); toast(`독후감 보상을 책 한 권당 ${ptN(pts)}로 바꿨어요`); return; }
