@@ -4760,8 +4760,16 @@ async function loadPopular(){
     store.set('popCache2', pop);
   })().catch(e => console.warn('인기 도서', e.message)).finally(() => { popLoading = null; if (view === 'home') drawPopular(); });
 }
+/* 홈 추천 · 인기 책: 서버가 매일 미리 준비한 예스24 작은 표지(54_warm_book_art)를 받아 와서, 새로 생기면 한 번 다시 그려요 */
+const homeArtAsked = new Set();
+function homeArt(books, redraw){
+  const need = books.map(b => b.isbn).filter(i => /^97[89]\d{10}$/.test(i || '') && !ART[i] && !homeArtAsked.has(i)); if (!need.length) return;
+  need.forEach(i => homeArtAsked.add(i));
+  loadArt(need).then(() => { if (need.some(i => ART[i]?.f) && view === 'home') redraw(); }).catch(() => {});
+}
 function drawPopular(){
   const lists = pop.lists || {}, cats = POP_CATS.filter(([k]) => lists[k]?.length);
+  homeArt(Object.values(lists).flat(), drawPopular);
   $('popSec').classList.toggle('hide', !cats.length); if (!cats.length) return;
   if (!lists[popCat]?.length) popCat = cats[0][0];
   $('popAt').textContent = pop.at ? `${mdShort(pop.at)} 기준` : '';
@@ -4799,6 +4807,7 @@ async function loadSaseo(){
 }
 function drawSaseo(){
   const lists = saseo.lists || {}, cats = SASEO_CATS.filter(([k]) => lists[k]?.length);
+  homeArt(Object.values(lists).flat(), drawSaseo);
   $('saseoSec').classList.toggle('hide', !cats.length); if (!cats.length) return;
   const ym = cats.map(([k]) => lists[k][0]?.ym).find(Boolean); $('saseoAt').textContent = ym ? `${ym} 추천` : '';
   $('saseoRows').innerHTML = cats.map(([k, l]) => `<div class="sas-cat"><h3>${l}<small>${lists[k].length}권</small></h3>
