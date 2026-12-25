@@ -71,6 +71,10 @@ html.t-paper .au-info dt{color:var(--mute)}
 html.t-paper .au-info .lk a{color:var(--acc)}
 html.t-paper .au-none{color:var(--mute)}
 html.t-paper .au-card .rec-by a{color:inherit}
+html.t-paper .au-aw{border-top:1px solid var(--line)}
+html.t-paper .au-aw h3 b{color:var(--mute)}
+html.t-paper .au-aw ol{border-left:2px solid var(--line)}
+html.t-paper .au-aw li span{color:var(--mute)}
 html.t-paper .au-phbtn small{color:var(--mute)}
 html.t-paper .au-head p{color:var(--mute)}
 html.t-paper .au-osub{color:var(--mute)}
@@ -1191,6 +1195,10 @@ html.t-forest .au-info dt{color:var(--mute)}
 html.t-forest .au-info .lk a{color:var(--acc)}
 html.t-forest .au-none{color:var(--mute)}
 html.t-forest .au-card .rec-by a{color:inherit}
+html.t-forest .au-aw{border-top:1px solid var(--line)}
+html.t-forest .au-aw h3 b{color:var(--mute)}
+html.t-forest .au-aw ol{border-left:2px solid var(--line)}
+html.t-forest .au-aw li span{color:var(--mute)}
 html.t-forest .au-phbtn small{color:var(--mute)}
 html.t-forest .au-head p{color:var(--mute)}
 html.t-forest .au-osub{color:var(--mute)}
@@ -2311,6 +2319,10 @@ html.t-blossom .au-info dt{color:var(--mute)}
 html.t-blossom .au-info .lk a{color:var(--acc)}
 html.t-blossom .au-none{color:var(--mute)}
 html.t-blossom .au-card .rec-by a{color:inherit}
+html.t-blossom .au-aw{border-top:1px solid var(--line)}
+html.t-blossom .au-aw h3 b{color:var(--mute)}
+html.t-blossom .au-aw ol{border-left:2px solid var(--line)}
+html.t-blossom .au-aw li span{color:var(--mute)}
 html.t-blossom .au-phbtn small{color:var(--mute)}
 html.t-blossom .au-head p{color:var(--mute)}
 html.t-blossom .au-osub{color:var(--mute)}
@@ -3432,6 +3444,10 @@ html.dark.t-night .au-info dt{color:var(--mute)}
 html.dark.t-night .au-info .lk a{color:var(--acc)}
 html.dark.t-night .au-none{color:var(--mute)}
 html.dark.t-night .au-card .rec-by a{color:inherit}
+html.dark.t-night .au-aw{border-top:1px solid var(--line)}
+html.dark.t-night .au-aw h3 b{color:var(--mute)}
+html.dark.t-night .au-aw ol{border-left:2px solid var(--line)}
+html.dark.t-night .au-aw li span{color:var(--mute)}
 html.dark.t-night .au-phbtn small{color:var(--mute)}
 html.dark.t-night .au-head p{color:var(--mute)}
 html.dark.t-night .au-osub{color:var(--mute)}

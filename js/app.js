@@ -3970,7 +3970,7 @@ async function wikiAuthor(name, titles){
   return null;
 }
 /* 작가 정보 표: 작가 본인(또는 운영자)이 적은 정보가 먼저, 없으면 위키데이터 */
-const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', ''], ['act', '활동', '예: 강연, 공연']];
+const AU_INFO = [['job', '직업', '예: 소설가'], ['alias', '다른 이름', '예: 필명, 영문 이름'], ['birth', '출생', '예: 1990.03.01. 서울'], ['field', '분야', '예: 청소년 소설'], ['org', '소속', ''], ['edu', '학력', ''], ['debut', '데뷔', '예: 2020년 소설 『제목』'], ['award', '수상', '예: 2026 제25회 유관순횃불상, 2024 용인시장 표창'], ['act', '활동', '예: 강연, 공연']];
 const AU_LINK = [['site', '홈페이지'], ['blog', '블로그'], ['insta', '인스타그램'], ['youtube', '유튜브'], ['tiktok', '틱톡']];
 async function wikiInfo(id){
   const api = q => fetch('https://www.wikidata.org/w/api.php?origin=*&action=wbgetentities&format=json&' + q, T()).then(r => r.ok ? r.json() : Promise.reject(r.status));
@@ -3987,8 +3987,14 @@ async function wikiInfo(id){
     site: one('P856', /^https?:\/\//), insta: ig && 'https://www.instagram.com/' + ig, youtube: yt && 'https://www.youtube.com/channel/' + yt, tiktok: tt && 'https://www.tiktok.com/@' + tt };
   return Object.values(o).some(Boolean) ? o : null;
 }
+/* 수상: 「2024 용인시장표창, 2026년 제25회 유관순횃불상」처럼 쉼표로 이어 적은 걸 연도별 한 줄씩, 최근 것부터 (사진 옆 좁은 칸이 아니라 카드 너비 전체로) */
+function auAwardHTML(t){
+  const l = String(t || '').split(/\s*[,，;；\n]\s*/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^((?:19|20)\d{2})\s*년?\s*[.)·-]?\s*(.+)$/); return m ? { y: m[1], n: m[2] } : { y: '', n: x }; })
+    .sort((a, b) => (b.y || '0').localeCompare(a.y || '0'));
+  return l.length ? `<div class="au-aw"><h3>수상 <b>${l.length}</b></h3><ol>${l.map(a => `<li><span>${esc(a.y)}</span>${esc(a.n)}</li>`).join('')}</ol></div>` : '';
+}
 function auFactsHTML(o){
-  const rows = AU_INFO.filter(([k]) => k !== 'job' && k !== 'alias').flatMap(([k, l]) => [[l, esc(o[k] || '')], ...(k === 'birth' ? [['사망', esc(o.dead || '')]] : [])]);
+  const rows = AU_INFO.filter(([k]) => k !== 'job' && k !== 'alias' && k !== 'award').flatMap(([k, l]) => [[l, esc(o[k] || '')], ...(k === 'birth' ? [['사망', esc(o.dead || '')]] : [])]);
   rows.push(['사이트', AU_LINK.filter(([k]) => /^https?:\/\//i.test(o[k] || '')).map(([k, l]) => `<a href="${esc(o[k])}" target="_blank" rel="noopener nofollow">${l}</a>`).join('')]);
   return rows.filter(r => r[1]).map(([l, v]) => `<div${l === '사이트' ? ' class="lk"' : ''}><dt>${l}</dt><dd>${v}</dd></div>`).join('');
 }
@@ -4057,14 +4063,14 @@ function drawAuthor(){
   const { name, wiki: w, books, page } = au, a = page?.author, mine = !!a && a.user_id === sbUser?.id, [bg, ink] = avOf(name), typed = $('auText')?.value || '';
   const img = au.info?.info?.photo ? avURL(au.info.info.photo) : a?.avatar ? avURL(a.avatar) : w?.img;   // 작가 정보에 올린 사진 → 작가 프로필 사진 → 위키백과
   const tab = a ? au.tab || 'posts' : 'books';
-  const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
+  const I = au.info, o = I?.info || w?.info || {}, aw = auAwardHTML(o.award), facts = auFactsHTML(o), has = facts || aw, intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && has) || (!intro && w?.bio);
   const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');
   const pic = `<span class="au-pic" style="background:${bg};color:${ink}">${esc(name.slice(0, 1))}${img ? `<img src="${esc(img)}" alt="${esc(name)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
   $('auBody').innerHTML = `<div class="au-head"><h2>${esc(name)}${a ? '<span class="nbadge author">본인 확인된 작가</span>' : ''}</h2>${line ? `<p>${line}</p>` : ''}</div>
-    <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>
+    <div class="desc-box au-card"><div class="au-info">${facts ? `<dl>${facts}</dl>` : bio ? `<p class="au-intro">${esc(bio)}</p>` : `<p class="au-none">${!au.page && !books ? '불러오는 중…' : aw ? '' : '아직 알려진 정보가 없어요'}</p>`}${pic}</div>${aw}
       ${facts && bio ? `<p class="au-intro">${esc(bio)}</p>` : ''}
       ${I ? `<p class="rec-by">${I.self ? '작가가 직접 관리하는 정보예요' : '꽂다 운영자가 정리한 정보예요'} · ${isoDate(new Date(I.at)).replaceAll('-', '.')}.</p>` : ''}
-      ${wikiOn || (!I && facts && (w?.src === 'wikidata' || w?.src === 'nlk')) ? `<p class="rec-by">${w.src === 'enwiki' ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">영어 위키백과</a>(CC BY-SA 4.0)를 우리말로 ` : w.src === 'nlk' ?`<a href="${esc(w.url)}" target="_blank" rel="noopener">국립중앙도서관 저자정보</a>` : w.src === 'wikidata' ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키데이터</a>(CC0)` :`${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && facts ? ' · 위키데이터' : ''}`}${w.src === 'enwiki' ? '옮겼어요' : '에서 가져왔어요'}</p>` : ''}
+      ${wikiOn || (!I && has && (w?.src === 'wikidata' || w?.src === 'nlk')) ? `<p class="rec-by">${w.src === 'enwiki' ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">영어 위키백과</a>(CC BY-SA 4.0)를 우리말로 ` : w.src === 'nlk' ?`<a href="${esc(w.url)}" target="_blank" rel="noopener">국립중앙도서관 저자정보</a>` : w.src === 'wikidata' ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키데이터</a>(CC0)` :`${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'} (CC BY-SA 4.0)${!I && has ? ' · 위키데이터' : ''}`}${w.src === 'enwiki' ? '옮겼어요' : '에서 가져왔어요'}</p>` : ''}
       ${au.infoOk && sbUser && (mine || isOff(sbUser.id)) ? `<button type="button" class="sbtn ghostb" data-auinfo>${I ? '작가 정보 고치기' : '작가 정보 적기'}</button>` : ''}</div>
     ${a ? `<div class="seg au-seg" role="radiogroup" aria-label="작가 보기"><button type="button" role="radio" data-autab="posts" aria-checked="${tab === 'posts'}">작가의 글</button><button type="button" role="radio" data-autab="books" aria-checked="${tab === 'books'}">쓴 책</button></div>` : ''}
     ${tab === 'posts' ?`${mine ? `<form class="au-write" id="auForm"><textarea class="inp" id="auText" maxlength="500" placeholder="독자에게 하고 싶은 말을 적어 보세요" aria-label="글 내용"></textarea><button class="sbtn">글 올리기</button></form>` : ''}

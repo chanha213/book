@@ -25,7 +25,8 @@ describe('작가', () => {
     const E = H.env(), p = await open(E, { user: 'u-me', nick: '책벌레' }); await wiki(p, '작품\n《소년이 온다》\n《채식주의자》'); await wikidata(p);
     await card(p); await shot(p, 'card'); await p.click('.sheet [data-qa="info"]'); await p.waitForTimeout(400); await shot(p, 'info');
     await p.click('#res [data-author]'); await p.waitForSelector('.au-info dl'); await shot(p, 'author');
-    assert.match(await text(p, '.au-info dl'), /출생 1970\.11\.27\. 광주광역시.*학력 연세대학교.*수상 2024년 노벨 문학상 사이트 인스타그램$/, '한국어 이름이 없는 상과 이상한 주소는 빼요');
+    assert.match(await text(p, '.au-info dl'), /출생 1970\.11\.27\. 광주광역시.*학력 연세대학교 사이트 인스타그램$/, '이상한 주소는 빼요');
+    assert.deepEqual(await p.locator('.au-aw li').allInnerTexts(), ['2024\n노벨 문학상'], '수상은 연도별 한 줄씩, 한국어 이름이 없는 상은 빼요');
     assert.equal(await text(p, '.au-head p'), '소설가');
     assert.deepEqual(await p.locator('#auBody .bk .t').allInnerTexts(), ['채식주의자', '소년이 온다'], '여러 판은 한 권으로, 다른 저자의 책은 빼요');
     assert.match(await text(p, '.au-card'), /대한민국의 소설가.*위키백과/);
