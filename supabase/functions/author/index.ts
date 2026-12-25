@@ -3,6 +3,7 @@
 // 동명이인을 피하려고, 글 안에 이 작가의 책 제목(titles)이 나오는 문서만 써요. 위키백과 글은 CC BY-SA 4.0이라 출처를 앱이 표시해요.
 // GET ?name=한강&titles=소년이 온다|채식주의자
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import Anthropic from 'npm:@anthropic-ai/sdk';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
@@ -68,6 +69,8 @@ async function wikiAuthor(name: string, titles: string[], loose = true){
     if (!WRITER.test(String(p.extract).slice(0, 200)) || !(await human(p))) continue;
     return pack(p);
   }
+  // 한국어 위키백과에 없는 외국 작가: 영어 위키백과에서 찾아 소개를 한국어로 옮겨 저장해요
+  const en = await enAuthor(name, titles).catch(() => null); if (en) return en;
   // 한국어 위키백과 글이 없는 작가(외국 작가 · 새로 나온 작가): 위키데이터에서 한국어 이름이 정확히 같고, 설명이 글 쓰는 사람인 항목
   const wd = await get('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=ko&uselang=ko&type=item&limit=5&search=' + encodeURIComponent(name)).catch(() => null);
   for (const e of wd?.search || []){
@@ -75,6 +78,38 @@ async function wikiAuthor(name: string, titles: string[], loose = true){
     if (!WRITER.test(String(e.description || '')) && !/(writer|author|novelist|poet|essayist|marketer|journalist)/i.test(String(e.description || ''))) continue;
     const info = await wikiInfo(e.id).catch(() => null); if (!info) continue;
     return { bio: '', img: '', url: 'https://www.wikidata.org/wiki/' + e.id, info, src: 'wikidata' };
+  }
+  return null;
+}
+// ---------- 영어 위키백과 + 번역 (Claude) ----------
+// 1) 한국어 이름 · 번역서 제목 → 원래 이름 · 원서 제목  2) 영어 문서가 그 사람인지 확인(사람 · 원서 제목이 글에 나오거나 첫 줄이 글 쓰는 사람)  3) 소개 첫머리를 한국어로
+let ai: Anthropic | null = null;
+async function claude(system: string, user: string, max = 600){
+  if (!ai){ const { data: k } = await db.rpc('anthropic_key'); if (!k) throw new Error('no ai key'); ai = new Anthropic({ apiKey: k }); }
+  const r = await ai.messages.create({ model: 'claude-sonnet-5-6', max_tokens: max, system, messages: [{ role: 'user', content: user }] });
+  return r.content.map((b: any) => b.type === 'text' ? b.text : '').join('').trim();
+}
+const jsonOf = (t: string) => { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; } };
+async function enAuthor(name: string, titles: string[]){
+  const who = jsonOf(await claude('You identify authors of books published in Korean translation. Answer only with JSON: {"name": "<original name in Latin script as used on English Wikipedia, or empty if unsure>", "titles": ["<original-language titles of the listed books you are confident about>"]}. If the author is Korean (originally writes in Korean), return an empty name. Never guess.',
+    `Author as written in Korean: ${name}\nKorean titles of their books: ${titles.slice(0, 12).join(' / ')}`, 300));
+  const en = String(who?.name || '').trim(); if (!en || /[가-힣]/.test(en)) return null;
+  const orig: string[] = (Array.isArray(who?.titles) ? who.titles : []).map(String).filter((t: string) => t.length >= 3).slice(0, 12);
+  const api = (q: string) => get('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&' + q);
+  const j = await api('redirects=1&prop=extracts|pageimages|pageprops|info&exintro=1&explaintext=1&piprop=thumbnail&pithumbsize=240&inprop=url&ppprop=disambiguation|wikibase_item&titles=' + encodeURIComponent([en, `${en} (author)`, `${en} (writer)`].join('|')));
+  const pages = (j.query?.pages || []).filter((p: any) => !p.missing && p.extract && !(p.pageprops && 'disambiguation' in p.pageprops));
+  const WRITER_EN = /\b(author|writer|novelist|poet|essayist|philosopher|journalist|playwright|historian|scientist|entrepreneur|marketer|economist|psychologist|illustrator|columnist|scholar|professor|speaker|biographer|theologian)\b/i;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const p of pages){
+    if (!(await human(p))) continue;
+    const full = orig.length ? (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '' : '';
+    const hit = orig.some(t => norm(t).length >= 4 && norm(full).includes(norm(t)));
+    if (!hit && !WRITER_EN.test(String(p.extract).slice(0, 300))) continue;
+    const intro = String(p.extract).replace(/\s+/g, ' ').split(/(?<=\.)\s+/).slice(0, 4).join(' ').slice(0, 900);
+    const bio = (await claude('Translate this English Wikipedia introduction about an author into natural Korean (해라체 encyclopedic style like Korean Wikipedia, e.g. "~이다."). Write person and book names the way Korean publishers do, using the given Korean name. Keep it to 2–3 sentences, under 220 Korean characters. Output only the translation.',
+      `Korean name: ${name}\nKorean book titles: ${titles.slice(0, 8).join(' / ')}\n\n${intro}`, 500)).replace(/\s+/g, ' ').trim();
+    if (!bio) continue;
+    return { bio, img: p.thumbnail?.source || '', url: p.fullurl || '', info: p.pageprops?.wikibase_item ? await wikiInfo(p.pageprops.wikibase_item).catch(() => null) : null, src: 'enwiki', en: p.title };
   }
   return null;
 }
