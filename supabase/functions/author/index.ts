@@ -7,7 +7,8 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
-const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+// 폰이 답을 따로 저장해 두지 않게 해요 (소개는 서버의 author_wiki에 저장돼 있어서 빨라요). 예전처럼 1시간 저장하면 「정보 없음」이 채운 뒤에도 남았어요
+const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
 const UA = { 'User-Agent': 'kkotda/1.0 (https://kkotda.cloud; book app author pages)', 'Api-User-Agent': 'kkotda/1.0 (https://kkotda.cloud)' };
 const get = (u: string) => fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)));
 const key = (s: string) => String(s || '').replace(/\s/g, '').toLowerCase();

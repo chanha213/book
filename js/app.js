@@ -4047,7 +4047,7 @@ async function renderAuthor(){
     // 이름이 같은 작가를 나누는 기준: 누른 책 + 내 서재에 있는 이 작가의 책
     const mineT = [...new Set([seen, ...lib.filter(b => (b.authors || []).some(a => auKey(a) === auKey(me.name))).map(b => b.title)].map(auTitle).filter(Boolean))].slice(0, 10);
     let got;
-    try { const r = await fetch(`${SB_URL}/functions/v1/author?name=${encodeURIComponent(me.name)}&titles=${encodeURIComponent(titles.join('|'))}&seen=${encodeURIComponent(mineT.join('|'))}`, T()); const j = r.ok ? await r.json() : null; if (j && !j.error){ got = j.data || null; me.others = Array.isArray(j.others) ? j.others : []; } } catch {}
+    try { const r = await fetch(`${SB_URL}/functions/v1/author?name=${encodeURIComponent(me.name)}&titles=${encodeURIComponent(titles.join('|'))}&seen=${encodeURIComponent(mineT.join('|'))}`, { ...T(), cache: 'no-cache' }); /* 폰에 남은 예전 「정보 없음」 답 말고 서버에 새로 저장된 걸 받아요 */ const j = r.ok ? await r.json() : null; if (j && !j.error){ got = j.data || null; me.others = Array.isArray(j.others) ? j.others : []; } } catch {}
     if (got === undefined) try { got = await wikiAuthor(me.name, titles); } catch {}   // 연결이 안 되면 소개 없이 보여요
     if (got !== undefined) auWiki.set(wkey, { got, others: me.others || [] });
   }
