@@ -202,6 +202,8 @@ Deno.serve(async (req: Request) => {
       if (web) data = { ...(data || {}), bio: web.bio, img: data?.img || '', info: { ...web.info, ...filled(data?.info) }, src: 'web', from: data?.src || '', url: web.sources[0], sources: web.sources };
     }
   } catch (e) { return json({ data: hit?.data ?? null, others, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
-  await db.from('author_wiki').upsert({ key: k, name, data, others, checked_at: new Date().toISOString() });
+  // 같은 사람의 다른 책에서 들어와도 바로 나오게, 그 사람 책 제목마다 같은 결과를 저장해요 (책 하나로 들어오면 key가 「이름|그 책」이라서)
+  const at = new Date().toISOString(), keys = [...new Set([k, ...(data ? [...new Set(main)].map(t => key(name) + '|' + key(t)) : [])])].slice(0, 30);
+  await db.from('author_wiki').upsert(keys.map(x => ({ key: x, name, data, others, checked_at: at })));
   return json({ data, others, cached: false });
 });
