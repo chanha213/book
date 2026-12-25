@@ -71,8 +71,13 @@ describe('작가', () => {
     assert.equal(await w.locator('.au-post .au-tx > p').innerText(), '안녕하세요 <b>한강</b>이에요', '태그는 글자 그대로 보여요');
 
     await w.click('[data-auinfo]'); await w.fill('#auInfo [name="job"]', '소설가'); await w.fill('#auInfo [name="birth"]', '1970.11.27. 광주'); await w.fill('#auInfo [name="debut"]', '1994년 소설 『붉은 닻』'); await w.fill('#auInfo [name="insta"]', 'https://www.instagram.com/x'); await shot(w, 'edit');
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGM40OAARwzEcQB4UhgBHsQGwAAAAABJRU5ErkJggg==', 'base64');
+    await w.route(/storage\/v1\/object\/public\/photos\//, r => r.fulfill({ contentType: 'image/png', body: PNG }));
+    await w.setInputFiles('#auPhFile', { name: 'a.png', mimeType: 'image/png', buffer: PNG }); await w.waitForSelector('.au-phv img');
     await w.click('#auInfo .sbtn:not(.ghostb)'); await w.waitForSelector('.au-info dl'); await shot(w, 'mine');
     assert.match(await text(w, '.au-card'), /출생 1970.*데뷔 1994년.*인스타그램.*직접 관리하는/);
+    const ph = E.DB.author_infos['한강'].info.photo; assert.match(ph, /^u-han\/au\/[0-9a-z]+\.jpg$/, '사진은 내 폴더에 올려요');
+    assert.match(await w.locator('.au-card .au-pic img').getAttribute('src'), new RegExp(ph.replace(/[.]/g, '\\.') + '$'), '올린 사진이 작가 화면에 나와요');
 
     const r = await open(E, { user: 'u-r', nick: '독자' }); r.on('dialog', d => d.dismiss());
     await r.evaluate(() => { location.hash = 'reviews'; }); await r.click('[data-rt="author"]'); await r.waitForSelector('#rvFeed .au-post');

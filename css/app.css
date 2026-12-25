@@ -134,6 +134,7 @@ body.noTabs nav.tabs{display:none}
 .au-form{display:flex;flex-direction:column;gap:16px}.au-form .fld{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700}.au-form .fld .inp{flex:none;width:100%;font-weight:400}.au-form textarea.inp{font-family:inherit;font-size:16px;min-height:96px}
 .au-pic{position:relative;width:96px;height:120px;border-radius:12px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
 .au-pic img,.au-post .av3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.au-phrow{display:flex;gap:16px;align-items:flex-start}.au-phv{width:80px;height:100px}.au-phbtn{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}.au-phbtn [hidden]{display:none!important}.au-phbtn label{cursor:pointer;display:flex;align-items:center;justify-content:center}.au-phv img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover}.au-phbtn small{color:var(--mute);font-size:12px;line-height:1.5}
 .au-head h2{margin:0;font-size:24px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
 .au-head p{margin:0;font-size:15px;color:var(--mute)}.au-head .nbadge{vertical-align:4px;letter-spacing:0}
 .seg.au-seg{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}

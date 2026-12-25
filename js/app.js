@@ -3995,13 +3995,29 @@ function auFactsHTML(o){
 function auInfoSheet(){
   const me = au, o = me.info?.info || {}, own = me.page?.author?.user_id === sbUser?.id, fld = (k, l, ph, t = 'text') => `<label class="fld"><span>${l}</span><input class="inp" type="${t}" name="${k}" maxlength="200" value="${esc(o[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   sheet(`<h3>${esc(me.name)} 작가 정보</h3><p style="margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.6">${own ? '적은 정보는 누구나 볼 수 있어요. 공개하고 싶은 것만 적어 주세요.' : '작가가 공식적으로 공개한 정보만 적어 주세요. 누구나 볼 수 있어요.'}</p>
-    <form id="auInfo" class="au-form">${AU_INFO.map(x => fld(...x)).join('')}<label class="fld"><span>소개</span><textarea class="inp" name="intro" maxlength="500">${esc(o.intro || '')}</textarea></label>
+    <form id="auInfo" class="au-form"><div class="fld au-ph"><span>사진</span><div class="au-phrow"><span class="au-pic au-phv" style="background:${avOf(me.name)[0]};color:${avOf(me.name)[1]}">${esc(me.name.slice(0, 1))}${o.photo ? `<img src="${esc(avURL(o.photo))}" alt="">` : ''}</span>
+      <div class="au-phbtn"><label class="sbtn ghostb">사진 고르기<input type="file" accept="image/*" id="auPhFile" hidden></label><button type="button" class="sbtn ghostb" id="auPhDel"${o.photo ? '' : ' hidden'}>사진 빼기</button>
+      <small>작가가 공개한 사진이나 출판사 · 작가가 쓰도록 허락한 사진만 올려 주세요</small></div></div><input type="hidden" name="photo" value="${esc(o.photo || '')}"></div>${AU_INFO.map(x => fld(...x)).join('')}<label class="fld"><span>소개</span><textarea class="inp" name="intro" maxlength="500">${esc(o.intro || '')}</textarea></label>
     ${AU_LINK.map(([k, l]) => fld(k, l, 'https://', 'url')).join('')}
-    <div class="acts"><button type="button" class="sbtn ghostb" data-x>취소</button><button class="sbtn">저장하기</button></div></form>`, s => s.querySelector('#auInfo').addEventListener('submit', async e => {
+    <div class="acts"><button type="button" class="sbtn ghostb" data-x>취소</button><button class="sbtn">저장하기</button></div></form>`, s => {
+    let pick = null; const f = s.querySelector('#auInfo'), pv = s.querySelector('.au-phv'), del = s.querySelector('#auPhDel');
+    const show = url => { pv.querySelector('img')?.remove(); if (url){ const i = new Image(); i.src = url; i.alt = ''; pv.append(i); } del.hidden = !url; };
+    s.querySelector('#auPhFile').addEventListener('change', e => { const file = e.target.files?.[0]; if (!file) return; pick = file; show(URL.createObjectURL(file)); });
+    del.addEventListener('click', () => { pick = null; f.photo.value = ''; show(''); });
+    f.addEventListener('submit', async e => {
     e.preventDefault(); const btn = e.target.querySelector('.sbtn:not(.ghostb)'); btn.disabled = true;
+    const old = o.photo || '';
+    if (pick) try {   // 가운데를 정사각형으로 잘라 480px JPEG로, 내 폴더(내 아이디/au/)에 올려요
+      const bm = await createImageBitmap(pick, { imageOrientation: 'from-image' }), m = Math.min(bm.width, bm.height), c = document.createElement('canvas'); c.width = c.height = 480;
+      c.getContext('2d').drawImage(bm, (bm.width - m) / 2, (bm.height - m) / 2, m, m, 0, 0, 480, 480);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .88)), path = `${sbUser.id}/au/${Date.now().toString(36)}.jpg`;
+      const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      f.photo.value = path; pick = null;
+    } catch { btn.disabled = false; return toast('사진을 올리지 못했어요 · 다른 사진으로 해 보세요'); }
     const { data, error } = await sb.rpc('author_info_save', { p_name: me.name, p_info: Object.fromEntries(new FormData(e.target)) }); btn.disabled = false; if (error) return auErr(error);
+    if (old && old !== f.photo.value && old.startsWith(sbUser.id + '/')) sb.storage.from('photos').remove([old]).catch(() => {});   // 바꾼 예전 사진은 지워요 (내가 올린 것만)
     me.info = data || null; closeSheet(true); if (au === me && view === 'author') drawAuthor(); toast('작가 정보를 저장했어요');
-  }));
+  }); });
 }
 async function authorBooks(name){
   const key = getKey(); let docs = null;
@@ -4039,7 +4055,7 @@ async function renderAuthor(){
 }
 function drawAuthor(){
   const { name, wiki: w, books, page } = au, a = page?.author, mine = !!a && a.user_id === sbUser?.id, [bg, ink] = avOf(name), typed = $('auText')?.value || '';
-  const img = a?.avatar ? avURL(a.avatar) : w?.img;
+  const img = au.info?.info?.photo ? avURL(au.info.info.photo) : a?.avatar ? avURL(a.avatar) : w?.img;   // 작가 정보에 올린 사진 → 작가 프로필 사진 → 위키백과
   const tab = a ? au.tab || 'posts' : 'books';
   const I = au.info, o = I?.info || w?.info || {}, facts = auFactsHTML(o), intro = I?.info?.intro || '', bio = intro || w?.bio || '', wikiOn = (!I && facts) || (!intro && w?.bio);
   const line = [o.alias, o.job].filter(Boolean).map(esc).join(' · ') || (books ? (books.length ? `찾은 책 ${books.length}권` : '') : '불러오는 중…');

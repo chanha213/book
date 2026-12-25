@@ -69,6 +69,7 @@ html.dark .au-info dt{color:var(--mute)}
 html.dark .au-info .lk a{color:var(--acc)}
 html.dark .au-none{color:var(--mute)}
 html.dark .au-card .rec-by a{color:inherit}
+html.dark .au-phbtn small{color:var(--mute)}
 html.dark .au-head p{color:var(--mute)}
 html.dark .au-osub{color:var(--mute)}
 html.dark .au-olab{color:var(--mute)}
