@@ -113,6 +113,42 @@ async function enAuthor(name: string, titles: string[]){
   }
   return null;
 }
+// ---------- Claude 웹 검색 ----------
+// 위키백과 · 국중도에서 소개를 못 찾은 작가: Claude가 「이름 + 책 제목」으로 웹(출판사 · 인터뷰 · 기사 · 작가 SNS)을 찾아 사실만 새 문장으로 정리해요.
+// 나무위키는 글이 비영리 라이선스(CC BY-NC-SA)라 검색에서 빼요. 남의 글을 옮기지 않고, 출처 두 곳 이상에서 맞는 사실만, 출처 주소를 같이 저장해요.
+async function webAuthor(name: string, titles: string[], known: any){
+  if (!ai){ const { data: k } = await db.rpc('anthropic_key'); if (!k) return null; ai = new Anthropic({ apiKey: k }); }
+  const sys = `너는 한국 독서 앱의 작가 소개를 정리해. 웹 검색으로 이 작가(아래 책을 쓴 바로 그 사람)에 대한 사실을 찾아.
+- 이름이 같은 다른 사람과 섞지 마. 아래 책 제목 중 하나 이상과 함께 언급된 자료만 믿어.
+- 두 곳 이상에서 확인되거나, 출판사 · 작가 본인 계정 · 언론 기사처럼 믿을 만한 곳의 사실만 적어. 모르면 빈칸으로 둬. 지어내지 마.
+- 문장을 베끼지 말고 새로 써. 소개(bio)는 백과사전처럼 「~이다.」체로 2~3문장, 200자 안.
+- 미성년자일 수 있으니 학교 이름 · 사는 곳 같은 사생활은 작가가 스스로 공개한 것만, 집 주소 · 연락처는 절대 적지 마.
+마지막에 JSON 하나만 출력해:
+{"found": true|false, "bio": "", "job": "", "birth": "", "field": "", "edu": "", "debut": "", "award": "연도 상 이름, 연도 상 이름", "act": "", "site": "https://…", "blog": "https://…", "insta": "https://…", "youtube": "https://…", "sources": ["확인에 쓴 페이지 주소"]}`;
+  const usr = `작가: ${name}\n이 작가의 책: ${titles.slice(0, 12).join(' / ')}${known ? `\n이미 아는 정보: ${JSON.stringify(known).slice(0, 600)}` : ''}`;
+  const messages: any[] = [{ role: 'user', content: usr }];
+  const tools: any[] = [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5, blocked_domains: ['namu.wiki'] }];
+  let r: any, container: string | undefined, seenUrls = new Set<string>();
+  for (let i = 0; i < 4; i++){
+    r = await ai.messages.create({ model: 'claude-sonnet-5-6', max_tokens: 4000, system: sys, tools, messages, ...(container ? { container } : {}) } as any);
+    if (r.container?.id) container = r.container.id;
+    for (const b of r.content || []) if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content) if (x?.url) seenUrls.add(x.url);
+    if (r.stop_reason !== 'pause_turn') break;
+    messages.push({ role: 'assistant', content: r.content });   // 검색이 길어져 멈추면 그대로 이어 가요
+  }
+  if (r?.stop_reason === 'pause_turn') return null;
+  const text = (r?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
+  const j = jsonOf(text); if (!j?.found) return null;
+  const sources = (Array.isArray(j.sources) ? j.sources : []).map(String).filter((u: string) => /^https:\/\//.test(u) && !/namu\.wiki/.test(u) && (seenUrls.has(u) || [...seenUrls].some(v => v.split('#')[0] === u.split('#')[0]))).slice(0, 4);
+  if (!sources.length) return null;   // 실제로 검색에서 본 페이지가 출처일 때만
+  const t = (v: any, n = 200) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const url = (v: any) => /^https:\/\/[^\s"'<>]+$/.test(String(v || '')) ? String(v) : '';
+  const info: any = { job: t(j.job), birth: t(j.birth), field: t(j.field), edu: t(j.edu), debut: t(j.debut), award: t(j.award, 300), act: t(j.act), site: url(j.site), blog: url(j.blog), insta: url(j.insta), youtube: url(j.youtube) };
+  const bio = t(j.bio, 260);
+  if (!bio && !Object.values(info).some(Boolean)) return null;
+  return { bio, info, sources };
+}
+const filled = (o: any) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v));
 // 국립중앙도서관 저자 전거(LOD, 키 없이 공개 · CC0). 이름이 같은 사람마다 따로 기록돼 있고, 쓴 책이 이어져 있어서 동명이인을 나누는 데 써요
 type Person = { id: string, job: string, birth: string, dead: string, field: string, site: string, works: string[], writer: boolean };
 async function nlkPeople(name: string): Promise<Person[]>{
@@ -143,7 +179,8 @@ Deno.serve(async (req: Request) => {
   // 같은 이름이라도 어떤 책(seen: 누른 책 · 내 서재 책)에서 들어왔는지에 따라 다른 사람일 수 있어서 따로 저장해요
   const k = key(name) + (seen.length ? '|' + key(seen[0]) : '');
   const { data: hit } = await db.from('author_wiki').select('data,others,checked_at').eq('key', k).maybeSingle();
-  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && q.get('fresh') !== '1') return json({ data: hit.data, others: hit.others || [], cached: true });
+  const WEB_SINCE = Date.parse('2026-12-25T06:00:00Z');   // 웹 검색을 넣기 전에 소개 없이 저장된 건 한 번 더 찾아요
+  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && (hit.data?.bio || Date.parse(hit.checked_at) >= WEB_SINCE) && q.get('fresh') !== '1') return json({ data: hit.data, others: hit.others || [], cached: true });
   // 「L.N. 톨스토이」 「J.K. 롤링」처럼 영문 머리글자가 붙은 이름은 한글 부분으로 찾아요 (위키백과 제목은 「레프 톨스토이」 · 「J. K. 롤링」)
   const ko = name.replace(/^([A-Za-z]\.\s*)+/, '').replace(/\s*\(.*?\)\s*/g, '').trim() || name;
   // 동명이인 나누기: 국중도에서 그 책을 쓴 사람(owner)을 찾아, 누른 책의 주인과 다른 사람의 책은 「이름이 같은 다른 작가」로
@@ -160,6 +197,10 @@ Deno.serve(async (req: Request) => {
     const loose = people.length <= 1 || (!!me && me.writer && writers.length === 1);
     data = await wikiAuthor(ko, [...new Set(main)], loose); if (!data && ko !== name) data = await wikiAuthor(name, [...new Set(main)], loose);
     if (!data){ const p = me || (people.length === 1 ? people[0] : writers.length === 1 && people.length <= 2 ? writers[0] : undefined); if (p) data = nlkInfo(p); }   // 누구인지 확실할 때만
+    if (!data?.bio){   // 소개가 아직 없으면 Claude 웹 검색 (이미 찾은 정보가 먼저, 빈칸만 채워요)
+      const web = await webAuthor(ko, [...new Set(main)], data?.info || null).catch(() => null);
+      if (web) data = { ...(data || {}), bio: web.bio, img: data?.img || '', info: { ...web.info, ...filled(data?.info) }, src: 'web', from: data?.src || '', url: web.sources[0], sources: web.sources };
+    }
   } catch (e) { return json({ data: hit?.data ?? null, others, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
   await db.from('author_wiki').upsert({ key: k, name, data, others, checked_at: new Date().toISOString() });
   return json({ data, others, cached: false });

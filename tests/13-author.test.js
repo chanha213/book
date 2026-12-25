@@ -56,6 +56,15 @@ describe('작가', () => {
     await p.locator('[data-auob]').first().click(); await p.waitForTimeout(400); assert.match(await text(p, '#res h1'), /채식주의자/);
     assert.deepEqual(E.errors, []);
   });
+  it('위키에 없는 작가는 AI 웹 검색 결과를 출처와 함께 보여 줘요', async () => {
+    const E = H.env(); E.DB.author_books = BOOKS; const p = await E.open({ hash: '#library', local: { library: LIB }, user: 'u-me', nick: '책벌레' });
+    await p.route(/functions\/v1\/author/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ data: { bio: '웹에서 찾은 소개이다.', info: { job: '시인', award: '2025년 어떤 상' }, src: 'web', sources: ['https://example.com/a', 'javascript:alert(1)', 'https://example.com/b'] }, others: [] }) }));
+    await card(p); await p.click('.qs-au [data-author]'); await p.waitForSelector('.au-aw');
+    assert.match(await text(p, '.au-card'), /웹에서 찾은 소개이다.*AI\(Claude\)가 웹 검색으로 찾아 정리했어요.*출처 1 2/);
+    assert.deepEqual(await p.$$eval('.au-card .rec-by a', a => a.map(x => x.getAttribute('href'))), ['https://example.com/a', 'https://example.com/b'], '이상한 주소는 빼요');
+    assert.deepEqual(E.errors, []);
+  });
   it('작가 신청 → 운영자 승인 → 글쓰기 → 독자의 좋아요 · 답글 · 신고', async () => {
     const E = H.env(), go = async p => { await card(p); await p.click('.qs-au [data-author]'); };
     const w = await open(E, { user: 'u-han', nick: '작가님' });
