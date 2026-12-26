@@ -81,4 +81,22 @@ async function setup(){
 
 const text = async (page, sel) => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
 
-module.exports = { setup, text, today, seoulDay };
+// 홈 「오늘 챙길 일」은 카드를 하나씩 보여 줘요: ✕(오늘은 숨기기)로 넘기면서 찾아요
+async function todoFind(p, sel, max = 8){
+  for (let i = 0; i < max; i++){
+    if (await p.locator(sel).count()) return true;
+    const x = p.locator('#todo [data-tdx]'); if (!(await x.count())) return false;
+    await x.first().click(); await p.waitForTimeout(150);
+  }
+  return !!(await p.locator(sel).count());
+}
+async function todoTexts(p, max = 8){   // 남은 카드를 모두 넘기면서 글자를 모아요
+  const out = [];
+  for (let i = 0; i < max; i++){
+    const c = p.locator('#todo .td'); if (!(await c.count())) break;
+    out.push(await c.first().innerText());
+    await p.locator('#todo [data-tdx]').first().click(); await p.waitForTimeout(150);
+  }
+  return out.join('\n');
+}
+module.exports = { setup, text, today, seoulDay, todoFind, todoTexts };

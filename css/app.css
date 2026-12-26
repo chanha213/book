@@ -995,6 +995,7 @@ nav.tabs .nav-logo,nav.tabs .wide-only,nav.tabs .nav-me,nav.tabs .wl,.split-ph{d
 .td-tag.red{background:#FBE3E6;color:#A1263A}.td-tag.amber{background:#FBEBD3;color:#7A4A0C}.td-tag.green{background:#E1F2EA;color:#1F6B47}.td-tag.gray{background:#F3F6F9;color:#334155}
 .td-tx b{font-size:15px;line-height:1.45}.td-tx small{color:var(--mute);font-size:13px}
 .td-x{position:absolute;top:0;right:0;border:0;background:none;color:#556270;font-size:16px;width:48px;height:48px;flex:none}
+.td-more{margin:8px 4px 0;color:var(--mute);font-size:13px;line-height:1.5}
 .td{position:relative}.td-tx{padding-right:24px}
 .td-bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.td-bar i{display:block;height:100%;background:var(--acc)}
 .td-acts{display:flex;gap:8px}.td-acts button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px}

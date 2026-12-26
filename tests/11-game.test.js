@@ -2,7 +2,7 @@
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, text } = require('./harness');
+const { setup, text, todoFind, todoTexts } = require('./harness');
 
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 const RIGHT = ['떡볶이', '열 심히', '편의점!', '습관', '틀림'];   // 4개 정답 (띄어쓰기 · 부호는 무시)
@@ -213,9 +213,9 @@ describe('책 제목 맞히기', () => {
   it('열려 있으면 홈 오늘 챙길 일에 게임 카드가 보여요 (책이 없을 땐 첫 책 꽂기에 집중해서 숨겨요)', async () => {
     const E = H.env(); E.DB.game = { open: true, attempts: {}, chances: [], wins: [] };
     const p0 = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', wait: 2000 });
-    assert.doesNotMatch(await text(p0, '#todo'), /책 제목 맞히기/, '책이 없는데 이벤트가 보여요'); assert.match(await text(p0, '#todo'), /첫 책/);
+    assert.match(await text(p0, '#todo'), /첫 책/, '책이 없으면 첫 책 카드가 맨 위'); assert.doesNotMatch(await todoTexts(p0), /책 제목 맞히기/, '책이 없는데 이벤트가 보여요');
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], status: 'done', own: true, addedAt: 1 }] }, wait: 2000 });
-    assert.match(await text(p, '#todo'), /책 제목 맞히기/);
+    assert.ok(await todoFind(p, '#todo [data-tda="go:game"]'), '게임 카드가 없어요');
     assert.deepEqual(E.errors, []);
   });
 

@@ -6670,8 +6670,10 @@ function drawTodo(){
   // 꽉 찬 색 버튼은 화면에 하나만: 맨 위 카드의 주요 버튼만 채우고, 나머지 카드는 연한 파랑으로 둬요. 빨강·검정 버튼은 쓰지 않아요
   let filled = false;
   const btnCls = cls => { if (!/\bpri\b/.test(cls || '')) return cls || ''; if (filled) return 'tint'; filled = true; return 'pri'; };
-  $('todo').innerHTML = todoList.slice(0, 5).map((c, i) => `<div class="td${c.red ? ' red' : ''}"><div class="td-top">${c.th}<div class="td-tx"><span class="td-tag ${c.tag[1]}">${esc(c.tag[0])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></div><button class="td-x" data-tdx="${i}" aria-label="오늘은 숨기기">✕</button></div>
-    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('');
+  // 카드는 한 번에 하나만: 가장 급한 것 하나를 보여 주고, ✕로 닫으면(오늘은 숨기기) 다음 카드가 나와요
+  $('todo').innerHTML = todoList.slice(0, 1).map((c, i) => `<div class="td${c.red ? ' red' : ''}"><div class="td-top">${c.th}<div class="td-tx"><span class="td-tag ${c.tag[1]}">${esc(c.tag[0])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></div><button class="td-x" data-tdx="${i}" aria-label="오늘은 숨기기">✕</button></div>
+    ${c.bar != null ? `<div class="td-bar"><i style="width:${c.bar}%"></i></div>` : ''}<div class="td-acts">${c.acts.map(([lb, k, cls, dis]) => `<button class="${btnCls(cls)}" data-tda="${esc(k)}" data-ti="${i}"${dis ? ' disabled style="opacity:.55"' : ''}>${esc(lb)}</button>`).join('')}</div></div>`).join('')
+    + (todoList.length > 1 ? `<p class="td-more">챙길 일 ${todoList.length - 1}개 더 · ✕로 넘겨 보세요</p>` : '');
 }
 $('todo').addEventListener('click', async e => {
   const x = e.target.closest('[data-tdx]');

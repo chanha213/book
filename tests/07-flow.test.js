@@ -3,7 +3,7 @@
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, text, seoulDay } = require('./harness');
+const { setup, text, seoulDay, todoFind, todoTexts } = require('./harness');
 
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 const hash = p => p.evaluate(() => location.hash);
@@ -147,12 +147,13 @@ describe('개선한 사용자 흐름', () => {
     await p.click('#todo [data-tda=nudge]'); await p.waitForTimeout(500);
     assert.ok(E.DB.loans[0].nudged_at, '반납 알림이 안 갔어요');
     // 읽는 중 카드: +10쪽
-    await p.click('#todo [data-tda^="p10:"]'); await p.waitForTimeout(300);
+    await todoFind(p, '#todo [data-tda^="p10:"]'); await p.click('#todo [data-tda^="p10:"]'); await p.waitForTimeout(300);
     assert.equal((await libOf(p))[0].page, 110);
     // 오늘은 숨기기
-    const n = await p.locator('#todo .td').count();
+    assert.equal(await p.locator('#todo .td').count(), 1, '카드는 한 번에 하나만 보여요');
+    const was = await text(p, '#todo .td');
     await p.click('#todo [data-tdx="0"]'); await p.waitForTimeout(200);
-    assert.equal(await p.locator('#todo .td').count(), n - 1);
+    assert.notEqual(await p.locator('#todo .td').count() ? await text(p, '#todo .td') : '', was, '닫으면 다음 카드가 나와요');
     assert.deepEqual(E.errors, []);
   });
 
@@ -284,13 +285,13 @@ describe('개선한 사용자 흐름', () => {
     const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
     const E = H.env();
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', ua: IOS, local: { library: [book()] } });
-    await p.waitForSelector('#todo [data-tda=install]');
+    await p.waitForSelector('#todo .td'); assert.ok(await todoFind(p, '#todo [data-tda=install]'), '설치 카드가 없어요');
     await p.click('#todo [data-tda=install]'); await p.waitForSelector('#inDone');
     assert.match(await text(p, '#sheet'), /공유 버튼.*홈 화면에 추가/);
     await p.click('#inDone'); await p.waitForTimeout(300);
     assert.equal(await p.locator('#todo [data-tda=install]').count(), 0, '추가했다고 하면 카드가 사라져요');
     const K = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', ua: IOS + ' KAKAOTALK 10.0.0', local: { library: [book()] } });
-    await K.click('#todo [data-tda=install]'); await K.waitForSelector('#inDone');
+    await K.waitForSelector('#todo .td'); await todoFind(K, '#todo [data-tda=install]'); await K.click('#todo [data-tda=install]'); await K.waitForSelector('#inDone');
     assert.match(await text(K, '#sheet'), /카카오톡 · 인스타 안에서는 추가할 수 없어요/);
     assert.deepEqual(E.errors, []);
   });

@@ -2,7 +2,7 @@
 'use strict';
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup } = require('./harness');
+const { setup, todoFind, todoTexts } = require('./harness');
 
 let H; before(async () => { H = await setup(); }); after(async () => { await H.close(); });
 
@@ -53,7 +53,7 @@ describe('홈 추천 책 줄', () => {
     E.DB.saseo_books.push({ dr_code: 11, rank: 1, isbn: '9788937460838', title: '팡세', author: '파스칼', publisher: '민음사', recom_year: 2026, recom_month: 12, updated_at: new Date().toISOString() });
     const L = [{ isbn: '9788936434120', title: '소년이 온다', authors: ['한강'], status: 'done', own: true, addedAt: 1 }];
     const p = await E.open({ user: 'u-me', nick: '책벌레', hash: '#home', local: { library: L, purpose: JSON.stringify(['lend', 'club']) }, wait: 2500 });
-    const td = await p.locator('#todo').innerText();
+    const td = await todoTexts(p);
     assert.match(td, /빌려준 책/, '빌려주기를 골랐는데 홈에 안 보여요'); assert.match(td, /모임이나 수업/, '모임을 골랐는데 홈에 안 보여요');
     await p.evaluate(() => document.querySelector('#saseoSec').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
     await p.click('[data-sas="11:0"]'); await p.waitForSelector('[data-pv="own"]', { timeout: 5000 });
