@@ -184,7 +184,15 @@ Deno.serve(async (req: Request) => {
   const k = key(name) + (seen.length ? '|' + key(seen[0]) : '');
   const { data: hit } = await db.from('author_wiki').select('data,others,checked_at').eq('key', k).maybeSingle();
   const WEB_SINCE = Date.parse('2026-12-25T06:00:00Z');   // 웹 검색을 넣기 전에 소개 없이 저장된 건 한 번 더 찾아요
-  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && (hit.data?.bio || Date.parse(hit.checked_at) >= WEB_SINCE) && q.get('fresh') !== '1') return json({ data: hit.data, others: hit.others || [], cached: true });
+  if (hit && Date.now() - Date.parse(hit.checked_at) < (hit.data ? 30 : 7) * 864e5 && (hit.data?.bio || Date.parse(hit.checked_at) >= WEB_SINCE) && q.get('fresh') !== '1'){
+    // 미리 채운 소개는 그때 알던 책으로만 나눠 둔 거라, 지금 화면의 책 중 이 사람 책으로 확인 안 된 건 「확인 안 됨」으로 (웹 검색으로 찾은 작가만: 위키백과 작가는 글에 안 나온 책도 많아서)
+    let others = hit.others || []; const d = hit.data;
+    if (d?.src === 'web' && d.mine?.length){
+      const extra = titles.filter(t => !d.mine.includes(t) && !seen.includes(t) && !others.some((o: any) => o.titles.includes(t)));
+      if (extra.length) others = [...others, { label: '확인 안 됨', titles: extra }];
+    }
+    return json({ data: d, others, cached: true });
+  }
   // 「L.N. 톨스토이」 「J.K. 롤링」처럼 영문 머리글자가 붙은 이름은 한글 부분으로 찾아요 (위키백과 제목은 「레프 톨스토이」 · 「J. K. 롤링」)
   const ko = name.replace(/^([A-Za-z]\.\s*)+/, '').replace(/\s*\(.*?\)\s*/g, '').trim() || name;
   // 동명이인 나누기: 국중도에서 그 책을 쓴 사람(owner)을 찾아, 누른 책의 주인과 다른 사람의 책은 「이름이 같은 다른 작가」로
