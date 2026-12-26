@@ -56,6 +56,15 @@ describe('작가', () => {
     await p.locator('[data-auob]').first().click(); await p.waitForTimeout(400); assert.match(await text(p, '#res h1'), /채식주의자/);
     assert.deepEqual(E.errors, []);
   });
+  it('이 작가의 책인지 확인되지 않은 같은 이름의 책은 따로 보여 줘요', async () => {
+    const E = H.env(); E.DB.author_books = BOOKS; const p = await E.open({ hash: '#library', local: { library: LIB }, user: 'u-me', nick: '책벌레' });
+    await p.route(/functions\/v1\/author/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: null, others: [{ label: '확인 안 됨', titles: ['채식주의자'] }] }) }));
+    await card(p); await p.click('.qs-au [data-author]'); await p.waitForSelector('.au-oh');
+    assert.deepEqual(await p.locator('#auBody .bk[data-aub] .t').allInnerTexts(), ['소년이 온다']);
+    assert.match(await text(p, '#auBody'), /같은 이름으로 나온 책 이 작가가 쓴 책인지 확인되지 않았어요/);
+    assert.doesNotMatch(await text(p, '#auBody'), /이름이 같은 다른 작가/);
+    assert.deepEqual(E.errors, []);
+  });
   it('위키에 없는 작가는 AI 웹 검색 결과를 출처와 함께 보여 줘요', async () => {
     const E = H.env(); E.DB.author_books = BOOKS; const p = await E.open({ hash: '#library', local: { library: LIB }, user: 'u-me', nick: '책벌레' });
     await p.route(/functions\/v1\/author/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },

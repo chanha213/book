@@ -58,9 +58,10 @@ async function wikiAuthor(name: string, titles: string[], loose = true){
     .sort((a: any, b: any) => Number(/\)$/.test(b.title)) - Number(/\)$/.test(a.title)));
   for (const p of pages){
     const full = (await api('prop=extracts&explaintext=1&pageids=' + p.pageid)).query?.pages?.[0]?.extract || '';
-    if (!titles.some(t => mention(full, t))) continue;   // 이 작가의 책이 글에 나와야 같은 사람이에요
+    const mine = titles.filter(t => mention(full, t));
+    if (!mine.length) continue;   // 이 작가의 책이 글에 나와야 같은 사람이에요
     if (!(await human(p))) continue;
-    return pack(p);
+    return { ...(await pack(p)), mine };   // 글에 나온 책 = 이 사람의 책으로 확인된 책
   }
   // 책 제목이 글에 없을 때(번역서 제목만 다른 외국 작가 등): 이름 그대로인 문서(또는 「이름 (작가)」)이고, 첫 줄이 글 쓰는 사람이라고 하면 같은 사람으로 봐요
   if (!loose) return null;   // 이름이 같은 사람이 여럿이면 책 제목으로 확인된 문서만 써요
@@ -125,7 +126,8 @@ async function webAuthor(name: string, titles: string[], known: any){
 - 문장을 베끼지 말고 새로 써. 소개(bio)는 백과사전처럼 「~이다.」체로 2~3문장, 200자 안.
 - 미성년자일 수 있으니 학교 이름 · 사는 곳 같은 사생활은 작가가 스스로 공개한 것만, 집 주소 · 연락처는 절대 적지 마.
 마지막에 JSON 하나만 출력해:
-{"found": true|false, "bio": "", "job": "", "birth": "", "field": "", "edu": "", "debut": "", "award": "연도 상 이름, 연도 상 이름", "act": "", "site": "https://…", "blog": "https://…", "insta": "https://…", "youtube": "https://…", "sources": ["확인에 쓴 페이지 주소"]}`;
+{"found": true|false, "bio": "", "job": "", "birth": "", "field": "", "edu": "", "debut": "", "award": "연도 상 이름, 연도 상 이름", "act": "", "site": "https://…", "blog": "https://…", "insta": "https://…", "youtube": "https://…", "sources": ["확인에 쓴 페이지 주소"], "mine": ["아래 책 중 이 사람이 쓴 것으로 확인된 제목"], "notmine": ["아래 책 중 이름만 같은 다른 사람이 쓴 것으로 확인된 제목"]}
+mine · notmine에는 아래 「이 작가의 책」 목록의 제목을 그대로 적어. 확실하지 않은 책은 어느 쪽에도 넣지 마.`;
   const usr = `작가: ${name}\n이 작가의 책: ${titles.slice(0, 12).join(' / ')}${known ? `\n이미 아는 정보: ${JSON.stringify(known).slice(0, 600)}` : ''}`;
   const messages: any[] = [{ role: 'user', content: usr }];
   const tools: any[] = [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5, blocked_domains: ['namu.wiki'] }];
@@ -147,7 +149,8 @@ async function webAuthor(name: string, titles: string[], known: any){
   const info: any = { job: t(j.job), birth: t(j.birth), field: t(j.field), edu: t(j.edu), debut: t(j.debut), award: t(j.award, 300), act: t(j.act), site: url(j.site), blog: url(j.blog), insta: url(j.insta), youtube: url(j.youtube) };
   const bio = t(j.bio, 260);
   if (!bio && !Object.values(info).some(Boolean)) return null;
-  return { bio, info, sources };
+  const pick = (l: any) => (Array.isArray(l) ? l : []).map(String).filter((x: string) => titles.includes(x));
+  return { bio, info, sources, mine: pick(j.mine), notmine: pick(j.notmine) };
 }
 const filled = (o: any) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v));
 // 국립중앙도서관 저자 전거(LOD, 키 없이 공개 · CC0). 이름이 같은 사람마다 따로 기록돼 있고, 쓴 책이 이어져 있어서 동명이인을 나누는 데 써요
@@ -200,11 +203,18 @@ Deno.serve(async (req: Request) => {
     if (!data){ const p = me || (people.length === 1 ? people[0] : writers.length === 1 && people.length <= 2 ? writers[0] : undefined); if (p) data = nlkInfo(p); }   // 누구인지 확실할 때만
     if (!data?.bio){   // 소개가 아직 없으면 Claude 웹 검색 (이미 찾은 정보가 먼저, 빈칸만 채워요)
       const web = await webAuthor(ko, [...new Set(main)], data?.info || null).catch(() => null);
-      if (web) data = { ...(data || {}), bio: web.bio, img: data?.img || '', info: { ...web.info, ...filled(data?.info) }, src: 'web', from: data?.src || '', url: web.sources[0], sources: web.sources };
+      if (web) data = { ...(data || {}), bio: web.bio, img: data?.img || '', info: { ...web.info, ...filled(data?.info) }, src: 'web', from: data?.src || '', url: web.sources[0], sources: web.sources, mine: [...new Set([...(data?.mine || []), ...web.mine])], notmine: web.notmine };
     }
   } catch (e) { return json({ data: hit?.data ?? null, others, error: String((e as Error).message || e) }, 200); }   // 위키백과가 잠깐 안 되면 저장하지 않고 다음에 다시
   // 같은 사람의 다른 책에서 들어와도 바로 나오게, 그 사람 책 제목마다 같은 결과를 저장해요 (책 하나로 들어오면 key가 「이름|그 책」이라서)
-  const at = new Date().toISOString(), keys = [...new Set([k, ...(data ? [...new Set(main)].map(t => key(name) + '|' + key(t)) : [])])].slice(0, 30);
+  // 이 사람의 책으로 확인된 것(위키백과 글에 나온 책 · 국중도 · 웹 검색)만 저장해요. 이름만 같은 사람의 책으로 들어왔을 때 이 사람 소개가 나오지 않게
+  const conf = new Set<string>([...(data?.mine || []), ...(me ? titles.filter(t => me.works.some(w => sameT(w, t))) : [])]);
+  const not = (data?.notmine || []).filter((t: string) => !seen.includes(t) && !conf.has(t));
+  if (not.length){ const g = others.find(o => o.label === '이름이 같은 다른 작가'); if (g) g.titles.push(...not); else others.push({ label: '이름이 같은 다른 작가', titles: not }); }
+  // 이 사람의 책이 확인됐으면(위키백과 · 웹 검색), 확인되지 않은 같은 이름의 책은 「확인 안 됨」으로 따로 보여 줘요 (회계 · 부동산 책이 소설가의 쓴 책에 섞이지 않게)
+  const unsure = conf.size ? [...new Set(titles)].filter(t => !conf.has(t) && !not.includes(t) && !seen.includes(t) && !others.some(o => o.titles.includes(t))) : [];
+  if (unsure.length) others.push({ label: '확인 안 됨', titles: unsure });
+  const at = new Date().toISOString(), keys = [...new Set([k, ...(data ? [...conf].filter(t => !not.includes(t)).map(t => key(name) + '|' + key(t)) : [])])].slice(0, 30);
   await db.from('author_wiki').upsert(keys.map(x => ({ key: x, name, data, others, checked_at: at })));
   return json({ data, others, cached: false });
 });
