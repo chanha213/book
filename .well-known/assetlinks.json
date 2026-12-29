@@ -1,8 +1,14 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.raphaintelligence.kkotda",
-    "sha256_cert_fingerprints": ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.raphaintelligence.kkotda",
+      "sha256_cert_fingerprints": [
+        "A9:E9:7A:D6:80:62:70:E3:1D:E2:FB:5F:9A:D5:89:52:D5:F6:BD:64:77:21:AE:DD:3D:C0:F5:81:AA:15:DC:95"
+      ]
+    }
   }
-}]
+]

@@ -23,22 +23,17 @@ TWA 앱은 크롬으로 `https://kkotda.cloud`을 주소창 없이 띄워요.
 - 등록비 25달러(한 번), 신원 확인이 필요해요.
 - **개인 계정으로 새로 만들면** 정식 출시 전에 **비공개 테스트를 테스터 12명 이상, 14일 동안** 해야 해요. 학교 친구 · 선생님으로 채우면 돼요.
 
-## 2. 앱 꾸러미(AAB) 만들기 — PWABuilder (가장 쉬워요)
-1. https://www.pwabuilder.com 에 `https://kkotda.cloud` 를 넣고 **Package for stores → Android**를 골라요.
-2. 설정
-   - Package ID: `com.raphaintelligence.kkotda` (한 번 정하면 못 바꿔요)
-   - App name: `꽂다 – 내 서재` · Launcher name: `꽂다`
-   - Version: 1.0.0 (version code 1)
-   - Display mode: standalone · Status bar color `#F3F6F9` · Splash color `#F3F6F9`
-   - Signing key: **New** (PWABuilder가 만들어 줘요)
-3. 내려받은 zip에서
-   - `*.aab` → Play Console에 올려요
-   - `signing.keystore` + `signing-key-info.txt` → **절대 잃어버리면 안 돼요.** 비밀번호 관리자나 안전한 곳에 두고, 저장소(GitHub)에는 올리지 마세요.
-   - `assetlinks.json` → 아래 3단계에서 확인해요
+## 2. 앱 꾸러미(AAB) — 만들어 두었어요 (Bubblewrap)
+- 1.0.0(version code 1) AAB를 Bubblewrap으로 만들었어요. 설정은 `android/twa-manifest.json`에 있어요.
+  - Package ID `com.raphaintelligence.kkotda` (한 번 정하면 못 바꿔요) · 시작 주소 `/?src=twa#home` · 주소창 대신 커스텀 탭 대체(fallback)
+- **업로드 키**(`kkotda-upload.keystore`, 별칭 `kkotda`)와 비밀번호는 저장소에 없어요. 따로 받은 `kkotda-signing.zip`을 비밀번호 관리자 · 개인 드라이브처럼 안전한 곳에 두세요.
+  - Play 앱 서명을 쓰면 이건 「업로드 키」라서, 잃어버려도 Play Console에서 업로드 키 재설정을 요청할 수 있어요. 그래도 잃어버리지 않는 게 좋아요.
+  - 업로드 키 SHA-256: `A9:E9:7A:D6:80:62:70:E3:1D:E2:FB:5F:9A:D5:89:52:D5:F6:BD:64:77:21:AE:DD:3D:C0:F5:81:AA:15:DC:95`
+- 다시 만들 때(아이콘 · 이름 · 버전을 바꿀 때): `npm i -g @bubblewrap/cli` → `android/` 폴더에 키 파일을 넣고 `bubblewrap update`(버전이 올라가요) → `bubblewrap build`. 같은 키로 서명해야 해요.
 
 ## 3. 앱 연결(주소창 없애기)
 1. Play Console → 앱 → **설정 → 앱 무결성 → 앱 서명**에서 **앱 서명 키 인증서의 SHA-256 지문**을 복사해요. (Play 앱 서명을 쓰면 이 지문이 실제로 쓰여요)
-2. `.well-known/assetlinks.json`의 `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`를 그 지문으로 바꿔 배포해요. 업로드 키 지문도 함께 넣어 두면 테스트 설치 때도 주소창이 안 보여요. 지문은 `["지문1", "지문2"]`처럼 여러 개 넣을 수 있어요.
+2. `.well-known/assetlinks.json`에는 지금 **업로드 키 지문만** 들어 있어요(직접 설치한 APK용). Play에서 받은 「앱 서명 키」 지문을 **두 번째로 더해** 배포해요: `["업로드 키 지문", "앱 서명 키 지문"]`. 이걸 안 하면 Play에서 받은 앱 위쪽에 주소창이 보여요.
 3. https://kkotda.cloud/.well-known/assetlinks.json 이 열리는지 확인해요.
 4. 지문이 틀리면 앱 위쪽에 주소창이 보여요. 그게 보이면 이 단계를 다시 확인해요.
 

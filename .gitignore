@@ -1,2 +1,14 @@
 node_modules/
 _t.html
+
+# 앱 서명 키 · 비밀번호는 절대 저장소에 올리지 않아요
+*.keystore
+*.jks
+android/password.txt
+android/app/
+android/*.aab
+android/*.apk
+android/gradle*
+android/build.gradle
+android/settings.gradle
+android/.gradle/

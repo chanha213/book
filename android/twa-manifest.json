@@ -1,0 +1,65 @@
+{
+  "packageId": "com.raphaintelligence.kkotda",
+  "host": "kkotda.cloud",
+  "name": "꽂다 – 내 서재",
+  "launcherName": "꽂다",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#F3F6F9",
+  "themeColorDark": "#0F141A",
+  "navigationColor": "#F3F6F9",
+  "navigationColorDark": "#0F141A",
+  "navigationDividerColor": "#F3F6F9",
+  "navigationDividerColorDark": "#0F141A",
+  "backgroundColor": "#F3F6F9",
+  "enableNotifications": false,
+  "startUrl": "/?src=twa#home",
+  "iconUrl": "https://kkotda.cloud/img/icon-512.png",
+  "maskableIconUrl": "https://kkotda.cloud/img/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./kkotda-upload.keystore",
+    "alias": "kkotda"
+  },
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "바코드로 책 꽂기",
+      "shortName": "책 꽂기",
+      "url": "https://kkotda.cloud/?src=shortcut#scan",
+      "chosenIconUrl": "https://kkotda.cloud/img/icon-192.png"
+    },
+    {
+      "name": "내 서재",
+      "shortName": "서재",
+      "url": "https://kkotda.cloud/?src=shortcut#library",
+      "chosenIconUrl": "https://kkotda.cloud/img/icon-192.png"
+    },
+    {
+      "name": "독후감 쓰기",
+      "shortName": "독후감",
+      "url": "https://kkotda.cloud/?src=shortcut#rwrite",
+      "chosenIconUrl": "https://kkotda.cloud/img/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://kkotda.cloud/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://kkotda.cloud/",
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
