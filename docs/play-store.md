@@ -24,8 +24,8 @@ TWA 앱은 크롬으로 `https://kkotda.cloud`을 주소창 없이 띄워요.
 - **개인 계정으로 새로 만들면** 정식 출시 전에 **비공개 테스트를 테스터 12명 이상, 14일 동안** 해야 해요. 학교 친구 · 선생님으로 채우면 돼요.
 
 ## 2. 앱 꾸러미(AAB) — 만들어 두었어요 (Bubblewrap)
-- 1.0.1(version code 2) AAB를 Bubblewrap으로 만들었어요. 설정은 `android/twa-manifest.json`에 있어요.
-  - Package ID `com.raphaintelligence.kkotda` (한 번 정하면 못 바꿔요) · 시작 주소 `/?src=twa#home` · 주소창 대신 커스텀 탭 대체(fallback)
+- 1.0.0(version code 1) AAB를 Bubblewrap으로 만들었어요. 설정은 `android/twa-manifest.json`에 있어요.
+  - Package ID `cloud.kkotda.app` (한 번 정하면 못 바꿔요) · 시작 주소 `/?src=twa#home` · 주소창 대신 커스텀 탭 대체(fallback)
 - **업로드 키**(`kkotda-upload.keystore`, 별칭 `kkotda`)와 비밀번호는 저장소에 없어요. 따로 받은 `kkotda-signing.zip`을 비밀번호 관리자 · 개인 드라이브처럼 안전한 곳에 두세요.
   - Play 앱 서명을 쓰면 이건 「업로드 키」라서, 잃어버려도 Play Console에서 업로드 키 재설정을 요청할 수 있어요. 그래도 잃어버리지 않는 게 좋아요.
   - 업로드 키 SHA-256: `A9:E9:7A:D6:80:62:70:E3:1D:E2:FB:5F:9A:D5:89:52:D5:F6:BD:64:77:21:AE:DD:3D:C0:F5:81:AA:15:DC:95`
