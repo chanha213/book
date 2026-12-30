@@ -239,6 +239,7 @@ textarea.inp{width:100%;min-height:120px;padding:16px;font-size:13px;font-family
 .auth .lead{margin:8px 0 0;font-size:15px;color:var(--mute)}
 .socials{display:flex;flex-direction:column;gap:8px;margin-top:24px}
 .soc{position:relative;height:52px;border-radius:12px;border:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;width:100%}
+.soc[hidden]{display:none}
 .soc svg{position:absolute;left:18px}
 .soc.kakao{background:#FEE500;color:rgba(0,0,0,.85)}.soc.naver{background:#03C75A;color:#fff}
 .soc.google{background:#fff;border:1px solid #D5DCE4;color:#1F1F1F}.soc.apple{background:#000;color:#fff}
